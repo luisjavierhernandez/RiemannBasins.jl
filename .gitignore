@@ -54,3 +54,8 @@ archive/
 
 # Salidas HTML generadas en la raíz
 /newton_sphere*.html
+
+# PDF compilados de artículos y documentos (no publicar borradores);
+# las figuras en PDF dentro de figures/ no se ven afectadas
+docs/articles/*/*.pdf
+animations/*.pdf
