@@ -1,5 +1,10 @@
 \begin{thebibliography}{10}
 
+\bibitem{AlligoodSauerYorke1996}
+Kathleen~T. Alligood, Tim~D. Sauer, and James~A. Yorke.
+\newblock {\em Chaos: An Introduction to Dynamical Systems}.
+\newblock Textbooks in Mathematical Sciences. Springer, New York, 1996.
+
 \bibitem{LCD2022}
 V.~\'Alvarez-Aparicio.
 \newblock {LCD.jl}: {L}yapunov {C}ycle {D}etector.
@@ -30,24 +35,10 @@ V.~\'Alvarez-Aparicio, J.~M. Guti\'errez-Jim\'enez, L.~J. Hern\'andez-Paricio,
 \newblock XXV Edition of the Mathematical Modelling Conference Series,
   Val\`encia, July 11--14, 2023.
 
-\bibitem{BeardontEx1991}
-Alan~F. Beardon.
-\newblock {\em Iteration of Rational Functions}, volume 132 of {\em Graduate
-  Texts in Mathematics}.
-\newblock Springer-Verlag, New York, 1991.
-
 \bibitem{Julia2017}
 Jeff Bezanson, Alan Edelman, Stefan Karpinski, and Viral~B. Shah.
 \newblock Julia: A fresh approach to numerical computing.
 \newblock {\em SIAM Review}, 59(1):65--98, 2017.
-
-\bibitem{Bottcher1904}
-Lucjan~Emil B{\"o}ttcher.
-\newblock The principal laws of convergence of iterates and their application
-  to analysis.
-\newblock {\em Izvestiya Kazanskogo Fiziko-Matematicheskogo Obshchestva},
-  14:155--234, 1904.
-\newblock In Russian.
 
 \bibitem{DouadyHubbard1985}
 Adrien Douady and John~H. Hubbard.
@@ -94,33 +85,10 @@ Pierre Fatou.
   1920.
 \newblock Deuxi\`eme m\'emoire.
 
-\bibitem{Gutierrez2016Measures}
-J.~M. Guti\'errez-Jim\'enez, L.~J. Hern\'andez-Paricio, \'A.~A. Magre\~n\'an,
-  and M.~T. Rivas-Rodr\'iguez.
-\newblock Measures of the basins of attracting $n$-cycles for the relaxed
-  {Newton}'s method.
-\newblock In S.~Amat and S.~Busquier, editors, {\em Advances in Iterative
-  Methods for Nonlinear Equations}, volume~10 of {\em SEMA SIMAI Springer
-  Series}, pages 211--246. Springer International Publishing, Cham, 2016.
-
-\bibitem{Herman1979}
-Michael~R. Herman.
-\newblock Sur la conjugaison diff\'erentiable des diff\'eomorphismes du cercle
-  \`a des rotations.
-\newblock {\em Publications Math\'ematiques de l'IH\'ES}, 49:5--233, 1979.
-
 \bibitem{ColorsJl}
 {JuliaGraphics contributors}.
 \newblock {Colors.jl}: Color manipulation and conversions for {J}ulia.
 \newblock \url{https://github.com/JuliaGraphics/Colors.jl}, 2023.
-
-\bibitem{Koenigs1884}
-Gabriel K{\oe}nigs.
-\newblock Recherches sur les int\'egrales de certaines \'equations
-  fonctionnelles.
-\newblock {\em Annales Scientifiques de l'\'{E}cole Normale Sup\'erieure},
-  1:3--41, 1884.
-\newblock Suppl\'ement.
 
 \bibitem{Milnor2006}
 John Milnor.
@@ -132,8 +100,7 @@ John Milnor.
 Masataka Okabe and Kei Ito.
 \newblock Color universal design ({CUD}): How to make figures and presentations
   that are friendly to colorblind people.
-\newblock {\em J.~Biochemistry and Molecular Biology}, 2008.
-\newblock \url{https://jfly.uni-koeln.de/color/}.
+\newblock J*Fly, \url{https://jfly.uni-koeln.de/color/}, 2008.
 
 \bibitem{Peitgen1992}
 Heinz-Otto Peitgen and Peter~H. Richter.
@@ -144,19 +111,14 @@ Heinz-Otto Peitgen and Peter~H. Richter.
 Michael Reed.
 \newblock {Fatou.jl}: {F}atou sets in the {J}ulia programming language.
 \newblock \url{https://github.com/chakravala/Fatou.jl}, 2017.
-\newblock Julia package for complex dynamics visualisation; GPU-accelerated
-  escape-time and orbit-trap portraits.
+\newblock Julia package for Fatou, Julia, Mandelbrot and Newton-type fractals;
+  multithreaded pixel computation.
 
-\bibitem{Shishikura1987}
-Mitsuhiro Shishikura.
-\newblock On the quasiconformal surgery of rational functions.
-\newblock {\em Annales Scientifiques de l'{\'E}cole Normale Sup\'erieure},
-  20(1):1--29, 1987.
-
-\bibitem{Siegel1942}
-Carl~Ludwig Siegel.
-\newblock Iteration of analytic functions.
-\newblock {\em Annals of Mathematics}, 43(4):607--612, 1942.
+\bibitem{Silverman2007}
+Joseph~H. Silverman.
+\newblock {\em The Arithmetic of Dynamical Systems}, volume 241 of {\em
+  Graduate Texts in Mathematics}.
+\newblock Springer, New York, 2007.
 
 \bibitem{Sullivan1985}
 Dennis Sullivan.

@@ -174,12 +174,15 @@ in~\cite{Extremiana2018Shape,Extremiana2018SelfOverlays}.
 
 Several Julia packages for complex dynamics visualisation already exist,
 most notably \texttt{Fatou.jl} \cite{FatouJl}, which accepts arbitrary
-complex maps (including transcendental ones) and produces richly coloured
-escape-time and orbit-trap portraits with GPU acceleration.
+holomorphic maps given as symbolic expressions (including transcendental
+ones), compiles them through Julia metaprogramming and the \texttt{Reduce}
+computer-algebra system, and produces multithreaded escape-time and
+limit-value portraits of Julia, Mandelbrot and Newton type.
 \texttt{RiemannBasins.jl} differs in three respects.
 First, it works on the full Riemann sphere $\Pone$ in homogeneous
 coordinates, so the point $\infty=[1:0]$ is a regular point with its own
-basin and its own affine chart, rather than a mere escape threshold.
+basin and its own affine chart, rather than a mere escape threshold on a
+bounded region of~$\C$.
 Second, it implements Fatou's critical-orbit theorem
 (Theorem~\ref{thm:fatou}) algorithmically: given the homogeneous pair
 $\hpair$, the package locates \emph{all} attracting cycles automatically
@@ -360,16 +363,25 @@ called a \emph{$p$-cycle}.  A periodic point of period~$1$ is a \emph{fixed
 point}.
 \end{definition}
 
-Equivalently, the points $z_0,\ldots,z_{p-1}$ are the fixed points of $f^p$
-that are \emph{not} fixed points of $f^k$ for any proper divisor $k\mid p$
-with $k<p$.
+Equivalently, each $z_i$ is a fixed point of $f^p$ that is not a fixed
+point of $f^k$ for any proper divisor $k$ of $p$.
 
 \begin{remark}[Counting $p$-cycles]
-The number of fixed points of $f^p$ in $\Pone$ is $d^p+1$ (counted with
-multiplicity, by B\'ezout's theorem applied to the homogeneous system
-$F_p(z,t)=\lambda\,z$, $G_p(z,t)=\lambda\,t$).  By M\"obius inversion, the
-number of periodic points of exact minimal period $p$ is
-$\sum_{k|p}\mu(p/k)(d^k+1)$, where $\mu$ is the M\"obius function.
+A point $[z:t]\in\Pone$ is fixed by $f^p=[F_p:G_p]$ if and only if
+$t\,F_p(z,t)-z\,G_p(z,t)=0$.  This is a nonzero homogeneous polynomial of
+degree $d^p+1$, so $f^p$ has exactly $d^p+1$ fixed points in $\Pone$,
+counted with multiplicity.  By M\"obius inversion, the number of points
+of \emph{formal} period $p$, counted with multiplicity, is
+\[
+  \nu_d(p)=\sum_{k\mid p}\mu(p/k)\,(d^k+1),
+\]
+where $\mu$ is the M\"obius function; $\nu_d(p)$ is the degree of the
+dynatomic polynomial
+$\Phi_p=\prod_{k\mid p}(tF_k-zG_k)^{\mu(p/k)}$
+\cite{Milnor2006,Silverman2007}.  The number of points of exact period $p$
+is at most $\nu_d(p)$, with equality when no cycle of period $m\mid p$ has
+a multiplier that is a root of unity of order dividing $p/m$; in that case
+there are $\nu_d(p)/p$ distinct $p$-cycles.
 \end{remark}
 
 \subsection{Stability and the Lyapunov constant}
@@ -379,19 +391,28 @@ The classical stability criterion for a $p$-cycle $\Gamma_p$ uses the
 \begin{equation}\label{eq:multiplier}
   \lambda(\Gamma_p) = (f^p)'(z_0) = \prod_{k=0}^{p-1} f'(z_k),
 \end{equation}
-computed in the affine chart (or via the Schwarzian derivative near $\infty$).
+computed in the affine chart (or in the chart $w=1/z$ near $\infty$).
 The cycle is \emph{attracting} if $|\lambda|<1$,
 \emph{superattracting} if $\lambda=0$,
 \emph{repelling} if $|\lambda|>1$, and
 \emph{indifferent} if $|\lambda|=1$.
 
-For numerical and algorithmic purposes, the \emph{Lyapunov constant}
-\cite{AlvarezAparicio2023}
+For numerical and algorithmic purposes it is more convenient to work with
+the \emph{Lyapunov constant} of the cycle, introduced in
+\cite{AlvarezAparicio2023},
 \begin{equation}\label{eq:lyapunov}
-  c(\Gamma_p) = \biggl(\prod_{k=0}^{p-1}\fsh(z_k)\biggr)^{1/p}
+  c(\Gamma_p) = \biggl(\prod_{k=0}^{p-1}\fsh(z_k)\biggr)^{1/p},
 \end{equation}
-is more convenient, as it uses the chart-independent spherical derivative
-$\fsh$ and is defined uniformly for all cycle points including $\infty$.
+which uses the chart-independent spherical derivative $\fsh$ and is defined
+uniformly for all cycle points, including $\infty$.  The name reflects the
+fact that the Lyapunov function
+$L_f(\fsh)(z)=\lim_{n\to\infty}\bigl(\prod_{k=0}^{n-1}\fsh(f^k(z))\bigr)^{1/n}$
+is constant, equal to $c(\Gamma_p)$, almost everywhere on the basin of an
+attracting cycle $\Gamma_p$ \cite{AlvarezAparicio2023}.  Its logarithm
+$\log c(\Gamma_p)$ is the Lyapunov exponent of the cycle, and
+$c(\Gamma_p)$ itself coincides with the Lyapunov number of the orbit in the
+sense of \cite{AlligoodSauerYorke1996}; it should not be confused with the
+Lyapunov constants (focal values) of a weak focus in continuous dynamics.
 
 \begin{proposition}\label{prop:lyapunov_vs_multiplier}
 Let $\Gamma_p=\{z_0,\ldots,z_{p-1}\}$ be a $p$-cycle with all points in
@@ -499,7 +520,7 @@ of $\Bf(\Gamma_p)$ containing $z_k$.
 \end{definition}
 
 The full basin is the disjoint union $\Bf(\Gamma_p)=\bigsqcup_{k=0}^{p-1}
-B_{z_k}$ where $B_{z_k}=\{z:\sigma(f^{np+k}(z),z_k)\to 0\}$; note that
+B_{z_k}$ where $B_{z_k}=\{z:\sigma(f^{np}(z),z_k)\to 0\}$; note that
 $f$ maps $B_{z_k}$ to $B_{z_{k+1}}$ (indices mod $p$).
 
 \begin{theorem}[Fatou, 1919--1920 \cite{Fatou1919,Fatou1920}]
@@ -509,32 +530,38 @@ attracting or superattracting $p$-cycle with immediate basins
 $B^0_{z_0},\ldots,B^0_{z_{p-1}}$.  At least one immediate basin component
 $B^0_{z_k}$ contains a critical point of~$f$; equivalently, at least one
 critical point of~$f$ is attracted to~$\Gamma_p$.  (For superattracting
-cycles, every $z_k$ is itself a critical point of~$f$, so each $B^0_{z_k}$
-contains one; for merely attracting cycles, at least one component
-suffices.)
+cycles the statement is immediate, since at least one cycle point $z_k$
+is itself a critical point of~$f$.)
 \end{theorem}
 
 \begin{proof}[Proof sketch]
 Fix one immediate basin component $B^0_{z_0}$ and consider the iterate
 $g = f^p\colon B^0_{z_0}\to B^0_{z_0}$, which has an attracting fixed
-point at $z_0$.  By the Riemann mapping theorem, $B^0_{z_0}$ is
-conformally equivalent to the unit disc~$\mathbb{D}$ (it is a simply
-connected proper subset of $\Pone$ when $d\geq 2$).  Suppose for
-contradiction that $g$ has no critical point in $B^0_{z_0}$.  Then $g$
-is an unramified cover of its image, hence---since $B^0_{z_0}\cong\mathbb{D}$
-is simply connected---a conformal automorphism of~$\mathbb{D}$.  Every
-conformal automorphism of~$\mathbb{D}$ with an interior fixed point is a
-rotation, but a rotation has $|g'(z_0)|=1$, contradicting $|g'(z_0)|=
-|(f^p)'(z_0)|=|\lambda|^p<1$.  Therefore $g$ has at least one critical
+point at $z_0$ with $|g'(z_0)|=|\lambda(\Gamma_p)|<1$.  The map
+$g\colon B^0_{z_0}\to B^0_{z_0}$ is proper, and $B^0_{z_0}$ is a hyperbolic
+Riemann surface, since its complement contains the Julia set, which is
+infinite for $d\geq 2$.  Note that $B^0_{z_0}$ need not be simply
+connected.  Suppose for contradiction that $g$ has no critical point in
+$B^0_{z_0}$.  Then $g$ is a proper local homeomorphism, hence a finite
+covering map, and it lifts to a covering map
+$\tilde g\colon\mathbb{D}\to\mathbb{D}$ of the universal cover.  Since
+$\mathbb{D}$ is simply connected, $\tilde g$ is a conformal automorphism,
+hence an isometry of the Poincar\'e metric; therefore $g$ is a local
+isometry of the Poincar\'e metric of $B^0_{z_0}$.  At the fixed point
+$z_0$ this forces $|g'(z_0)|=1$, a contradiction
+\cite[\S8]{Milnor2006}.  Therefore $g$ has at least one critical
 point $w\in B^0_{z_0}$.  A critical point of $g=f^p$ at $w$ means
 $(f^p)'(w)=0$, so $f'(f^k(w))=0$ for some $k\in\{0,\ldots,p-1\}$:
 the point $f^k(w)\in B^0_{z_k}$ is a critical point of~$f$.
 \end{proof}
 
 \begin{corollary}\label{cor:bound}
-Since $f$ has at most $2d-2$ critical points (counted with multiplicity),
-it has at most $2d-2$ distinct attracting or superattracting cycles.
-In particular, the maximum attracting period satisfies $P\leq 2d-2$.
+Since $f$ has exactly $2d-2$ critical points (counted with multiplicity),
+and by Theorem~\ref{thm:fatou} each attracting or superattracting cycle
+attracts at least one of them, $f$ has at most $2d-2$ distinct attracting
+or superattracting cycles.  This bounds the \emph{number} of such cycles,
+not their periods: for $d=2$ the quadratic family $z^2+c$ has attracting
+cycles of every period $p\geq 1$.
 \end{corollary}
 
 \begin{corollary}[Completeness of critical orbit analysis]\label{cor:complete}
@@ -545,16 +572,19 @@ period $P$.
 \end{corollary}
 
 \subsection{B\"ottcher coordinates near superattracting cycles}
+\label{subsec:bottcher}
 
 Near a superattracting fixed point $z_0$ (i.e., $f(z_0)=z_0$,
-$f'(z_0)=0$) of local degree $m\geq 2$, the \emph{B\"ottcher coordinate}
-$\phi$ linearises $f$ as a degree-$m$ map:
+$f'(z_0)=0$) of local degree $m\geq 2$, there is a local holomorphic
+change of coordinates $\phi$, the \emph{B\"ottcher coordinate}, unique up to
+multiplication by an $(m-1)$-st root of unity, which conjugates $f$ to
+$w\mapsto w^m$:
 \begin{equation}\label{eq:bottcher}
   \phi(f(z)) = \phi(z)^m, \qquad \phi(z_0)=0.
 \end{equation}
-The B\"ottcher coordinate exists and is univalent on the immediate basin
-$B^0_{z_0}$ if and only if $B^0_{z_0}$ is simply connected, which holds
-when $B^0_{z_0}$ contains exactly one critical value \cite{Milnor2006}.
+The local coordinate $\phi$ extends to a conformal isomorphism
+$B^0_{z_0}\to\mathbb{D}$ if and only if $z_0$ is the only critical point
+of $f$ in the immediate basin $B^0_{z_0}$ \cite[\S9]{Milnor2006}.
 
 For a superattracting $p$-cycle, one applies the B\"ottcher theory to
 $f^p$ at each cycle point.
@@ -569,22 +599,29 @@ analogous result is due to Kœnigs (1884).
 \begin{theorem}[K\oe nigs, 1884]\label{thm:koenigs}
 Let $f$ be a holomorphic map with an attracting fixed point $z_0$ and
 multiplier $\lambda=f'(z_0)$, $0<|\lambda|<1$.  Then there exists a
-unique conformal map $\phi\colon B^0_{z_0}\to\mathbb{D}$ with $\phi(z_0)=0$,
-$\phi'(z_0)=1$, satisfying the Schröder equation
+local holomorphic change of coordinates $\phi$ near $z_0$, unique with
+$\phi(z_0)=0$ and $\phi'(z_0)=1$, satisfying the Schröder equation
 \begin{equation}\label{eq:koenigs}
-  \phi(f(z)) = \lambda\,\phi(z), \qquad z\in B^0_{z_0}.
+  \phi(f(z)) = \lambda\,\phi(z).
 \end{equation}
-The map $\phi$ is obtained as the uniform limit
-$\phi(z) = \lim_{n\to\infty} (f^n(z)-z_0)/\lambda^n$.
+In an affine chart containing $z_0$, $\phi$ is the locally uniform limit
+$\phi(z) = \lim_{n\to\infty} (f^n(z)-z_0)/\lambda^n$, and the relation
+$\phi(z)=\lambda^{-n}\phi(f^n(z))$ extends it to a holomorphic map
+$\phi\colon B^0_{z_0}\to\C$ satisfying~\eqref{eq:koenigs} on all of
+$B^0_{z_0}$ \cite[\S8]{Milnor2006}.  This extension is not injective,
+since $B^0_{z_0}$ contains a critical point of~$f$
+(Theorem~\ref{thm:fatou}).
 \end{theorem}
 
 For a $p$-cycle $\{z_0,\ldots,z_{p-1}\}$ one applies Theorem~\ref{thm:koenigs}
-to $f^p$ at each cycle point, with multiplier $\lambda^p=(f^p)'(z_0)$.
-The Schröder equation shows that orbits in $B^0_{z_0}$ converge to $z_0$ at
-exactly the geometric rate $|\lambda|^n$: in the $\phi$-coordinate the
-dynamics is a linear contraction by $\lambda$.
+to $f^p$ at each cycle point, with multiplier $\lambda(\Gamma_p)=(f^p)'(z_0)$.
+The Schröder equation shows that, under $f^p$, orbits in $B^0_{z_0}$
+converge to $z_0$ at exactly the geometric rate $|\lambda(\Gamma_p)|^n$:
+in the $\phi$-coordinate the dynamics is a linear contraction by
+$\lambda(\Gamma_p)$.
 
-Together, Theorems~\ref{thm:koenigs} and~\ref{subsec:bottcher} (Böttcher)
+Together, Theorem~\ref{thm:koenigs} and the B\"ottcher coordinate
+(Section~\ref{subsec:bottcher})
 complete the linearization picture for attracting cycles:
 \[
   \begin{array}{rll}
@@ -692,7 +729,7 @@ Given $f$ of degree $d$, the \emph{maximum attracting period bound} is
                  \texttt{:attracting},\texttt{:superattracting}\}\bigr\},
 \]
 with $P=0$ if no critical orbit reaches an attracting cycle.  By
-Corollary~\ref{cor:bound}, no attracting cycle of $f$ has period
+Corollary~\ref{cor:complete}, no attracting cycle of $f$ has period
 exceeding $P$.
 \end{definition}
 
@@ -743,7 +780,7 @@ portrait of the basins of all attracting $p$-cycles.
 \end{algorithmic}
 \end{algorithm}
 
-\begin{remark}[Two-chart portrait]
+\begin{remark}[Two-chart portrait]\label{rem:two_chart}
 To visualise the full Riemann sphere without distortion near $\infty$,
 the portrait is drawn in both the standard chart
 $[z:1]$ and the second chart $[1:w]$, side by side, as implemented by
@@ -1534,8 +1571,8 @@ cycle point $z_0=0$ is a critical point; hence $\{0,-1\}$ is a
 The orbit of the second critical point: $f(\infty)=1$, $f(1)=0$, and
 from that point on the orbit follows the $2$-cycle.  Thus \emph{both}
 critical points are attracted to $\{0,-1\}$, confirming by
-Corollary~\ref{cor:bound} that this is the \emph{only} attracting cycle
-and $P=2$.
+Theorem~\ref{thm:fatou} that this is the \emph{only} attracting cycle,
+and $P=2$ by Corollary~\ref{cor:complete}.
 
 \paragraph{Fixed points.}
 Solving $f(z)=z$ gives $z^3-z^2+z+1=0$, whose three solutions are all
@@ -1596,7 +1633,7 @@ normalisation $[z_1:z_2]\mapsto[z_1/\|{\cdot}\|:z_2/\|{\cdot}\|]$
 to prevent overflow.
 As a consequence the basin-finding routine \texttt{\_position\_iteration}
 recovers attractors at~$\infty$ with the same precision as finite ones,
-and the two-chart portrait (Section~\ref{rem:two_chart}) is merely a
+and the two-chart portrait (Remark~\ref{rem:two_chart}) is merely a
 visualisation convention, not a computational necessity.
 
 \paragraph{Three-dimensional rendering on $S^2$.}
@@ -1783,9 +1820,16 @@ counterpart to the theoretical description of $\mathcal{M}$ in
 
 Both algorithms are embarrassingly parallel over grid points
 (Algorithm~\ref{alg:basin}) and over critical points
-(Algorithm~\ref{alg:critical}).  Julia's threading model and
-GPU backends (via \texttt{CUDA.jl}) can accelerate the portrait
-computation by several orders of magnitude for high-resolution images.
+(Algorithm~\ref{alg:critical}).  As in \texttt{Fatou.jl}, the
+classification loops of Algorithm~\ref{alg:basin}, on both the planar
+grid and the $(\theta,\phi)$ grid on $S^2$, are multithreaded over
+columns via \texttt{Threads.@threads}, and the inner kernel (chordal
+metric and stereographic lift) is allocation-free.  The orbit
+computations of Algorithm~\ref{alg:critical} are inexpensive by
+comparison, since there are only $2d-2$ critical points, and are run
+serially.  GPU backends (e.g.\ via \texttt{CUDA.jl} or
+\texttt{KernelAbstractions.jl}) remain a natural extension for very
+high-resolution portraits.
 
 \subsection{Homogeneous arithmetic and exact computation}
 
