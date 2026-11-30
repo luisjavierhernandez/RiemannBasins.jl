@@ -2330,6 +2330,171 @@ function _classify_marginal(
     return :indeterminate, c
 end
 
+
+# ---- Leau–Fatou analysis of parabolic cycles -------------------------------
+#
+# Milnor (1990 lectures), §7.  If z* is a periodic point of period q whose
+# multiplier λ = (f^q)'(z*) is a primitive r-th root of unity, then for
+# G = f^{qr},  G(z) − z = a (z − z*)^{n+1} + …  with n ≥ 1 a multiple of r,
+# and there are n attracting petals (Leau–Fatou flower theorem, Thm 7.2).
+# Orbits attracted to z* converge to it tangentially to one of the n
+# attracting directions v, characterised by a vⁿ < 0, and slowly:
+# |Gᵏ(z) − z*| ~ (n|a|k)^{−1/n}.  The procedure below refines z* (a multiple
+# fixed point of G, found by Newton with multiplicity estimation), reduces
+# the period, identifies the rotation number p/r of λ, estimates n and a,
+# and checks that the critical orbit approaches z* along an attracting
+# direction.  This replaces the Birkhoff-average heuristic whenever it applies.
+
+# k-fold iterate of f read in a fixed affine chart (coordinate u).
+function _chart_iterate(hpair, first_chart::Bool, u::ComplexF64, k::Int)
+    pt = _homogeneous_normalize(first_chart ? (u, complex(1.0)) : (complex(1.0), u))
+    for _ in 1:k
+        pt = _rational_function(hpair, pt, 15)
+    end
+    return _chart_coord(pt, first_chart, complex(0.0))
+end
+
+function _chart_derivative(hpair, first_chart::Bool, u::ComplexF64, k::Int)
+    h = 1e-6 * (1 + abs(u))
+    return (_chart_iterate(hpair, first_chart, u + h, k) -
+            _chart_iterate(hpair, first_chart, u - h, k)) / (2h)
+end
+
+# Newton for a (possibly multiple) fixed point of f^k in a chart.  The
+# multiplicity m is estimated from the linear convergence rate (m−1)/m of
+# plain Newton and then used in the modified step u ← u − m h/h'.
+function _refine_fixed_point(hpair, first_chart::Bool, u0::ComplexF64, k::Int;
+                             maxit::Int = 300)
+    u, m, prev = u0, 1.0, complex(NaN)
+    for it in 1:maxit
+        hv = _chart_iterate(hpair, first_chart, u, k) - u
+        dh = _chart_derivative(hpair, first_chart, u, k) - 1
+        (!isfinite(hv) || abs(hv) < 1e-15 || abs(dh) < 1e-300) && break
+        st = hv / dh
+        if it > 3 && isfinite(prev) && abs(prev) > 0
+            ρ = abs(st) / abs(prev)
+            0.2 < ρ < 0.98 && (m = max(1.0, round(1 / (1 - ρ))))
+        end
+        u -= m * st
+        abs(m * st) < 1e-14 * (1 + abs(u)) && break
+        prev = st
+    end
+    return u
+end
+
+"""
+    _parabolic_from_orbit(hpair, y, q; max_rotation=12)
+
+Given a point `y` of a critical orbit (after the transient) that nearly
+returns under `f^q`, decide whether the orbit is attracted to a parabolic
+cycle.  Returns `nothing` or a named tuple with `period`, `cycle_points`,
+`multiplier`, `rotation` (rational p/r), `petals`, `coefficient` and
+`directions` (attracting directions at the first cycle point, in its chart).
+"""
+function _parabolic_from_orbit(hpair, y::Tuple{ComplexF64,ComplexF64}, q::Int;
+                               max_rotation::Int = 12)
+    first_chart = abs(y[2]) >= abs(y[1])
+    u0 = _chart_coord(y, first_chart, complex(0.0))
+    isfinite(u0) || return nothing
+    u = _refine_fixed_point(hpair, first_chart, u0, q)
+    (isfinite(u) && abs(u - u0) < 0.5) || return nothing
+    # minimal period: a fixed point of f^k (k | q) is usually a simple root
+    # of f^k − id (multiplier ≠ 1), so Newton recovers it to full precision
+    for k in 1:q-1
+        q % k == 0 || continue
+        uk = _refine_fixed_point(hpair, first_chart, u, k)
+        if isfinite(uk) && abs(uk - u) < 1e-3 &&
+           abs(_chart_iterate(hpair, first_chart, uk, k) - uk) < 1e-10
+            u, q = uk, k
+            break
+        end
+    end
+    λ = _chart_derivative(hpair, first_chart, u, q)
+    abs(abs(λ) - 1) < 1e-3 || return nothing
+    r = findfirst(s -> abs(λ^s - 1) < 1e-3 * s, 1:max_rotation)
+    r === nothing && return nothing
+    prot = mod(round(Int, angle(λ) / (2π) * r), r)
+    # petals: G(z) − z ≈ a (z − z*)^{n+1}
+    G(v) = _chart_iterate(hpair, first_chart, v, q * r)
+    dir  = cis(0.37)
+    D(h) = G(u + h * dir) - (u + h * dir)
+    d1, d2 = abs(D(1e-2)), abs(D(1e-3))
+    (d1 > 0 && d2 > 0) || return nothing
+    n = round(Int, log(d1 / d2) / log(10)) - 1
+    n >= 1 || return nothing
+    a = D(1e-3) / (1e-3 * dir)^(n + 1)
+    dirs = [cis((π - angle(a) + 2π * j) / n) for j in 0:n-1]
+    # the orbit must approach u along an attracting direction
+    v = u0
+    for _ in 1:50
+        v = G(v)
+    end
+    δ = v - u
+    (isfinite(δ) && abs(δ) < abs(u0 - u) + 1e-12) || return nothing
+    if abs(δ) > 1e-9
+        θ = angle(δ)
+        minimum(abs(angle(cis(θ) / dd)) for dd in dirs) < 0.45 || return nothing
+    end
+    pts = Tuple{ComplexF64,ComplexF64}[]
+    pt  = _homogeneous_normalize(first_chart ? (u, complex(1.0)) : (complex(1.0), u))
+    for _ in 1:q
+        push!(pts, pt)
+        pt = _rational_function(hpair, pt, 15)
+    end
+    return (period = q, cycle_points = pts, multiplier = λ,
+            rotation = prot // r, petals = n, coefficient = a, directions = dirs)
+end
+
+# Smallest q ≤ max_period such that y nearly returns under f^q (loose
+# tolerance, for slowly converging parabolic orbits).
+function _loose_period(hpair, y, max_period::Int; tol::Float64 = 1e-2)
+    for q in 1:max_period
+        w = y
+        for _ in 1:q
+            w = _rational_function(hpair, w)
+        end
+        chordal_metric(y, w) < tol && return q
+    end
+    return 0
+end
+
+"""
+    leau_fatou_analysis(num, den, z; period=1, max_rotation=12)
+
+Leau–Fatou analysis of a parabolic cycle near the point `z` (complex number
+or homogeneous pair) of `f = num/den`, starting from a guess of its `period`
+(a multiple of the true period is fine).  Returns `nothing` if no parabolic
+cycle is found, otherwise a named tuple with
+
+- `period`       — minimal period q of the cycle;
+- `point`        — refined cycle point near `z` (homogeneous pair);
+- `multiplier`   — λ = (f^q)'(z*), a root of unity;
+- `rotation`     — rational p/r with λ = e^{2πi p/r};
+- `petals`       — number n of attracting petals of f^{qr} at z*
+                   (a multiple of r);
+- `coefficient`  — a in f^{qr}(z) − z = a(z − z*)^{n+1} + … (chart of z*);
+- `directions`   — the n attracting directions (unit complex numbers).
+
+The orbit test uses the orbit of `z` itself, so `z` should lie in a petal
+(for instance, a point of a critical orbit after a transient).
+"""
+function leau_fatou_analysis(num::Vector{T}, den::Vector{T}, z;
+                             period::Int = 1, max_rotation::Int = 12) where {T<:Number}
+    cn, cd, _ = _pad_pair(num, den)
+    hpair = _pair_of_functions(cn, cd)
+    y = z isa Tuple ? _homogeneous_normalize((ComplexF64(z[1]), ComplexF64(z[2]))) :
+                      _to_hom(z)
+    res = _parabolic_from_orbit(hpair, y, period; max_rotation = max_rotation)
+    res === nothing && return nothing
+    return (period = res.period, point = res.cycle_points[1],
+            multiplier = res.multiplier, rotation = res.rotation,
+            petals = res.petals, coefficient = res.coefficient,
+            directions = res.directions)
+end
+
+export leau_fatou_analysis
+
+
 # ---- Siegel disk and Herman ring detection --------------------------------
 
 """
@@ -2643,8 +2808,19 @@ function critical_orbit_analysis(
 
         if q == 0
             # Orbit did not converge to any periodic cycle within max_period.
-            # This is the typical case for Siegel disks and Herman rings (the
-            # critical orbit stays quasi-periodic rather than landing on a cycle).
+            # First test for a slowly converging parabolic cycle (Leau–Fatou);
+            # otherwise this is the typical case for Siegel disks and Herman
+            # rings (the critical orbit stays quasi-periodic).
+            if detect_parabolic
+                ql = _loose_period(hpair, y, max_period)
+                lf = ql > 0 ? _parabolic_from_orbit(hpair, y, ql) : nothing
+                if lf !== nothing
+                    push!(results, CriticalOrbitResult(
+                        cpt, :parabolic, lf.period, lf.cycle_points, 1.0,
+                        Float64(lf.rotation)))
+                    continue
+                end
+            end
             if detect_parabolic
                 qp_lbl, rho = _classify_quasi_periodic(
                     hpair, cnum, cden, d, y, crits;
@@ -2683,6 +2859,16 @@ function critical_orbit_analysis(
             :repelling
         else
             :indeterminate
+        end
+
+        if label == :indeterminate && detect_parabolic
+            lf = _parabolic_from_orbit(hpair, y, q)
+            if lf !== nothing
+                push!(results, CriticalOrbitResult(
+                    cpt, :parabolic, lf.period, lf.cycle_points, 1.0,
+                    Float64(lf.rotation)))
+                continue
+            end
         end
 
         if label == :indeterminate

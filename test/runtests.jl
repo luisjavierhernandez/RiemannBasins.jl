@@ -708,6 +708,46 @@ using Colors
                              show_plot = false) !== nothing
     end
 
+    # ── §14c Leau–Fatou: parabolic cycles, rotation number and petals ────────
+    @testset "§14c leau_fatou_analysis" begin
+        q(c) = (ComplexF64[c, 0, 1], ComplexF64[1, 0, 0])
+        # z² + 1/4: parabolic fixed point 1/2, λ = 1, one petal
+        lf = leau_fatou_analysis(q(0.25)..., 0.499 + 0im)
+        @test lf.period == 1 && lf.rotation == 0//1 && lf.petals == 1
+        @test abs(lf.point[1] / lf.point[2] - 0.5) < 1e-4
+        # c = −3/4: fixed point −1/2 with λ = −1 → rotation 1/2, 2 petals
+        lf = leau_fatou_analysis(q(-0.75)..., -0.48 + 0im; period = 2)
+        @test lf.period == 1 && lf.rotation == 1//2 && lf.petals == 2
+        @test abs(lf.multiplier + 1) < 1e-6
+        # c = −5/4: parabolic 2-cycle with λ = −1 → rotation 1/2, 2 petals
+        y = 0.0im
+        for _ in 1:2000; y = y^2 - 1.25; end
+        lf = leau_fatou_analysis(q(-1.25)..., y; period = 4)
+        @test lf.period == 2 && lf.rotation == 1//2 && lf.petals == 2
+        # Root of the 1/3-bulb: λ = e^{2πi/3} → rotation 1/3, 3 petals
+        ω = cis(2π / 3); c = ω / 2 - ω^2 / 4
+        y = 0.0im
+        for _ in 1:2000; y = y^2 + c; end
+        lf = leau_fatou_analysis(q(c)..., y; period = 3)
+        @test lf.period == 1 && lf.rotation == 1//3 && lf.petals == 3
+        # Not parabolic: attracting fixed point of z² + 0.2
+        @test leau_fatou_analysis(q(0.2)..., 0.2764 + 0im) === nothing
+    end
+
+    @testset "§14c critical_orbit_analysis – parabolic via Leau–Fatou" begin
+        res = critical_orbit_analysis(ComplexF64[-0.75, 0, 1], ComplexF64[1, 0, 0];
+                                      max_iter = 2000)
+        @test res[1].label == :parabolic
+        @test res[1].period == 1
+        @test res[1].rotation_number ≈ 0.5
+        ω = cis(2π / 3); c = ω / 2 - ω^2 / 4
+        res = critical_orbit_analysis(ComplexF64[c, 0, 1], ComplexF64[1, 0, 0];
+                                      max_iter = 2000)
+        @test res[1].label == :parabolic
+        @test res[1].period == 1
+        @test res[1].rotation_number ≈ 1/3
+    end
+
     # ── mandelbrot_portrait – smoke test ─────────────────────────────────────
     @testset "mandelbrot_portrait – smoke test" begin
         @test mandelbrot_portrait(n_re=10, n_im=10, maxiter=20,
