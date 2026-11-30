@@ -39,3 +39,18 @@ Correos_cartas/
 *.synctex.gz
 *.mp4
 *.gif
+
+# Material privado o con derechos de terceros (el repositorio es público)
+Reference_papers/
+Correo_Mario.rtf
+Skonicasal*.pdf
+Versiones_Anteriores/
+archive/
+
+# Más auxiliares de LaTeX (los ya versionados siguen en git)
+*.blg
+*.bbl
+*.toc
+
+# Salidas HTML generadas en la raíz
+/newton_sphere*.html
