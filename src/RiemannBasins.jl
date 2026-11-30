@@ -538,6 +538,81 @@ end
 # §10  Rendering
 # ──────────────────────────────────────────────────────────────────────────────
 
+# ──────────────────────────────────────────────────────────────────────────────
+# Convergence rates of attractors (Kœnigs / Böttcher) for smooth colouring
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Local degree m of f at a superattracting fixed point `fp`, i.e. the order of
+# f(z) - z₀ ~ a·(z - z₀)^m in the affine chart where |coordinate| ≤ 1.
+# Estimated from two chordal distances at radii h₁ > h₂ (the ratio is chart- and
+# metric-independent to leading order); clamped to [2, d].
+function _local_degree(hpair, fp::Tuple{Complex{Float64},Complex{Float64}}, d::Int;
+                       h1::Float64 = 5e-2, h2::Float64 = 5e-3)
+    d < 2 && return 1
+    u  = cis(0.3)                       # generic direction
+    first_chart = abs(fp[2]) >= abs(fp[1])
+    pert(h) = first_chart ? (fp[1] / fp[2] + h * u, complex(1.0)) :
+                            (complex(1.0), fp[2] / fp[1] + h * u)
+    base = _homogeneous_normalize(fp)
+    r1 = chordal_metric(_rational_function(hpair, pert(h1), 15), base)
+    r2 = chordal_metric(_rational_function(hpair, pert(h2), 15), base)
+    (r1 <= 0 || r2 <= 0) && return d
+    m = round(Int, log(r1 / r2) / log(h1 / h2))
+    return clamp(m, 2, d)
+end
+
+# For each point of `fixedPointList` (assumed to be fixed points of the map
+# given by `cnum`, `cden`), return `(absλ, m)`:
+#   absλ — modulus of the multiplier, computed as the spherical derivative
+#          (chart-independent at a fixed point);
+#   m    — local degree if the point is superattracting (absλ < `super_tol`),
+#          otherwise 1.
+# By Kœnigs (Milnor, Thm. 6.1) orbits converge geometrically with ratio absλ
+# when 0 < absλ < 1; by Böttcher (Thm. 6.7) they converge doubly
+# exponentially with base m when absλ = 0.
+function _attractor_rates(cnum::Vector, cden::Vector, fixedPointList::Vector;
+                          super_tol::Float64 = 1e-6)
+    cn  = ComplexF64.(cnum); cdn = ComplexF64.(cden)
+    d   = max(length(cn), length(cdn)) - 1
+    L   = d + 1
+    cn  = vcat(cn,  zeros(ComplexF64, L - length(cn)))
+    cdn = vcat(cdn, zeros(ComplexF64, L - length(cdn)))
+    hpair = _pair_of_functions(cn, cdn)
+    rates = Vector{Tuple{Float64,Int}}(undef, length(fixedPointList))
+    for (k, fp) in enumerate(fixedPointList)
+        fpn = (ComplexF64(fp[1]), ComplexF64(fp[2]))
+        if abs(fpn[1]) < 1e-12 && abs(fpn[2]) < 1e-12
+            rates[k] = (1.0, 1)            # super-zero [0:0]: no smoothing
+            continue
+        end
+        fpn = _homogeneous_normalize(fpn)
+        lam = _sph_deriv_hom(cn, cdn, d, fpn[1], fpn[2])
+        m   = lam < super_tol ? _local_degree(hpair, fpn, d) : 1
+        rates[k] = (lam, m)
+    end
+    return rates
+end
+
+# Fractional correction to the iteration count n of a pixel that stopped at
+# chordal distance r < tol from its attractor (negative, in (-1, 0] up to a
+# constant shift).  Continuous across the jumps of n.
+#   superattracting, local degree m : -log(log r / log tol) / log m
+#   attracting, 0 < |λ| < 1         : -log(tol / r) / log(1/|λ|)
+#   otherwise (parabolic, unknown)  : 0
+function _smooth_correction(r::Float64, tol::Float64, rate::Tuple{Float64,Int};
+                            super_tol::Float64 = 1e-6)
+    lam, m = rate
+    r   = clamp(r, 1e-15, tol)
+    tol = max(tol, 1e-15)
+    if lam < super_tol && m >= 2
+        return -log(log(r) / log(tol)) / log(m)
+    elseif lam < 1.0 - 1e-6
+        return -log(tol / r) / log(1.0 / lam)
+    else
+        return 0.0
+    end
+end
+
 # Internal: builds the raw pixel matrix (used by both _render_basin_image and
 # the GLMakie extension so neither has to duplicate the coloring logic).
 function _build_basin_image_matrix(
@@ -549,6 +624,7 @@ function _build_basin_image_matrix(
         colorblind::Bool  = false,
         palette::Symbol   = :lchab,
         residualMatrix::Union{Matrix{Float64},Nothing} = nothing,
+        rates::Union{Vector{Tuple{Float64,Int}},Nothing} = nothing,
         aproxprecision::Int64 = 8,
         bands::Float64 = 6.0)::Matrix{RGB{Float64}}
 
@@ -575,12 +651,16 @@ function _build_basin_image_matrix(
             idx  = (pos <= 0) ? 1 : min(pos + 1, length(cmap))
             base = cmap[idx]
 
-            # Smooth iteration count (quadratic convergence: log(2) denominator)
-            # μ = n + log(log(ε)/log(r)) / log(2)
+            # Smooth iteration count.  With `rates` the correction follows the
+            # actual convergence law of each attractor (Kœnigs: geometric with
+            # ratio |λ|; Böttcher: doubly exponential with base m).  Without
+            # `rates` it falls back to the quadratic case m = 2.
             if !isnothing(residualMatrix) && pos > 0
                 r = max(residualMatrix[i,j], 1e-15)
                 tol_c = max(tol, 1e-15)
-                log_ratio = log(log(tol_c) / log(r)) / log(2.0)
+                rate = (!isnothing(rates) && pos <= length(rates)) ?
+                       rates[pos] : (0.0, 2)
+                log_ratio = _smooth_correction(r, tol_c, rate)
                 t_smooth = clamp(Float64(nit) + log_ratio, 0.0, Float64(maxiter))
             else
                 t_smooth = Float64(nit)
@@ -613,6 +693,7 @@ function _render_basin_image(
         colorblind::Bool = false,
         palette::Symbol  = :lchab,
         residualMatrix::Union{Matrix{Float64},Nothing} = nothing,
+        rates::Union{Vector{Tuple{Float64,Int}},Nothing} = nothing,
         aproxprecision::Int64 = 8,
         bands::Float64 = 6.0,
         figsize::Tuple{Int,Int} = (1200, 1200))
@@ -625,6 +706,7 @@ function _render_basin_image(
         colorblind     = colorblind,
         palette        = palette,
         residualMatrix = residualMatrix,
+        rates          = rates,
         aproxprecision = aproxprecision,
         bands          = bands)
 
@@ -901,6 +983,7 @@ function basin_portrait(
         palette=palette,
         bands=bands,
         residualMatrix=residualMatrix,
+        rates=_attractor_rates(coefficientlistnum, coefficientlistden, fixedPointList),
         aproxprecision=aproxprecision,
         figsize=figsize)
 
@@ -958,6 +1041,7 @@ function two_chart_portrait(
 
     nfixed = length(fixedPointList)
     cmap   = _build_colormap(nfixed, gseed; colorblind=colorblind, palette=palette)
+    rates  = _attractor_rates(coefficientlistnum, coefficientlistden, fixedPointList)
 
     # Chart 1
     grid1 = _rectangle(xinterval, yinterval, expprecision)
@@ -968,7 +1052,7 @@ function two_chart_portrait(
         fixedPointList, pos1, itr1,
         xinterval, yinterval, cmap, colorstrategy,
         "Chart 1  (nbhd of 0)";
-        colorblind=colorblind, palette=palette, bands=bands, residualMatrix=res1, aproxprecision=aproxprecision,
+        colorblind=colorblind, palette=palette, bands=bands, residualMatrix=res1, rates=rates, aproxprecision=aproxprecision,
         figsize=figsize)
 
     # Chart 2
@@ -980,7 +1064,7 @@ function two_chart_portrait(
         fixedPointList, pos2, itr2,
         xinterval, yinterval, cmap, colorstrategy,
         "Chart 2  (nbhd of ∞)";
-        colorblind=colorblind, palette=palette, bands=bands, residualMatrix=res2, aproxprecision=aproxprecision,
+        colorblind=colorblind, palette=palette, bands=bands, residualMatrix=res2, rates=rates, aproxprecision=aproxprecision,
         figsize=figsize)
 
     plt = plot(p1, p2; layout=(1,2), size=(2*figsize[1], figsize[2]))
@@ -1046,6 +1130,7 @@ function animate_basins(
             colorblind=colorblind,
             palette=palette,
             residualMatrix=resM,
+            rates=_attractor_rates(num, den, fps_list),
             aproxprecision=aproxprecision)
     end
     gif(anim, filename; fps=fps)
@@ -1742,6 +1827,8 @@ function basin_portrait_pcycle(
         for i in eachindex(fp_list)
             reps[group_of[i]] = fp_list[i]
         end
+        # All points of a p-cycle share the multiplier of f^p.
+        rates_p = _attractor_rates(num_p, den_p, reps)
 
         title = "$(p)-cycle basins ($(n_groups) attractor$(n_groups == 1 ? "" : "s"))"
         plt = _render_basin_image(
@@ -1752,6 +1839,7 @@ function basin_portrait_pcycle(
             palette        = palette,
             bands          = bands,
             residualMatrix = res,
+            rates          = rates_p,
             aproxprecision = aproxprecision,
             figsize        = figsize)
     end

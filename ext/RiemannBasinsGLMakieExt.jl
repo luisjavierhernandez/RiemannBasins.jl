@@ -54,6 +54,8 @@ function RiemannBasins.basin_relief_3d_makie(
         cmap, colorstrategy;
         colorblind     = colorblind,
         residualMatrix = residualMatrix,
+        rates          = RiemannBasins._attractor_rates(coefficientlistnum,
+                             coefficientlistden, fixedPointList),
         aproxprecision = aproxprecision,
         bands          = bands)
 
