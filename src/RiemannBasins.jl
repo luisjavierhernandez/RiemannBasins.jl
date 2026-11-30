@@ -3639,6 +3639,166 @@ export fixed_point_check, cycle_count_check
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# §19  Green function, equipotentials and external rays of a superattracting
+#      basin
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# Let z₀ be a superattracting fixed point of local degree m and ζ the affine
+# chart coordinate centred at z₀ (ζ = z − z₀, or ζ = w − w₀ with w = 1/z).
+# Near z₀, f reads ζ ↦ aζ^m + …, and the Böttcher coordinate is
+# φ = c ζ + O(ζ²) with c^{m−1} = a (Milnor 1990, Thm 6.7).  The Green
+# function of the basin with pole at z₀ is
+#     G(z) = −lim_{n→∞} m^{−n} log|φ(fⁿ(z))| = −lim m^{−n} log|ζ(fⁿ(z))|,
+# positive on the basin, 0 outside, +∞ at z₀, with G(f(z)) = m G(z).  For a
+# polynomial and z₀ = ∞ it is the usual G(z) = lim d^{−n} log|fⁿ(z)|.
+# Numerically we iterate until |ζ_n| < r_esc and use the first-order
+# Böttcher correction
+#     G ≈ −(log|c| + log|ζ_n|)/mⁿ,   log|c| ≈ (log|ζ_{n+1}| − m log|ζ_n|)/(m−1),
+# which makes G continuous across the jumps of n.  Level sets of G are the
+# equipotentials; the sign of Im φ_n (binary decomposition) reveals the
+# external rays of angles k/(2mⁿ) (Peitgen–Richter; Milnor §17).
+
+function _chart_coord(pt, first_chart::Bool, c0::ComplexF64)
+    z, t = pt
+    if first_chart
+        abs(t) < 1e-300 && return complex(Inf)
+        return z / t - c0
+    else
+        abs(z) < 1e-300 && return complex(Inf)
+        return t / z - c0
+    end
+end
+
+# Returns (G, n, angle of ζ_n); G = 0 if the orbit does not reach the
+# escape disc within maxiter steps (point outside the basin, or too slow).
+function _green_point(hpair, first_chart::Bool, c0::ComplexF64, m::Int,
+                      pt, maxiter::Int, r_esc::Float64)
+    for n in 0:maxiter
+        ζ = _chart_coord(pt, first_chart, c0)
+        if abs(ζ) < r_esc
+            abs(ζ) == 0 && return (Inf, n, 0.0)
+            ζ1   = _chart_coord(_rational_function(hpair, pt, 15), first_chart, c0)
+            logc = abs(ζ1) > 0 ? (log(abs(ζ1)) - m * log(abs(ζ))) / (m - 1) : 0.0
+            return (-(logc + log(abs(ζ))) / Float64(m)^n, n, angle(ζ))
+        end
+        pt = _rational_function(hpair, pt, 15)
+    end
+    return (0.0, maxiter, NaN)
+end
+
+function _green_setup(num, den, attractor)
+    cn, cd, d = _pad_pair(num, den)
+    hpair = _pair_of_functions(cn, cd)
+    fp = _homogeneous_normalize((ComplexF64(attractor[1]), ComplexF64(attractor[2])))
+    first_chart = abs(fp[2]) >= abs(fp[1])
+    c0 = first_chart ? fp[1] / fp[2] : fp[2] / fp[1]
+    g  = _chart_map(cn, cd, d, first_chart)
+    abs(g(c0) - c0) < 1e-7 * (1 + abs(c0)) ||
+        throw(ArgumentError("attractor is not a fixed point of f"))
+    abs(_multiplier_hom(cn, cd, d, fp)) < 1e-8 ||
+        throw(ArgumentError("attractor must be a superattracting fixed point " *
+                            "(use f^p for a superattracting p-cycle)"))
+    m = _local_degree(hpair, fp, d)
+    return hpair, first_chart, c0, m
+end
+
+_to_hom(z::Number) = isinf(z) ? (complex(1.0), complex(0.0)) :
+                     _homogeneous_normalize((ComplexF64(z), complex(1.0)))
+
+"""
+    green_function(num, den, z; attractor=∞, maxiter=500, r_esc=1e-6)
+
+Green function at `z` of the basin of a superattracting fixed point
+`attractor` (homogeneous pair; default `∞ = (1, 0)`, the natural choice for
+polynomials) of `f = num/den`:
+
+    G(z) = −lim m⁻ⁿ log|ζ(fⁿ(z))|,
+
+where `m` is the local degree and `ζ` the chart coordinate centred at the
+attractor.  `G > 0` on the basin, `G = 0` outside it, `G(f(z)) = m·G(z)`.
+For a polynomial and `attractor = ∞`, `G(z) = lim d⁻ⁿ log|fⁿ(z)|`.
+"""
+function green_function(num::Vector{T}, den::Vector{T}, z::Number;
+                        attractor = (complex(1.0), complex(0.0)),
+                        maxiter::Int = 500, r_esc::Float64 = 1e-6) where {T<:Number}
+    hpair, fc, c0, m = _green_setup(num, den, attractor)
+    return _green_point(hpair, fc, c0, m, _to_hom(z), maxiter, r_esc)[1]
+end
+
+"""
+    green_portrait(num, den; attractor=∞, xinterval=(-2,2), yinterval=(-2,2),
+                   expprecision=8, maxiter=500, r_esc=1e-6, levels=4,
+                   rays=true, line_width=0.06, hue=250.0,
+                   show_plot=true, savepath="", figsize=(1000,1000))
+
+Portrait of the basin of a superattracting fixed point (default `∞`) showing
+its Green function: lightness grows with `log_m G`, dark **equipotential**
+curves are drawn at `G = mᵏ/levels`-spaced levels (consecutive curves are
+mapped to each other by `f` when `levels = 1`), and, if `rays = true`, the
+**binary decomposition** (sign of `Im ζ_n` at escape) shades alternate cells
+whose boundaries are external rays of angles `k/(2mⁿ)`.  Points outside the
+basin (e.g. the filled Julia set of a polynomial) are drawn dark grey.
+"""
+function green_portrait(num::Vector{T}, den::Vector{T};
+                        attractor = (complex(1.0), complex(0.0)),
+                        xinterval::Tuple{Real,Real} = (-2.0, 2.0),
+                        yinterval::Tuple{Real,Real} = (-2.0, 2.0),
+                        expprecision::Int = 8,
+                        maxiter::Int      = 500,
+                        r_esc::Float64    = 1e-6,
+                        levels::Int       = 4,
+                        rays::Bool        = true,
+                        line_width::Float64 = 0.06,
+                        hue::Float64      = 250.0,
+                        show_plot::Bool   = true,
+                        savepath::String  = "",
+                        figsize::Tuple{Int,Int} = (1000, 1000)) where {T<:Number}
+    hpair, fc, c0, m = _green_setup(num, den, attractor)
+    grid = _rectangle(xinterval, yinterval, expprecision)
+    nrows, ncols = size(grid)
+    img = Matrix{RGB{Float64}}(undef, nrows, ncols)
+    Threads.@threads for j in 1:ncols
+        for i in 1:nrows
+            G, _, θ = _green_point(hpair, fc, c0, m, grid[i, j], maxiter, r_esc)
+            if G == 0
+                img[i, j] = RGB{Float64}(0.12, 0.12, 0.12)
+            elseif isinf(G)
+                img[i, j] = RGB{Float64}(1.0, 1.0, 1.0)
+            else
+                s  = log(G) / log(m)                      # log_m G
+                L  = 50 + 32 * tanh(s / 6)
+                H  = hue
+                if rays && !isnan(θ)
+                    H += sin(θ) >= 0 ? 0.0 : 35.0         # binary decomposition
+                    L += sin(θ) >= 0 ? 4.0 : -4.0
+                end
+                frac = abs(s * levels - round(s * levels))
+                frac < line_width && (L *= 0.45)          # equipotential
+                rgb = convert(RGB{Float64}, LCHab{Float64}(clamp(L, 0, 100), 45.0, mod(H, 360)))
+                img[i, j] = RGB{Float64}(clamp(red(rgb), 0, 1), clamp(green(rgb), 0, 1),
+                                         clamp(blue(rgb), 0, 1))
+            end
+        end
+    end
+    a, b = Float64(xinterval[1]), Float64(xinterval[2])
+    c, d = Float64(yinterval[1]), Float64(yinterval[2])
+    plt = plot(img; aspect_ratio = :equal, xlims = (1, ncols), ylims = (1, nrows),
+               xticks = (range(1, ncols, length = 5),
+                         string.(round.(range(a, b, length = 5), digits = 2))),
+               yticks = (range(1, nrows, length = 5),
+                         string.(round.(range(d, c, length = 5), digits = 2))),
+               xlabel = "Re(z)", ylabel = "Im(z)",
+               title = "Green function, equipotentials and external rays",
+               legend = false, size = figsize)
+    show_plot && display(plt)
+    isempty(savepath) || savefig(plt, savepath)
+    return plt
+end
+
+export green_function, green_portrait
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Precompilation workload — reduces TTFX (time-to-first-execution)
 # Uses Newton z³−1 at minimal resolution to cover the main code paths.
 # ──────────────────────────────────────────────────────────────────────────────

@@ -675,6 +675,37 @@ using Colors
         @test_throws ArgumentError RB._traps_for(:foo, nn, nd, fl)
     end
 
+    # ── §19 Green function / equipotentials / external rays ──────────────────
+    @testset "§19 green_function" begin
+        z2n, z2d = ComplexF64[0, 0, 1], ComplexF64[1, 0, 0]
+        # z²: G_∞(z) = log|z| on |z| > 1, 0 inside; G_0(z) = −log|z| on |z| < 1
+        @test green_function(z2n, z2d, 2.0 + 0im) ≈ log(2) rtol=1e-10
+        @test green_function(z2n, z2d, 1.5im)      ≈ log(1.5) rtol=1e-10
+        @test green_function(z2n, z2d, 0.5 + 0im) == 0.0
+        @test green_function(z2n, z2d, 0.5 + 0im; attractor = (0.0+0im, 1.0+0im)) ≈
+              log(2) rtol=1e-10
+        # Basílica: functional equation G(f(z)) = 2 G(z)
+        bn, bd = ComplexF64[-1, 0, 1], ComplexF64[1, 0, 0]
+        z = 1.7 + 0.3im
+        @test green_function(bn, bd, z^2 - 1) ≈ 2 * green_function(bn, bd, z) rtol=1e-6
+        # c outside M: the critical point 0 is in the basin, G(c) = 2 G(0) > 0
+        c = 0.3 + 0.6im
+        qn, qd = ComplexF64[c, 0, 1], ComplexF64[1, 0, 0]
+        @test green_function(qn, qd, 0.0 + 0im) > 0
+        @test green_function(qn, qd, c) ≈ 2 * green_function(qn, qd, 0.0 + 0im) rtol=1e-6
+        # Newton z³−1: basin of the root 1 (m = 2), G(N(z)) = 2 G(z)
+        nn, nd = ComplexF64[1, 0, 0, 2], ComplexF64[0, 0, 3, 0]
+        N(z) = (2z^3 + 1) / (3z^2)
+        z = 1.3 + 0.2im
+        r1 = (1.0+0im, 1.0+0im)
+        @test green_function(nn, nd, N(z); attractor = r1) ≈
+              2 * green_function(nn, nd, z; attractor = r1) rtol=1e-6
+        # ∞ is repelling for Newton: not allowed
+        @test_throws ArgumentError green_function(nn, nd, 2.0 + 0im)
+        # Smoke test of the portrait
+        @test green_portrait(bn, bd; expprecision = 5, show_plot = false) !== nothing
+    end
+
     # ── mandelbrot_portrait – smoke test ─────────────────────────────────────
     @testset "mandelbrot_portrait – smoke test" begin
         @test mandelbrot_portrait(n_re=10, n_im=10, maxiter=20,
