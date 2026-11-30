@@ -1317,6 +1317,23 @@ of $f_c$ produces nested families of disjoint discs whose intersection is
 a Cantor set (compare \cite[Thm.~17.3]{Milnor1990}).
 \end{proof}
 
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.80\textwidth]{figures/green_figure_eight.png}
+  \caption{The basin of $\infty$ for $f_c(z)=z^2+c$ with
+           $c=0.45+0.6i\notin\mathcal{M}$, rendered by
+           \texttt{green\_portrait} with \texttt{critical\_levels=true}.
+           Dark curves: equipotentials $\{G_c=\mathrm{const}\}$;
+           alternating cells: binary decomposition, whose boundaries are
+           external rays.  Orange: the critical equipotentials
+           $G_c=2^kG_c(0)$.  The level $G_c=G_c(0)$ is the figure-eight
+           through the critical point $0$, where the B\"ottcher coordinate
+           ceases to be injective; its preimages are the nested
+           figure-eights that split each disc into two, producing the
+           Cantor set $J_c$ of the proof above.}
+  \label{fig:figure_eight}
+\end{figure}
+
 All four examples of this article ($c=-1$, $c\approx-1.7549$,
 $c\approx-0.1226+0.7449i$, $c\approx-0.5043+0.5628i$) lie inside
 $\mathcal{M}$, so their Julia sets are connected; moreover every bounded
@@ -1340,7 +1357,10 @@ When $c\in\mathcal{M}$, every rational ray $\mathcal{R}_c(p/q)$ lands
 at a point of $J_c$ (Douady--Hubbard); the combinatorics of landing
 points encodes the hyperbolic component structure of $\mathcal{M}$ and
 connects the symbolic dynamics of angle-doubling to the topology of
-$J_c$.  The normalised escape time~\eqref{eq:escape_time} satisfies
+$J_c$.  The function \texttt{green\_portrait} of \texttt{RiemannBasins.jl}
+computes $G_c$ (more generally, the Green function of any superattracting
+basin, with the first-order B\"ottcher correction) and draws equipotentials
+and external rays; see Figure~\ref{fig:figure_eight}.  The normalised escape time~\eqref{eq:escape_time} satisfies
 $E(c)=-\log_2 G_{\mathcal{M}}(c)+\mathrm{const}+o(1)$, where
 $G_{\mathcal{M}}(c)=G_c(c)$ is the Green function of $\mathcal{M}$, so
 the smooth colouring of the exterior in

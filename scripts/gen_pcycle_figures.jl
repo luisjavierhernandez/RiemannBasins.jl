@@ -224,4 +224,17 @@ two_chart_portrait(
     savepath      = joinpath(outdir, "pcycle_rational_2cycle.png"))
 println("  → pcycle_rational_2cycle.png")
 
-println("\nTodas las figuras generadas en docs/figures/")
+println("\n=== Figura 11: Función de Green, c fuera de M (ocho crítico) ===")
+# z² + c con c = 0.45 + 0.6i ∉ M: equipotenciales, rayos externos y
+# equipotenciales críticas G = 2^k G(0) (el ocho por 0 y sus preimágenes)
+green_portrait(
+    ComplexF64[0.45 + 0.6im, 0, 1], ComplexF64[1, 0, 0];
+    critical_levels = true,
+    xinterval       = (-1.6, 1.6),
+    yinterval       = (-1.6, 1.6),
+    expprecision    = 9,
+    show_plot       = false,
+    savepath        = joinpath(outdir, "green_figure_eight.png"))
+println("  → green_figure_eight.png")
+
+println("\nTodas las figuras generadas en docs/articles/01_pcycle_basins/figures/")
