@@ -257,18 +257,18 @@ using Colors
     @testset "§14 critical_orbit_analysis – Newton z³−1" begin
         # Three critical points (cube roots of unity) land on superattracting
         # fixed points of Newton's method (the roots of z³−1).
-        # The fourth critical point z=0 maps to ∞ in one step.  ∞ is a repelling
-        # fixed point (multiplier 3/2), but _classify_marginal sees the Birkhoff
-        # averages of log(f^#) starting very negative (f^#=0 at the critical
-        # point itself) and converging slowly toward log(3/2)>0; Aitken
-        # acceleration extrapolates to ≈0, satisfying the parabolic criterion.
+        # The fourth critical point z=0 maps to ∞ in one step; ∞ is a repelling
+        # fixed point (multiplier 3/2), so z=0 lies in the Julia set and is
+        # labelled :repelling (previously misclassified as :parabolic).
         num_n = complex([1.0, 0.0, 0.0, 2.0])
         den_n = complex([0.0, 0.0, 3.0, 0.0])
         res = critical_orbit_analysis(num_n, den_n)
         @test length(res) == 4
         @test count(r -> r.label == :superattracting && r.period == 1, res) == 3
-        # z=0→∞: _classify_marginal returns :parabolic due to Aitken overshoot
-        @test count(r -> r.label == :parabolic, res) == 1
+        r0 = only(filter(r -> r.label ∉ (:superattracting,), res))
+        @test r0.label == :repelling
+        @test r0.period == 1
+        @test r0.lyapunov_constant ≈ 1.5 atol=1e-6
     end
 
     @testset "§14 max_attracting_period" begin
@@ -280,6 +280,12 @@ using Colors
 
         # Basílica z²−1: superattracting 2-cycle {0,−1} → P = 2
         @test max_attracting_period(complex([-1.0, 0.0, 1.0]), complex([1.0])) == 2
+
+        # f(z)=z²+1/4: the parabolic fixed point 1/2 does not count; P = 1 comes
+        # only from ∞, a superattracting fixed point of every polynomial.
+        @test max_attracting_period(complex([0.25, 0.0, 1.0]), complex([1.0])) == 1
+        @test max_attracting_period(complex([0.25, 0.0, 1.0]), complex([1.0]);
+                                    check_infinity=false) == 0
 
         # Newton z³−1: attracting fixed points (period 1) → P = 1
         @test max_attracting_period(

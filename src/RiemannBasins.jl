@@ -1907,7 +1907,9 @@ Fields
 ------
 - `critical_point`    — normalised homogeneous pair for the critical point.
 - `label`             — `:attracting`, `:superattracting`, `:parabolic`,
-  `:siegel`, `:herman`, or `:indeterminate`.
+  `:siegel`, `:herman`, `:repelling` (the critical orbit lands on a
+  repelling cycle, so the critical point lies in the Julia set), or
+  `:indeterminate`.
   `:indeterminate` covers Julia-set orbits and orbits that did not converge
   within the allotted iterations.
 - `period`            — minimal period of the attracting or neutral cycle (0
@@ -2454,6 +2456,7 @@ For each critical point the algorithm:
 3. Computes `c = (∏ₖ f^#(zₖ))^{1/q}` via the homogeneous spherical-derivative
    formula of [Álvarez et al. 2023, Def. 16].
 4. Labels `:superattracting` if `c < 10⁻⁸`, `:attracting` if `c < 0.9999`,
+   `:repelling` if `c > 1.01` (the orbit has landed on a repelling cycle),
    `:indeterminate` otherwise.
 5. *(When `detect_parabolic=true`)* For marginal cycles (`c ≥ 0.9999`), applies
    Birkhoff average acceleration (`_classify_marginal`) to distinguish
@@ -2467,7 +2470,7 @@ found because it must attract at least one critical point.
 # Returns
 `Vector{CriticalOrbitResult}` — one entry per critical point.
 Possible labels: `:superattracting`, `:attracting`, `:parabolic`,
-`:siegel`, `:herman`, `:indeterminate`.
+`:siegel`, `:herman`, `:repelling`, `:indeterminate`.
 """
 function critical_orbit_analysis(
         coefficientlistnum :: Vector{T},
@@ -2528,6 +2531,13 @@ function critical_orbit_analysis(
             :superattracting
         elseif c < 0.9999
             :attracting
+        elseif c > 1.01
+            # The orbit has landed exactly on a repelling cycle (the critical
+            # point is pre-periodic to it), so it lies in the Julia set.  Do
+            # not send it to the marginal (parabolic) classifier: the Birkhoff
+            # averages start at log f^#(critical point) = −∞ and creep up
+            # monotonically, which mimics the parabolic signature.
+            :repelling
         else
             :indeterminate
         end
@@ -2611,7 +2621,7 @@ function max_attracting_period(
 
     P = 0
     for r in results
-        r.label != :indeterminate && (P = max(P, r.period))
+        r.label in (:attracting, :superattracting) && (P = max(P, r.period))
     end
     return P
 end
@@ -2673,7 +2683,8 @@ function print_critical_orbit_summary(
     end
 
     println(sep)
-    P = maximum((r.period for r in results if r.label != :indeterminate), init = 0)
+    P = maximum((r.period for r in results
+                 if r.label in (:attracting, :superattracting)), init = 0)
     println("Maximum attracting period  P = $(P)")
     println("By Fatou's theorem, f has no attracting cycle of period > P.\n")
 
