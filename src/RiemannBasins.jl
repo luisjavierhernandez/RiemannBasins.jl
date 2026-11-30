@@ -3727,8 +3727,8 @@ end
 
 """
     green_portrait(num, den; attractor=∞, xinterval=(-2,2), yinterval=(-2,2),
-                   expprecision=8, maxiter=500, r_esc=1e-6, levels=4,
-                   rays=true, line_width=0.06, hue=250.0,
+                   expprecision=8, maxiter=500, r_esc=1e-6, levels=2,
+                   rays=true, line_width=0.06, fade_depth=8.0, hue=250.0,
                    show_plot=true, savepath="", figsize=(1000,1000))
 
 Portrait of the basin of a superattracting fixed point (default `∞`) showing
@@ -3738,6 +3738,8 @@ mapped to each other by `f` when `levels = 1`), and, if `rays = true`, the
 **binary decomposition** (sign of `Im ζ_n` at escape) shades alternate cells
 whose boundaries are external rays of angles `k/(2mⁿ)`.  Points outside the
 basin (e.g. the filled Julia set of a polynomial) are drawn dark grey.
+Equipotentials and cells fade out where `log_m G < −fade_depth`, i.e. close
+to the Julia set, where they would be thinner than a pixel.
 """
 function green_portrait(num::Vector{T}, den::Vector{T};
                         attractor = (complex(1.0), complex(0.0)),
@@ -3746,9 +3748,10 @@ function green_portrait(num::Vector{T}, den::Vector{T};
                         expprecision::Int = 8,
                         maxiter::Int      = 500,
                         r_esc::Float64    = 1e-6,
-                        levels::Int       = 4,
+                        levels::Int       = 2,
                         rays::Bool        = true,
                         line_width::Float64 = 0.06,
+                        fade_depth::Float64 = 8.0,
                         hue::Float64      = 250.0,
                         show_plot::Bool   = true,
                         savepath::String  = "",
@@ -3766,14 +3769,18 @@ function green_portrait(num::Vector{T}, den::Vector{T};
                 img[i, j] = RGB{Float64}(1.0, 1.0, 1.0)
             else
                 s  = log(G) / log(m)                      # log_m G
-                L  = 50 + 32 * tanh(s / 6)
+                # lightness ramp: dark near the Julia set (G → 0), light far away
+                L  = 22 + 60 * clamp((s + 12) / 15, 0.0, 1.0)
+                # detail weight: equipotentials and cells fade out as G → 0,
+                # where they become thinner than a pixel
+                w  = clamp((s + fade_depth) / 4, 0.0, 1.0)
                 H  = hue
                 if rays && !isnan(θ)
-                    H += sin(θ) >= 0 ? 0.0 : 35.0         # binary decomposition
-                    L += sin(θ) >= 0 ? 4.0 : -4.0
+                    H += sin(θ) >= 0 ? 0.0 : 25.0 * w     # binary decomposition
+                    L += (sin(θ) >= 0 ? 5.0 : -5.0) * w
                 end
                 frac = abs(s * levels - round(s * levels))
-                frac < line_width && (L *= 0.45)          # equipotential
+                frac < line_width && (L *= 1 - 0.5w)      # equipotential
                 rgb = convert(RGB{Float64}, LCHab{Float64}(clamp(L, 0, 100), 45.0, mod(H, 360)))
                 img[i, j] = RGB{Float64}(clamp(red(rgb), 0, 1), clamp(green(rgb), 0, 1),
                                          clamp(blue(rgb), 0, 1))
