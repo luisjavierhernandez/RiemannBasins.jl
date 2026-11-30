@@ -369,7 +369,7 @@ point}.
 Equivalently, each $z_i$ is a fixed point of $f^p$ that is not a fixed
 point of $f^k$ for any proper divisor $k$ of $p$.
 
-\begin{remark}[Counting $p$-cycles]
+\begin{remark}[Counting $p$-cycles]\label{rem:counting}
 A point $[z:t]\in\Pone$ is fixed by $f^p=[F_p:G_p]$ if and only if
 $t\,F_p(z,t)-z\,G_p(z,t)=0$.  This is a nonzero homogeneous polynomial of
 degree $d^p+1$, so $f^p$ has exactly $d^p+1$ fixed points in $\Pone$,
@@ -781,6 +781,68 @@ Corollary~\ref{cor:complete}, no attracting cycle of $f$ has period
 exceeding $P$.
 \end{definition}
 
+\subsection{Consistency checks from the holomorphic index formula}
+\label{subsec:index_checks}
+
+Algorithms~\ref{alg:critical} and~\ref{alg:basin} rely on numerically
+computed fixed points of $f$ and of $f^p$.  Two classical results give
+independent checks that none has been lost and that the computed
+multipliers are accurate.  To apply them uniformly on $\Pone$, including
+at $\infty$, we use the following chart-free expression of the multiplier.
+
+\begin{proposition}\label{prop:multiplier_hom}
+Let $[a:b]$ be a fixed point of $f=\hpair$ of degree $d$, so that
+$(F,G)(a,b)=\mu\,(a,b)$ with $\mu\neq0$.  Then its multiplier is
+\[
+  \lambda = \frac{J(a,b)}{d\,\mu^{2}},
+\]
+where $J$ is the Jacobian determinant of Definition~\ref{def:critical}.
+The right-hand side does not depend on the representative $(a,b)$.
+\end{proposition}
+
+\begin{proof}
+Let $H=(F,G)$.  By Euler's identity $DH(a,b)\,(a,b)^{T}=d\,H(a,b)=d\mu\,(a,b)^{T}$,
+so $(a,b)$ is an eigenvector of $DH(a,b)$ with eigenvalue $d\mu$; let
+$\nu$ be the other eigenvalue, so that $J(a,b)=\det DH(a,b)=d\mu\nu$.
+The tangent space of $\Pone$ at $[a:b]$ is $\C^2/\langle(a,b)\rangle$,
+and since $f$ is induced by $H$ followed by the projection, which near
+$H(a,b)=\mu(a,b)$ rescales by $\mu^{-1}$, the derivative of $f$ at the
+fixed point is the map induced by $\mu^{-1}DH(a,b)$ on this quotient,
+that is, multiplication by $\nu/\mu = J(a,b)/(d\mu^2)$.  Replacing $(a,b)$
+by $s(a,b)$ multiplies $J$ by $s^{2d-2}$ and $\mu$ by $s^{d-1}$.
+\end{proof}
+
+\begin{theorem}[{\cite[Lemma~9.1, Thm.~9.2]{Milnor1990}}]\label{thm:index}
+A rational map $f\not\equiv\mathrm{id}$ of degree $d\geq1$ has exactly
+$d+1$ fixed points in $\Pone$ counted with multiplicity.  If none of
+their multipliers $\lambda_1,\ldots,\lambda_{d+1}$ equals $1$, then
+\[
+  \sum_{j=1}^{d+1}\frac{1}{1-\lambda_j}=1 .
+\]
+\end{theorem}
+
+The function \texttt{fixed\_point\_check} of \texttt{RiemannBasins.jl}
+computes all fixed points (with $\infty$ repeated according to its
+multiplicity), their multipliers by Proposition~\ref{prop:multiplier_hom},
+and the \emph{index error} $\bigl|\sum_j(1-\lambda_j)^{-1}-1\bigr|$.
+For $f(z)=z^2$ the fixed points $0$, $1$, $\infty$ have multipliers
+$0$, $2$, $0$ and the sum is $1-1+1=1$; for Newton's method for $z^3-1$
+the three roots have $\lambda=0$ and $\infty$ has $\lambda=3/2$, giving
+$3-2=1$.  An index error of the order of the machine precision certifies
+that the fixed-point solver has found every fixed point; a large one
+signals a lost or inaccurate fixed point.  When some $\lambda_j=1$ the
+formula does not apply and the check is skipped.
+
+Applied to $f^p$, Theorem~\ref{thm:index} predicts $d^p+1$ fixed points,
+and the Möbius inversion of Remark~\ref{rem:counting}
+predicts $\nu_d(p)$ points of formal period~$p$.  The function
+\texttt{cycle\_count\_check} computes the fixed points of $f^p$, discards
+those of smaller period, and compares their number with $\nu_d(p)$.  For
+instance, for $f(z)=z^2+0.3i$ and $p=3$ it finds $9=2^3+1$ fixed points
+of $f^3$ and $6=\nu_2(3)$ points of exact period~$3$, i.e.\ two
+$3$-cycles, so Algorithm~\ref{alg:basin} for $p=3$ starts from a
+complete list of $3$-cycles.
+
 \subsection{Algorithm 2: Basin portrait for $p$-cycles}
 
 Given a fixed period $p$, Algorithm~\ref{alg:basin} computes a colour-coded
@@ -849,7 +911,68 @@ $\log_m\bigl(\log\varepsilon/\log\delta\bigr)$ in the superattracting
 case of local degree $m$ (B\"ottcher: $|\phi(f^n(z))| = |\phi(z)|^{m^n}$).
 \end{remark}
 
+\subsection{Certified stopping: trapping discs}
+\label{subsec:trapping}
 
+In Step~4 of Algorithm~\ref{alg:basin} a grid point is assigned to a cycle
+when its orbit comes within a tolerance $\varepsilon$ of a cycle point and
+the iteration steps have become small.  This is a heuristic: it does not
+prove convergence, and for slowly attracting cycles ($|\lambda|$ close to
+$1$) the step size may not reach the tolerance within the iteration
+budget, leaving the point unclassified.  A criterion with a proof
+attached is provided by trapping discs.
+
+\begin{proposition}\label{prop:trapping}
+Let $g$ be a rational map with a fixed point $z_0$ in an affine chart, and
+let $\overline{D}=\{|z-z_0|\le\rho\}$ be a closed disc in that chart
+containing no pole of~$g$.  If
+\begin{equation}\label{eq:trap_condition}
+  |g(z)-z_0|\;\le\;\kappa\,|z-z_0|
+  \qquad\text{for all } z \text{ with } |z-z_0|=\rho,
+\end{equation}
+for some $\kappa<1$, then $|g(z)-z_0|\le\kappa|z-z_0|$ on all of
+$\overline{D}$.  In particular $g(\overline{D})\subset
+\{|z-z_0|\le\kappa\rho\}$, and the $g$-orbit of every point of
+$\overline{D}$ converges to $z_0$, with $|g^n(z)-z_0|\le\kappa^n\rho$.
+\end{proposition}
+
+\begin{proof}
+The function $h(z)=(g(z)-z_0)/(z-z_0)$ has a removable singularity at
+$z_0$ (with $h(z_0)=g'(z_0)$) and no poles in $\overline{D}$, so it is
+holomorphic on a neighbourhood of $\overline{D}$.  By the maximum modulus
+principle, $|h|\le\kappa$ on $\overline{D}$ because it holds on the
+boundary circle.  The remaining statements follow by induction.
+\end{proof}
+
+For an attracting fixed point $z_0$ of $g$ with multiplier $\lambda$ we
+take $\kappa=(1+|\lambda|)/2$ and search for the largest admissible
+radius among $\rho_{\max},\rho_{\max}/2,\rho_{\max}/4,\ldots$
+($\rho_{\max}=1/2$), in the affine chart containing $z_0$ (the chart
+$[u:1]$ if $|z_0|\le1$, the chart $[1:w]$ otherwise), keeping $\rho$
+below the distance from $z_0$ to the nearest pole.
+Since $h(z_0)=\lambda$ with $|\lambda|<\kappa$, condition
+\eqref{eq:trap_condition} holds for all sufficiently small $\rho$, so the
+search terminates.  For a $p$-cycle the construction is applied to
+$g=f^p$ at each cycle point; an $f$-orbit that enters one of these discs
+converges to the cycle.
+
+With the option \texttt{stopping=:certified}, \texttt{RiemannBasins.jl}
+assigns a grid point to an attractor as soon as its orbit enters the
+corresponding trapping disc.  The assignment is then justified by
+Proposition~\ref{prop:trapping} and no longer depends on a step-size
+tolerance.  In the current implementation condition
+\eqref{eq:trap_condition} is checked at $512$ equally spaced points of
+the circle; replacing this sampling by interval arithmetic would make the
+classification fully rigorous.
+
+For Newton's method for $z^3-1$ both criteria assign the same attractor
+to more than $99\%$ of the grid points.  The difference appears for slow
+attractors.  For $f_c(z)=z^2+c$ with $c=0.49-0.49^2$, whose fixed point
+$z_0=0.49$ has multiplier $\lambda=0.98$, the trapping radius is
+$\rho=2^{-7}$; with a budget of $300$ iterations the step-size criterion
+classifies no point of the basin of $z_0$ on a $42\times39$ grid of
+$[-0.3,1]\times[-0.6,0.6]$, whereas the certified criterion classifies
+$1354$ of the $1638$ grid points.
 
 \subsection{Algorithm 3: Spherical basin measure for $p$-cycles}
 \label{subsec:alg_measure}
@@ -1868,8 +1991,13 @@ parameter where $c(\Gamma_p)\to 1$, the warmup must be increased substantially.
 More generally, the completeness of Corollary~\ref{cor:complete} is a
 mathematical statement; its numerical counterpart depends on the warmup
 length, on the tolerance $10^{-5}$ used to detect periods and on the
-threshold $1-10^{-4}$ on~$c$.  Certified versions, e.g.\ with interval
-arithmetic, are left for future work.
+threshold $1-10^{-4}$ on~$c$.  The checks of
+Section~\ref{subsec:index_checks} and the trapping discs of
+Section~\ref{subsec:trapping} reduce this dependence: the former certify
+that no fixed point or $p$-cycle has been lost, the latter that every
+classified grid point does converge to its attractor.  Fully rigorous
+versions, using interval arithmetic for the root-finding and for the
+trapping condition, are left for future work.
 
 \subsection{Beyond attracting cycles}
 
