@@ -3362,6 +3362,131 @@ end
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# §18  Consistency checks: fixed-point count and holomorphic index formula
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# Milnor (1990 lectures), Lemma 9.1: a rational map of degree d ≥ 1 (f ≢ id)
+# has exactly d + 1 fixed points counted with multiplicity.  Theorem 9.2
+# (holomorphic fixed point formula): if no multiplier equals 1,
+#         Σ_j 1/(1 − λ_j) = 1.
+# Applied to f^p, the count d^p + 1 and Möbius inversion give the number
+# ν_d(p) = Σ_{k|p} μ(p/k)(d^k + 1) of points of formal period p.
+
+# Pad numerator/denominator to the common degree d.
+function _pad_pair(num, den)
+    cn = ComplexF64.(num); cd = ComplexF64.(den)
+    d  = max(length(cn), length(cd)) - 1
+    return vcat(cn, zeros(ComplexF64, d + 1 - length(cn))),
+           vcat(cd, zeros(ComplexF64, d + 1 - length(cd))), d
+end
+
+# Multiplier of f = [F:G] at a fixed point [a:b], chart-free:
+#   λ = J(a,b) / (d μ²),  J = F_z G_t − F_t G_z,  (F,G)(a,b) = μ (a,b).
+# (DH has eigenvalue dμ along (a,b); λ is the other eigenvalue divided by μ.)
+function _multiplier_hom(cn::Vector{ComplexF64}, cd::Vector{ComplexF64}, d::Int,
+                         pt::Tuple{ComplexF64,ComplexF64})
+    a, b = pt
+    F = _bivariate_poly(cn, a, b, d)
+    G = _bivariate_poly(cd, a, b, d)
+    μ = abs(a) >= abs(b) ? F / a : G / b
+    Fz = _bivariate_poly(_hpoly_dz(cn), a, b, d - 1)
+    Ft = _bivariate_poly(_hpoly_dt(cn), a, b, d - 1)
+    Gz = _bivariate_poly(_hpoly_dz(cd), a, b, d - 1)
+    Gt = _bivariate_poly(_hpoly_dt(cd), a, b, d - 1)
+    return (Fz * Gt - Ft * Gz) / (d * μ^2)
+end
+
+function _mobius(n::Int)
+    n == 1 && return 1
+    m, k, q = 1, n, 2
+    while q * q <= k
+        if k % q == 0
+            k ÷= q
+            k % q == 0 && return 0
+            m = -m
+        end
+        q += 1
+    end
+    return k > 1 ? -m : m
+end
+
+"""
+    fixed_point_check(num, den; aproxprecision=8)
+
+Consistency check of the fixed points of `f = num/den` based on the
+holomorphic fixed point formula (Milnor, Lemma 9.1 and Theorem 9.2).
+
+Returns a named tuple with fields
+- `points`      — fixed points (homogeneous pairs), ∞ repeated with its multiplicity;
+- `multipliers` — complex multipliers λ_j (chart-free formula);
+- `count`, `expected` — number of fixed points found and `d + 1`;
+- `index_sum`   — Σ 1/(1 − λ_j) (`NaN` if some λ_j ≈ 1);
+- `index_error` — `|index_sum − 1|` (`NaN` if some λ_j ≈ 1).
+
+A small `index_error` certifies that no fixed point was lost and that the
+multipliers are accurate; a large one signals a numerical problem.
+"""
+function fixed_point_check(num::Vector{T}, den::Vector{T};
+                           aproxprecision::Int = 8) where {T<:Number}
+    cn, cd, d = _pad_pair(num, den)
+    _, _, finitelist = fixed_points(cn, cd, aproxprecision)
+    pts = Tuple{ComplexF64,ComplexF64}[(ComplexF64(z[1]), ComplexF64(z[2]))
+                                      for z in finitelist]
+    n_inf = (d + 1) - length(pts)            # multiplicity of ∞ as a fixed point
+    for _ in 1:n_inf
+        push!(pts, (complex(1.0), complex(0.0)))
+    end
+    λs = [_multiplier_hom(cn, cd, d, pt) for pt in pts]
+    parabolic = any(abs(λ - 1) < 1e-6 for λ in λs)
+    idx = parabolic ? complex(NaN) : sum(1 / (1 - λ) for λ in λs)
+    return (points = pts, multipliers = λs, count = length(pts), expected = d + 1,
+            index_sum = idx, index_error = parabolic ? NaN : abs(idx - 1))
+end
+
+"""
+    cycle_count_check(num, den, p; aproxprecision=8, tol=1e-6)
+
+Check that all periodic points of period `p` have been found: compute the
+fixed points of `f^p` (expected `d^p + 1`, Milnor Lemma 9.1), keep those of
+exact period `p`, and compare their number with
+`ν_d(p) = Σ_{k|p} μ(p/k)(d^k + 1)` (points of formal period `p`).  The two
+agree unless some cycle of period dividing `p` has a multiplier that is a
+root of unity.
+
+Returns a named tuple with `fixed_points_fp`, `expected_fp`, `exact_period`,
+`nu`, `n_cycles = exact_period / p`, the `index_error` of `f^p`, and the
+exact-period `points`.
+"""
+function cycle_count_check(num::Vector{T}, den::Vector{T}, p::Int;
+                           aproxprecision::Int = 8,
+                           tol::Float64 = 1e-6) where {T<:Number}
+    cn, cd, d = _pad_pair(num, den)
+    num_p, den_p = _rational_iterate(cn, cd, p)
+    chk   = fixed_point_check(num_p, den_p; aproxprecision = aproxprecision)
+    hpair = _pair_of_functions(cn, cd)
+    proper = [k for k in 1:p-1 if p % k == 0]
+    function returns_early(z)
+        w = z
+        for k in 1:p-1
+            w = _rational_function(hpair, w, 15)
+            (k in proper && chordal_metric(w, z) < tol) && return true
+        end
+        return false
+    end
+    exact = [z for z in unique(chk.points) if !returns_early(z)]
+    # ∞ may appear repeated (multiplicity); count exact-period points with
+    # multiplicity as listed by fixed_point_check
+    n_exact = count(z -> !returns_early(z), chk.points)
+    nu = sum(_mobius(p ÷ k) * (d^k + 1) for k in 1:p if p % k == 0)
+    return (fixed_points_fp = chk.count, expected_fp = d^p + 1,
+            exact_period = n_exact, nu = nu, n_cycles = n_exact / p,
+            index_error = chk.index_error, points = exact)
+end
+
+export fixed_point_check, cycle_count_check
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Precompilation workload — reduces TTFX (time-to-first-execution)
 # Uses Newton z³−1 at minimal resolution to cover the main code paths.
 # ──────────────────────────────────────────────────────────────────────────────

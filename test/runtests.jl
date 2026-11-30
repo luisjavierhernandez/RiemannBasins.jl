@@ -586,6 +586,46 @@ using Colors
                              expprecision=4, smooth=false, show_plot=false) !== nothing
     end
 
+    # ── §18 fixed_point_check / cycle_count_check (Milnor 9.1, 9.2) ──────────
+    @testset "§18 fixed_point_check – índice holomorfo" begin
+        # z²: fixed points 0 (λ=0), 1 (λ=2), ∞ (λ=0): 1 − 1 + 1 = 1
+        c = fixed_point_check(ComplexF64[0, 0, 1], ComplexF64[1, 0, 0])
+        @test c.count == c.expected == 3
+        @test c.index_error < 1e-10
+        @test sort(abs.(c.multipliers)) ≈ [0.0, 0.0, 2.0] atol=1e-10
+        # Newton z³−1: three roots (λ=0) and ∞ (λ=3/2): 3 − 2 = 1
+        c = fixed_point_check(ComplexF64[1, 0, 0, 2], ComplexF64[0, 0, 3, 0])
+        @test c.count == 4
+        @test c.index_error < 1e-8
+        @test any(abs(λ - 1.5) < 1e-8 for λ in c.multipliers)
+        # Generic rational map of degree 3
+        c = fixed_point_check(ComplexF64[0.3+0.1im, -1, 0.5, 1],
+                              ComplexF64[1, 0.2im, 0, 0.7])
+        @test c.count == 4
+        @test c.index_error < 1e-8
+        # Parabolic case z²+1/4 (double fixed point 1/2): index formula skipped
+        c = fixed_point_check(ComplexF64[0.25, 0, 1], ComplexF64[1, 0, 0])
+        @test isnan(c.index_error)
+    end
+
+    @testset "§18 cycle_count_check – ν_d(p)" begin
+        # Basílica z²−1, p = 2: 5 fixed points of f², ν_2(2) = 2 → one 2-cycle
+        r = cycle_count_check(ComplexF64[-1, 0, 1], ComplexF64[1, 0, 0], 2)
+        @test r.fixed_points_fp == r.expected_fp == 5
+        @test r.nu == 2
+        @test r.exact_period == 2
+        @test r.index_error < 1e-8
+        # z²+0.3i, p = 3: ν_2(3) = 6 → two 3-cycles
+        r = cycle_count_check(ComplexF64[0.3im, 0, 1], ComplexF64[1, 0, 0], 3)
+        @test r.fixed_points_fp == 9
+        @test r.nu == 6
+        @test r.exact_period == 6
+        @test r.n_cycles == 2
+        # Möbius function
+        @test [RiemannBasins._mobius(n) for n in 1:10] ==
+              [1, -1, -1, 0, -1, 1, -1, 0, 0, 1]
+    end
+
     # ── mandelbrot_portrait – smoke test ─────────────────────────────────────
     @testset "mandelbrot_portrait – smoke test" begin
         @test mandelbrot_portrait(n_re=10, n_im=10, maxiter=20,
