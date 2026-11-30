@@ -308,6 +308,93 @@ function _position_up_to_tolerance(fixedPointList::Vector, aproxprecision::Int64
     return 0
 end
 
+
+# ──────────────────────────────────────────────────────────────────────────────
+# §7b  Certified trapping discs (stopping = :certified)
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# For an attracting fixed point z₀ of a map g (g = f, or g = f^p for a cycle
+# point) we look, in the affine chart of z₀, for a radius ρ such that
+#       |g(z) − z₀| ≤ κ |z − z₀|   on the disc |z − z₀| ≤ ρ,  κ = (1+|λ|)/2 < 1.
+# Since h(z) = (g(z) − z₀)/(z − z₀) is holomorphic on the disc when it
+# contains no pole of g, the maximum modulus principle reduces the check to
+# the circle |z − z₀| = ρ, which is sampled.  Then g(D_ρ) ⊂ D_{κρ}, so every
+# orbit entering D_ρ converges to z₀: classification no longer depends on a
+# step-size tolerance.  (Certified up to the sampling of the circle; interval
+# arithmetic would make it fully rigorous.)
+
+struct TrapDisc
+    first_chart :: Bool          # chart [u:1] (true) or [1:w] (false)
+    centre      :: ComplexF64    # z₀ in that chart
+    radius      :: Float64       # ρ (0 = no certified disc)
+end
+
+# The map g read in a chart: first chart u ↦ F(u,1)/G(u,1),
+# second chart w ↦ G(1,w)/F(1,w).
+function _chart_map(cn::Vector{ComplexF64}, cd::Vector{ComplexF64}, d::Int,
+                    first_chart::Bool)
+    one_c = complex(1.0)
+    return first_chart ?
+        (u -> _bivariate_poly(cn, u, one_c, d) / _bivariate_poly(cd, u, one_c, d)) :
+        (w -> _bivariate_poly(cd, one_c, w, d) / _bivariate_poly(cn, one_c, w, d))
+end
+
+"""
+    _trapping_disc(cnum, cden, fp; nsamp=512, rho_max=0.5, levels=40)
+
+Certified trapping disc of the map `g = cnum/cden` at its fixed point `fp`
+(a [`TrapDisc`](@ref); radius 0 if `fp` is not an attracting fixed point of
+`g` or no disc is found).
+"""
+function _trapping_disc(cnum::Vector, cden::Vector,
+                        fp::Tuple{<:Complex,<:Complex};
+                        nsamp::Int = 512, rho_max::Float64 = 0.5,
+                        levels::Int = 40)
+    cn, cd, d = _pad_pair(cnum, cden)
+    a, b = ComplexF64(fp[1]), ComplexF64(fp[2])
+    first_chart = abs(b) >= abs(a)
+    (abs(a) < 1e-14 && abs(b) < 1e-14) && return TrapDisc(true, 0im, 0.0)
+    c0 = first_chart ? a / b : b / a
+    g  = _chart_map(cn, cd, d, first_chart)
+    abs(g(c0) - c0) > 1e-7 * (1 + abs(c0)) && return TrapDisc(first_chart, c0, 0.0)
+    lam = abs(_multiplier_hom(cn, cd, d, (a, b)))
+    lam >= 1 - 1e-12 && return TrapDisc(first_chart, c0, 0.0)
+    κ = (1 + lam) / 2
+    # poles of g in the chart: zeros of its denominator
+    den_poly = first_chart ? Polynomial(cd) : Polynomial(reverse(cn))
+    poles = degree(den_poly) >= 1 ? roots(den_poly) : ComplexF64[]
+    dpole = isempty(poles) ? Inf : minimum(abs(z - c0) for z in poles)
+    ρ = min(rho_max, 0.9 * dpole)
+    θs = range(0, 2π; length = nsamp + 1)[1:end-1]
+    for _ in 1:levels
+        ok = all(θ -> abs(g(c0 + ρ * cis(θ)) - c0) <= κ * ρ, θs)
+        ok && return TrapDisc(first_chart, c0, ρ)
+        ρ /= 2
+    end
+    return TrapDisc(first_chart, c0, 0.0)
+end
+
+# Trapping discs for every point of `fp_list`, computed for the map num/den
+# (pass the coefficients of f^p when the points are p-cycle points).
+_trapping_discs(num, den, fp_list) =
+    [_trapping_disc(num, den, fp) for fp in fp_list]
+
+# Index of the first trapping disc containing the homogeneous point, or 0.
+function _in_trap(traps::Vector{TrapDisc}, pt)
+    z, t = pt
+    for (k, tr) in enumerate(traps)
+        tr.radius > 0 || continue
+        if tr.first_chart
+            abs(t) > 1e-300 || continue
+            abs(z / t - tr.centre) < tr.radius && return k
+        else
+            abs(z) > 1e-300 || continue
+            abs(t / z - tr.centre) < tr.radius && return k
+        end
+    end
+    return 0
+end
+
 # Returns (pos, n_iterations, residual).  `residual` is the chordal size of
 # the last iteration step (the quantity tested by the stopping criterion),
 # which is what the smooth colouring needs: it decays like |λ|ⁿ (Kœnigs) or
@@ -318,7 +405,11 @@ function _position_iteration(
         iterprecision::Int64,
         twotuple,
         hpair,
-        iter::Int64)
+        iter::Int64;
+        traps::Union{Vector{TrapDisc},Nothing} = nothing)
+
+    traps === nothing || return _position_iteration_certified(
+        traps, iterprecision, twotuple, hpair, iter)
 
     imagepoint, n, step = _newstep(hpair, iter, iterprecision, twotuple)
 
@@ -340,6 +431,37 @@ function _position_iteration(
     return (pos, n, residual)
 end
 
+function _traps_for(stopping::Symbol, num, den, fp_list)
+    stopping === :residual  && return nothing
+    stopping === :certified && return _trapping_discs(num, den, fp_list)
+    throw(ArgumentError("stopping must be :residual or :certified"))
+end
+
+# stopping = :certified.  A point is assigned to attractor k as soon as its
+# orbit enters the certified trapping disc k.  Iteration then continues until
+# the step size drops below 10^-iterprecision (or the budget is exhausted), so
+# that n and the residual feed the smooth colouring exactly as in the
+# :residual mode.  Points whose orbit never enters a disc get position 0.
+function _position_iteration_certified(traps::Vector{TrapDisc},
+                                       iterprecision::Int64, twotuple, hpair,
+                                       iter::Int64)
+    tol  = 1.0 / 10^iterprecision
+    pt   = twotuple
+    pos  = _in_trap(traps, pt)
+    n    = 0
+    step = Inf
+    for _ in 1:iter
+        nxt  = _rational_function(hpair, pt)
+        n   += 1
+        step = chordal_metric(pt, nxt)
+        pt   = nxt
+        pos == 0 && (pos = _in_trap(traps, pt))
+        (pos > 0 && step < tol) && break
+        (abs(pt[1]) < 1e-300 && abs(pt[2]) < 1e-300) && return (-1, n, 0.0)
+    end
+    return (pos, n, max(step, 1e-15))
+end
+
 # ──────────────────────────────────────────────────────────────────────────────
 # §8  Basin computation (matrix form)
 # ──────────────────────────────────────────────────────────────────────────────
@@ -353,7 +475,8 @@ function _basin_matrices(
         aproxprecision::Int64 = 8,
         iterprecision::Int64  = 8,
         iter::Int64           = 200,
-        expprecision::Int64   = 8) where {T<:Number}
+        expprecision::Int64   = 8;
+        stopping::Symbol      = :residual) where {T<:Number}
 
     hpair = _pair_of_functions(coefficientlistnum, coefficientlistden)
     _, _, finitelist = fixed_points(
@@ -361,6 +484,8 @@ function _basin_matrices(
 
     fixedPointList = copy(finitelist)
     push!(fixedPointList, (complex(1.0), complex(0.0)))   # ∞
+    traps = _traps_for(stopping, coefficientlistnum, coefficientlistden,
+                       fixedPointList)
 
     grid = _rectangle(xinterval, yinterval, expprecision)
     nrows, ncols = size(grid)
@@ -373,7 +498,7 @@ function _basin_matrices(
         for i in 1:nrows
             pos, n, res = _position_iteration(
                 fixedPointList, aproxprecision, iterprecision,
-                grid[i,j], hpair, iter)
+                grid[i,j], hpair, iter; traps = traps)
             positionMatrix[i,j]  = pos
             iterationMatrix[i,j] = n
             residualMatrix[i,j]  = res
@@ -390,7 +515,8 @@ function _basin_matrices_from_grid(
         hpair,
         aproxprecision::Int64,
         iterprecision::Int64,
-        iter::Int64)
+        iter::Int64;
+        traps::Union{Vector{TrapDisc},Nothing} = nothing)
 
     nrows, ncols = size(grid)
     positionMatrix  = zeros(Int64, nrows, ncols)
@@ -401,7 +527,7 @@ function _basin_matrices_from_grid(
         for i in 1:nrows
             pos, n, res = _position_iteration(
                 fixedPointList, aproxprecision, iterprecision,
-                grid[i,j], hpair, iter)
+                grid[i,j], hpair, iter; traps = traps)
             positionMatrix[i,j]  = pos
             iterationMatrix[i,j] = n
             residualMatrix[i,j]  = res
@@ -783,6 +909,13 @@ in Polynomials.jl): `[a₀, a₁, …, aₙ]` represents `a₀ + a₁z + … + a
   smooth bands along the level curves of the linearising coordinate.  If
   `false`, the raw integer iteration count is used: the bands are the exact
   regions {n(z) = k}, mathematically more transparent.
+- `stopping::Symbol` — classification criterion.  `:residual` (default): a
+  point is assigned to an attractor when its iteration step falls below
+  `10^-iterprecision` and it lies within `10^-aproxprecision` of it.
+  `:certified`: a point is assigned as soon as its orbit enters a certified
+  trapping disc of the attractor (a disc D with f(D) ⊂ κD, κ < 1, checked via
+  the maximum modulus principle), so the assignment does not depend on a
+  tolerance and slow attractors (|λ| close to 1) are classified too.
 - `gseed::RGB{Float64}` — seed colour for the basin palette (ignored when `colorblind=true`).
 - `colorstrategy::String` — one of:
   - `"positionplusiteration"` (default): colour encodes attractor identity
@@ -978,6 +1111,7 @@ function basin_portrait(
         expprecision::Int64         = 8,
         bands::Float64              = 6.0,
         smooth::Bool                = true,
+        stopping::Symbol            = :residual,
         gseed::RGB{Float64}         = RGB{Float64}(0.2, 0.6, 0.9),
         colorstrategy::String       = "positionplusiteration",
         hue_band::Float64           = 25.0,
@@ -991,7 +1125,8 @@ function basin_portrait(
         _basin_matrices(
             coefficientlistnum, coefficientlistden,
             xinterval, yinterval,
-            aproxprecision, iterprecision, iter, expprecision)
+            aproxprecision, iterprecision, iter, expprecision;
+            stopping = stopping)
 
     nfixed = length(fixedPointList)
     cmap   = _build_colormap(nfixed, gseed; colorblind=colorblind, palette=palette)
@@ -1047,6 +1182,7 @@ function two_chart_portrait(
         expprecision::Int64         = 8,
         bands::Float64              = 6.0,
         smooth::Bool                = true,
+        stopping::Symbol            = :residual,
         gseed::RGB{Float64}         = RGB{Float64}(0.2, 0.6, 0.9),
         colorstrategy::String       = "positionplusiteration",
         colorblind::Bool            = false,
@@ -1065,11 +1201,13 @@ function two_chart_portrait(
     nfixed = length(fixedPointList)
     cmap   = _build_colormap(nfixed, gseed; colorblind=colorblind, palette=palette)
     rates  = _attractor_rates(coefficientlistnum, coefficientlistden, fixedPointList)
+    traps  = _traps_for(stopping, coefficientlistnum, coefficientlistden, fixedPointList)
 
     # Chart 1
     grid1 = _rectangle(xinterval, yinterval, expprecision)
     pos1, itr1, res1 = _basin_matrices_from_grid(
-        grid1, fixedPointList, hpair, aproxprecision, iterprecision, iter)
+        grid1, fixedPointList, hpair, aproxprecision, iterprecision, iter;
+        traps = traps)
 
     p1 = _render_basin_image(
         fixedPointList, pos1, itr1,
@@ -1081,7 +1219,8 @@ function two_chart_portrait(
     # Chart 2
     grid2 = _rectangle_chart2(xinterval, yinterval, expprecision)
     pos2, itr2, res2 = _basin_matrices_from_grid(
-        grid2, fixedPointList, hpair, aproxprecision, iterprecision, iter)
+        grid2, fixedPointList, hpair, aproxprecision, iterprecision, iter;
+        traps = traps)
 
     p2 = _render_basin_image(
         fixedPointList, pos2, itr2,
@@ -1135,6 +1274,7 @@ function animate_basins(
         gseed::RGB{Float64}         = RGB{Float64}(0.2, 0.6, 0.9),
         colorstrategy::String       = "positionplusiteration",
         smooth::Bool                = true,
+        stopping::Symbol            = :residual,
         colorblind::Bool            = false,
         palette::Symbol            = :lchab,
         fps::Int64                  = 8,
@@ -1144,7 +1284,8 @@ function animate_basins(
         num, den = make_coefficients(p)
         fps_list, posM, itrM, resM =
             _basin_matrices(num, den, xinterval, yinterval,
-                            aproxprecision, iterprecision, iter, expprecision)
+                            aproxprecision, iterprecision, iter, expprecision;
+                            stopping = stopping)
         nfixed = length(fps_list)
         cmap   = _build_colormap(nfixed, gseed; colorblind=colorblind, palette=palette)
         _render_basin_image(
@@ -1785,6 +1926,7 @@ function basin_portrait_pcycle(
         expprecision::Int64         = 8,
         bands::Float64              = 6.0,
         smooth::Bool                = true,
+        stopping::Symbol            = :residual,
         gseed::RGB{Float64}         = RGB{Float64}(0.2, 0.6, 0.9),
         colorstrategy::String       = "positionplusiteration",
         hue_band::Float64           = 25.0,
@@ -1826,7 +1968,8 @@ function basin_portrait_pcycle(
     grid     = _rectangle(xinterval, yinterval, expprecision)
     pos_raw, itr, res = _basin_matrices_from_grid(
         grid, fp_list, hpair_fp,
-        aproxprecision, iterprecision, iter)
+        aproxprecision, iterprecision, iter;
+        traps = _traps_for(stopping, num_p, den_p, fp_list))
 
     title = "$(p)-cycle basins, LCHab ($(n_groups) attractor$(n_groups == 1 ? "" : "s"))"
 
@@ -2885,7 +3028,8 @@ function basin_sphere_data(
         subdivision   ::Int = 5,
         aproxprecision::Int = 8,
         iterprecision ::Int = 8,
-        iter          ::Int = 200) where {T<:Number}
+        iter          ::Int = 200,
+        stopping      ::Symbol = :residual) where {T<:Number}
 
     cnum = ComplexF64.(coefficientlistnum)
     cden = ComplexF64.(coefficientlistden)
@@ -2895,6 +3039,7 @@ function basin_sphere_data(
     _, _, finitelist = fixed_points(cnum, cden, aproxprecision)
     fp_list = Vector{Tuple{Complex{Float64},Complex{Float64}}}(finitelist)
     push!(fp_list, (complex(1.0), complex(0.0)))   # ∞ always last
+    traps = _traps_for(stopping, cnum, cden, fp_list)
 
     # 2. Generate cubic subdivision of S²
     pts   = _cubic_sphere_points(subdivision)
@@ -2905,7 +3050,8 @@ function basin_sphere_data(
     for k in eachindex(pts)
         pt_hom = _sphere_to_homogeneous(pts[k])
         pos, _, _ = _position_iteration(
-            fp_list, aproxprecision, iterprecision, pt_hom, hpair, iter)
+            fp_list, aproxprecision, iterprecision, pt_hom, hpair, iter;
+            traps = traps)
         basin_idx[k] = max(0, pos)   # -1 (super-zero) → 0
     end
 
@@ -3001,7 +3147,8 @@ function basin_sphere_data_pcycle(
         subdivision   ::Int = 5,
         aproxprecision::Int = 8,
         iterprecision ::Int = 8,
-        iter          ::Int = 200) where {T<:Number}
+        iter          ::Int = 200,
+        stopping      ::Symbol = :residual) where {T<:Number}
 
     cnum  = ComplexF64.(coefficientlistnum)
     cden  = ComplexF64.(coefficientlistden)
@@ -3051,6 +3198,10 @@ function basin_sphere_data_pcycle(
     push!(fp_list, (complex(1.0), complex(0.0)))
     inf_idx = length(cycle_groups) + 1
     push!(cycle_map, inf_idx)
+    # Trapping discs of f^p at each cycle point: an f-orbit entering one of
+    # them converges to the corresponding cycle.
+    traps = stopping === :residual ? nothing :
+            _traps_for(stopping, _rational_iterate(cnum, cden, p)..., fp_list)
 
     # ── Step 3: classify cubic-subdivision cells ───────────────────────────
     pts   = _cubic_sphere_points(subdivision)
@@ -3060,7 +3211,8 @@ function basin_sphere_data_pcycle(
     for k in eachindex(pts)
         pt_hom = _sphere_to_homogeneous(pts[k])
         pos, _, _ = _position_iteration(
-            fp_list, aproxprecision, iterprecision, pt_hom, hpair, iter)
+            fp_list, aproxprecision, iterprecision, pt_hom, hpair, iter;
+            traps = traps)
         basin_idx[k] = pos > 0 ? cycle_map[pos] : 0
     end
 

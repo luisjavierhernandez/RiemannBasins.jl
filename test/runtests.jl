@@ -626,6 +626,55 @@ using Colors
               [1, -1, -1, 0, -1, 1, -1, 0, 0, 1]
     end
 
+    # ── §7b certified trapping discs (stopping = :certified) ─────────────────
+    @testset "§7b _trapping_disc" begin
+        RB = RiemannBasins
+        z2n, z2d = ComplexF64[0, 0, 1], ComplexF64[1, 0, 0]
+        # |z|² ≤ κ|z| with κ = 1/2 holds exactly up to ρ = 1/2 (equality on the
+        # circle, so rounding may push the search to the next level, 1/4)
+        @test 0.25 <= RB._trapping_disc(z2n, z2d, (0.0+0im, 1.0+0im)).radius <= 0.5
+        @test RB._trapping_disc(z2n, z2d, (1.0+0im, 1.0+0im)).radius == 0.0  # repelling
+        tinf = RB._trapping_disc(z2n, z2d, (1.0+0im, 0.0+0im))                # ∞, chart w
+        @test !tinf.first_chart && 0.25 <= tinf.radius <= 0.5
+        # Newton z³−1: roots get a disc, ∞ (repelling, λ = 3/2) does not
+        nn, nd = ComplexF64[1, 0, 0, 2], ComplexF64[0, 0, 3, 0]
+        @test RB._trapping_disc(nn, nd, (1.0+0im, 1.0+0im)).radius > 0.05
+        @test RB._trapping_disc(nn, nd, (1.0+0im, 0.0+0im)).radius == 0.0
+        # Trapping property on the circle, checked densely
+        tr = RB._trapping_disc(nn, nd, (1.0+0im, 1.0+0im))
+        g(u) = (2u^3 + 1) / (3u^2)
+        @test all(abs(g(1 + 0.999tr.radius * cis(θ)) - 1) < 0.999tr.radius
+                  for θ in range(0, 2π; length = 5000))
+    end
+
+    @testset "§7b stopping = :certified vs :residual" begin
+        RB = RiemannBasins
+        # Newton z³−1: both criteria agree on almost every pixel
+        nn, nd = ComplexF64[1, 0, 0, 2], ComplexF64[0, 0, 3, 0]
+        _, P1, _, _ = RB._basin_matrices(nn, nd, (-1.5, 1.5), (-1.5, 1.5), 8, 8, 200, 6)
+        _, P2, _, _ = RB._basin_matrices(nn, nd, (-1.5, 1.5), (-1.5, 1.5), 8, 8, 200, 6;
+                                         stopping = :certified)
+        @test count(P1 .== P2) / length(P1) > 0.99
+        # Slow attractor: z² + c with multiplier 0.98 at z* = 0.49.
+        # With a budget of 300 iterations the step size never drops below
+        # 1e-8, so :residual classifies nothing, while :certified does.
+        zs = 0.49; c = zs - zs^2
+        fl, Q1, _, _ = RB._basin_matrices(ComplexF64[c, 0, 1], ComplexF64[1, 0, 0],
+                                          (-0.3, 1.0), (-0.6, 0.6), 8, 8, 300, 5)
+        k = findfirst(p -> abs(p[2]) > 0.5 && abs(p[1] / p[2] - zs) < 1e-6, fl)
+        _, Q2, _, _ = RB._basin_matrices(ComplexF64[c, 0, 1], ComplexF64[1, 0, 0],
+                                         (-0.3, 1.0), (-0.6, 0.6), 8, 8, 300, 5;
+                                         stopping = :certified)
+        @test count(==(k), Q2) > count(==(k), Q1) + 50
+        # Spherical measure: certified and residual give close areas (basílica)
+        a1 = basin_measure_pcycle(ComplexF64[-1, 0, 1], ComplexF64[1, 0, 0], 2;
+                                  subdivision = 4, iter = 200)
+        a2 = basin_measure_pcycle(ComplexF64[-1, 0, 1], ComplexF64[1, 0, 0], 2;
+                                  subdivision = 4, iter = 200, stopping = :certified)
+        @test abs(get(a1, 1, 0.0) - get(a2, 1, 0.0)) < 0.05
+        @test_throws ArgumentError RB._traps_for(:foo, nn, nd, fl)
+    end
+
     # ── mandelbrot_portrait – smoke test ─────────────────────────────────────
     @testset "mandelbrot_portrait – smoke test" begin
         @test mandelbrot_portrait(n_re=10, n_im=10, maxiter=20,
