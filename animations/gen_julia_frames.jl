@@ -5,8 +5,10 @@ Genera 60 imágenes PNG del conjunto de Julia para f_c(z) = z²+c
 a lo largo del recorrido por el conjunto de Mandelbrot,
 usando procesos en paralelo (Distributed + pmap).
 
-Uso (desde la carpeta raíz del paquete):
-    julia --project -p 10 gen_julia_frames.jl [--outdir=ruta]
+Uso (desde la carpeta raíz del repositorio):
+    julia --project=animations -p 10 animations/gen_julia_frames.jl [--outdir=ruta]
+Por defecto los PNG van a \$RB_MEDIA_DIR/julia_frames/ si la variable está
+definida y, si no, a animations/julia_frames/.
 
 Los PNG se guardan en OUT_DIR con nombres julia_000.png … julia_059.png.
 El recorrido es idéntico al de mandelbrot_journey.py:
@@ -74,7 +76,7 @@ end
 # ─── Directorio de salida ─────────────────────────────────────────────────────
 OUT_DIR = length(ARGS) > 0 && startswith(ARGS[1], "--outdir=") ?
           ARGS[1][length("--outdir=")+1:end] :
-          joinpath(@__DIR__, "julia_frames")
+          joinpath(get(ENV, "RB_MEDIA_DIR", @__DIR__), "julia_frames")
 
 mkpath(OUT_DIR)
 nw = nworkers()

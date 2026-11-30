@@ -31,3 +31,11 @@ Manifest.toml
 
 # Correspondencia y cartas personales
 Correos_cartas/
+
+# Auxiliares de LaTeX, vídeos y animaciones (los vídeos van a RB_MEDIA_DIR)
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.mp4
+*.gif

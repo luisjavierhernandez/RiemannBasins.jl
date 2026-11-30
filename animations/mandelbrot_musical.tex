@@ -1,0 +1,269 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{textcomp}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{lmodern}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\geometry{top=2.5cm, bottom=2.5cm, left=2.8cm, right=2.8cm}
+
+% Colores
+\definecolor{azulUR}{RGB}{0,70,140}
+\definecolor{dorado}{RGB}{180,130,20}
+\definecolor{gris}{RGB}{90,90,90}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=azulUR,
+  urlcolor=azulUR
+}
+
+\titleformat{\section}{\large\bfseries\color{azulUR}}{{\thesection.}}{0.5em}{}[\vspace{-4pt}\rule{\linewidth}{0.5pt}]
+\titleformat{\subsection}{\normalsize\bfseries\color{dorado}}{\thesubsection.}{0.5em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{gris} Grupo GTH · Universidad de La Rioja}
+\rhead{\small\color{gris} \textit{Un viaje musical por el conjunto de Mandelbrot}}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries\color{azulUR} Un viaje musical por el conjunto de Mandelbrot}\\[0.5em]
+  {\large Mapeando dinámica compleja en música}\\[0.8em]
+  {\normalsize L.\,J.\ Hernández Paricio \quad · \quad Universidad de La Rioja}\\[0.3em]
+  {\small\color{gris} Generado con \texttt{RiemannBasins.jl} · Noviembre 2026}
+\end{center}
+
+\vspace{0.5em}
+\noindent\rule{\linewidth}{1pt}
+\vspace{0.3em}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Descripción del proyecto}
+
+El objetivo es construir una visualización dinámica y sonora de la iteración de la función cuadrática
+\[
+  f_c(z) = z^2 + c, \quad z_0 = 0,\quad c \in \mathbb{P}^1(\mathbb{C}),
+\]
+usando el modelo homogéneo de $\mathbb{P}^1(\mathbb{C})$ desarrollado en el paquete
+\texttt{RiemannBasins.jl}.
+
+El resultado es un vídeo de aproximadamente 65 segundos estructurado en dos partes:
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Introducción} (\textasciitilde 16 s): cuatro diapositivas que explican el mapeo
+        dinámico-musical, la escala utilizada y el recorrido por el plano parámetro.
+  \item \textbf{Animación} (\textasciitilde 49 s): el punto $c$ recorre un trayecto predefinido
+        por el conjunto de Mandelbrot; cada posición genera en tiempo real el conjunto de Julia
+        correspondiente y una nota musical.
+\end{itemize}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{El recorrido por el plano parámetro}
+
+El punto $c$ visita una secuencia de \emph{waypoints} especialmente seleccionados por sus
+propiedades dinámicas (periodo del ciclo atractor, tipo de bifurcación, etc.):
+
+\medskip
+\noindent
+\begin{tabular}{@{}lll@{}}
+  \toprule
+  \textbf{Punto $c$} & \textbf{Interés dinámico} \\
+  \midrule
+  $c = 0$                 & Punto superatractor de periodo 1 (cardioide principal) \\
+  $c = -1$                & Superatractor de periodo 2 (primer bulbo) \\
+  $c = -0.1226 + 0.7449i$ & Isla Siegel de periodo 3 \\
+  $c = -1.755$            & Cadena de periodo 4 (eje real) \\
+  $c = 0.3516 + 0.3523i$  & Miniconjunto de Mandelbrot (periodo 5) \\
+  $c = -0.5 + 0.5625i$    & Zona caótica / cuello de cisne \\
+  $c = -1.4011$           & Punta de Misiurewicz (eje real) \\
+  $c = -2$                & Punto de Misiurewicz extremo \\
+  \bottomrule
+\end{tabular}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Mapeo dinámica compleja \texorpdfstring{$\to$}{→} música}
+
+Para cada posición $c$ del recorrido se calculan las propiedades dinámicas de $f_c$ y se
+traducen a parámetros musicales según la siguiente tabla:
+
+\medskip
+\begin{tabular}{@{}>{\bfseries}p{5.4cm}p{8cm}@{}}
+  \toprule
+  Parámetro dinámico & Traducción musical \\
+  \midrule
+  Periodo $p$ del ciclo atractor
+    & Octava del piano: $p=1\to$ octava 4, $p=2\to$ octava 5, etc. \\[4pt]
+  $\arg(\lambda)$ (ángulo del multiplicador $\lambda$)
+    & Grado en la escala A~Dorian (véase \S\ref{sec:dorian}) \\[4pt]
+  $|\lambda| \approx 0$ (superatractor)
+    & Nota corta y brillante (duración $\approx 0{,}22$ s) \\[4pt]
+  $|\lambda| \approx 1$ (ciclo neutro o parabólico)
+    & Nota larga y ligada (duración $\approx 1{,}7$ s) \\[4pt]
+  Cambio de periodo $p \to p'$
+    & Golpe de percusión (kick) + nuevo acorde de cuerdas \\
+  \bottomrule
+\end{tabular}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{La escala A~Dorian}
+\label{sec:dorian}
+
+La escala utilizada es \textbf{A~Dorian} (modo dórico sobre La), que contiene las siguientes
+notas:
+
+\medskip
+\begin{center}
+\begin{tabular}{@{}ccccccc@{}}
+  \toprule
+  1\textdegree{} & 2\textdegree{} & 3\textdegree{} & 4\textdegree{} & 5\textdegree{} & 6\textdegree{} & 7\textdegree{} \\
+  \midrule
+  La & Si & Do & Re & Mi & Fa\# & Sol \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\medskip
+\noindent
+Es una escala menor con la sexta elevada (Fa\#), lo que le da un carácter a la vez melancólico
+y luminoso, muy adecuado para representar la geometría compleja del conjunto de Mandelbrot.
+
+El ángulo $\arg(\lambda) \in [0^\circ, 360^\circ)$ se discretiza en 7 sectores iguales ($\approx 51{,}4^\circ$
+por grado), y cada sector se asigna a un grado de la escala:
+
+\medskip
+\begin{center}
+\begin{tabular}{@{}ccl@{}}
+  \toprule
+  Grado & Nota & Rango de $\arg(\lambda)$ \\
+  \midrule
+  1\textdegree{} & La  & $[0^\circ,\;51^\circ)$   \\
+  2\textdegree{} & Si  & $[51^\circ,\;103^\circ)$ \\
+  3\textdegree{} & Do  & $[103^\circ,\;154^\circ)$\\
+  4\textdegree{} & Re  & $[154^\circ,\;205^\circ)$\\
+  5\textdegree{} & Mi  & $[205^\circ,\;257^\circ)$\\
+  6\textdegree{} & Fa\#& $[257^\circ,\;308^\circ)$\\
+  7\textdegree{} & Sol & $[308^\circ,\;360^\circ)$\\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Instrumentos}
+
+Se utilizan tres canales MIDI independientes:
+
+\begin{description}[leftmargin=3cm, labelwidth=2.8cm, font=\bfseries]
+  \item[Piano] Canal MIDI 0, programa 0 (\emph{Acoustic Grand Piano}).
+        Suena en todos los puntos $c$ del recorrido; es la voz melódica principal.
+  \item[Cuerdas] Canal MIDI 1, programa 48 (\emph{String Ensemble}).
+        Entra únicamente cuando el periodo $p \geq 2$; forma acordes sostenidos que
+        reflejan la complejidad creciente de la dinámica.
+  \item[Percusión] Canal MIDI 9 (canal de batería estándar).
+        Un \emph{kick} (nota 36) suena en cada cambio de periodo; un \emph{hi-hat}
+        abierto (nota 42) marca el pulso de fondo.
+  \item[Pad ambiental] Canal MIDI 2, programa 88 (\emph{Pad~1 New~Age}).
+        Acorde de La menor (La$_3$, Mi$_4$, La$_4$) suave durante las diapositivas
+        de introducción, que se apaga al comenzar la animación.
+\end{description}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Herramientas técnicas}
+
+El vídeo se genera íntegramente mediante un único script \texttt{Julia}
+(\texttt{gen\_mandelbrot\_video.jl}) sin necesitar ningún editor externo.
+Las herramientas que intervienen son:
+
+\medskip
+\begin{tabular}{@{}>{\bfseries}p{3.5cm}p{10cm}@{}}
+  \toprule
+  Herramienta & Función \\
+  \midrule
+  \texttt{Julia} (1.10+)
+    & Lenguaje principal: cálculo de órbitas, generación de eventos MIDI,
+      orquestación del pipeline de vídeo. \\[4pt]
+  \texttt{RiemannBasins.jl}
+    & Paquete propio: modelo homogéneo de $\mathbb{P}^1(\mathbb{C})$,
+      cálculo del conjunto de Mandelbrot y conjuntos de Julia coloreados
+      por periodo y ángulo interno. \\[4pt]
+  \texttt{Luxor.jl}
+    & Librería Julia para gráficos 2D: dibuja cada fotograma
+      (diapositivas y frames de animación) a 1280×720 píxeles. \\[4pt]
+  \texttt{FluidSynth} (2.3.7)
+    & Sintetizador de software: convierte el fichero MIDI generado
+      en audio WAV usando la fuente de sonido
+      \texttt{FluidR3\_GM.sf2} (141~MB). \\[4pt]
+  \texttt{FFmpeg} (7.1.1)
+    & Recibe los fotogramas RGB en bruto mediante una tubería (\emph{pipe})
+      desde Julia, los codifica en H.264/MP4 (\texttt{libx264}),
+      y en un segundo pase mezcla el audio WAV y aplica
+      \texttt{movflags +faststart} para reproducción web. \\
+  \bottomrule
+\end{tabular}
+
+\medskip
+\noindent
+FluidSynth y FFmpeg están instalados en el entorno conda del equipo
+(\texttt{/opt/anaconda3/bin/}); el script los localiza automáticamente al arrancar.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Estructura del vídeo}
+
+\begin{center}
+\begin{tabular}{@{}clll@{}}
+  \toprule
+  \textbf{Segmento} & \textbf{Duración} & \textbf{Contenido} \\
+  \midrule
+  Slide 1 & \textasciitilde 3 s & Título y fórmula $f_c(z)=z^2+c$ \\
+  Slide 2 & \textasciitilde 3 s & Tabla de mapeo dinámica~→~música \\
+  Slide 3 & \textasciitilde 3 s & Mapa del recorrido sobre el conjunto de Mandelbrot \\
+  Slide 4 & \textasciitilde 7 s & Escala A~Dorian e instrumentos \\
+  Animación & \textasciitilde 49 s & Recorrido dinámico con conjuntos de Julia en tiempo real \\
+  \midrule
+  \textbf{Total} & \textbf{\textasciitilde 65 s} & 975 fotogramas a 15 fps, resolución 1280×720 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section*{Generación del vídeo}
+
+Para reproducir el vídeo en cualquier máquina con Julia instalado y el entorno
+configurado, basta con ejecutar desde la carpeta del proyecto:
+
+\begin{center}
+\ttfamily
+julia -{}-project gen\_mandelbrot\_video.jl
+\end{center}
+
+\noindent
+Para obtener únicamente las imágenes de las diapositivas (modo rápido):
+
+\begin{center}
+\ttfamily
+julia -{}-project gen\_mandelbrot\_video.jl -{}-preview
+\end{center}
+
+\vspace{1.5em}
+\noindent\rule{\linewidth}{0.5pt}
+{\small\color{gris}
+Grupo Geometría y Topología · Departamento de Matemáticas y Computación ·
+Universidad de La Rioja · \url{https://www.unirioja.es}
+}
+
+\end{document}
