@@ -4033,7 +4033,8 @@ export green_function, green_portrait
 #                 by entering a trapping disc of a_k, Proposition prop:trapping);
 #   label −1    : the orbit is captured by another attracting cycle (an
 #                 extraneous cycle, "bad" parameter); its period is stored;
-#   label 0     : undetermined (no convergence detected within the budget).
+#   label 0     : undetermined (no convergence detected within the budget);
+#   label −2    : degenerate parameter (two expected attractors coincide).
 # By Fatou's theorem, label −1 is exactly the set of parameters for which f_λ
 # has an attracting cycle other than the a_k that captures the free critical
 # point (Curry–Garnett–Sullivan for Newton's method on cubics).
@@ -4052,6 +4053,11 @@ function _classify_parameter(num, den, crit, atts;
     cn, cd, d = _pad_pair(num, den)
     hpair = _pair_of_functions(cn, cd)
     A  = [_to_hom(a) for a in atts]
+    # Degenerate parameter: two expected attractors coincide (e.g. a double
+    # root of p_λ, where Newton's map drops degree and F, G share a factor).
+    for i in eachindex(A), j in i+1:length(A)
+        chordal_metric(A[i], A[j]) < 1e-8 && return (-2, 0, 0)
+    end
     pt = crit isa Tuple ? (ComplexF64(crit[1]), ComplexF64(crit[2])) : _to_hom(crit)
     pt = _homogeneous_normalize(pt)
     for n in 1:maxiter
@@ -4066,6 +4072,13 @@ function _classify_parameter(num, den, crit, atts;
     end
     # not captured by a known attractor: look for another attracting cycle
     q, y = _detect_period_orbit(hpair, pt, 0, 1e-12, max_period)
+    if q == 1
+        # converged to a fixed point: if it is one of the expected
+        # attractors (trap not certified, e.g. slow convergence), report it
+        for (k, a) in enumerate(A)
+            chordal_metric(y, a) < near && return (k, maxiter, 0)
+        end
+    end
     if q > 0
         cyc = Tuple{ComplexF64,ComplexF64}[]
         w = y
@@ -4093,8 +4106,9 @@ by the fate of the orbit of a free critical point:
 
 Returns a [`ParameterPlaneData`](@ref) with labels `k > 0` (converges to
 `attractors(λ)[k]`, certified by a trapping disc when `certify=true`), `−1`
-(captured by an extraneous attracting cycle; period stored) or `0`
-(undetermined).  See also [`parameter_portrait`](@ref) and
+(captured by an extraneous attracting cycle; period stored), `0`
+(undetermined) or `−2` (degenerate: two expected attractors coincide, e.g. a
+double root of `p_λ`).  See also [`parameter_portrait`](@ref) and
 [`bad_parameter_area`](@ref).
 """
 function parameter_plane(make_coefficients, critical_point, attractors;
@@ -4153,6 +4167,7 @@ function parameter_portrait(data::ParameterPlaneData; show_plot::Bool = true,
         lab = data.label[I]
         lab == -1 && return RGB{Float64}(0.0, 0.0, 0.0)
         lab == 0  && return RGB{Float64}(0.35, 0.35, 0.35)
+        lab == -2 && return RGB{Float64}(1.0, 1.0, 1.0)
         base = convert(LCHab{Float64}, cols[mod1(lab, length(cols))])
         t = sqrt(data.iterations[I] / nmax)
         rgb = convert(RGB{Float64}, LCHab{Float64}(clamp(85 - 45t, 20, 95), base.c, base.h))

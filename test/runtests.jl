@@ -763,6 +763,12 @@ using Colors
         lab, _, q = RiemannBasins._classify_parameter(mk(λc)..., 0.0 + 0im, roots3(λc);
                         maxiter = 300, max_period = 30, certify = true)
         @test lab == -1 && q == 2
+        # Double roots (λ = −2: root 1 double; λ = 1/4: root −1/2 double) are
+        # degenerate, not extraneous fixed points
+        for λd in (-2.0 + 0im, 0.25 + 0im)
+            @test RiemannBasins._classify_parameter(mk(λd)..., 0.0 + 0im, roots3(λd);
+                      maxiter = 300, max_period = 30, certify = true)[1] == -2
+        end
         # A coarse plane: mostly good parameters, a few bad ones near the copy
         d = parameter_plane(mk, crit, roots3; xinterval = (0.2, 0.45),
                             yinterval = (1.5, 1.75), expprecision = 6)
