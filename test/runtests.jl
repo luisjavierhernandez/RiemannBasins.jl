@@ -190,20 +190,22 @@ using Colors
     end
 
     @testset "§14 critical_points – f(z)=z²" begin
-        # W(z) = 2z → 1 finite critical point at z=0
+        # W(z) = 2z → finite critical point z=0; deg W = 1 < 2 → ∞ also critical
         num_z2 = complex([0.0, 0.0, 1.0])
         den_z2 = complex([1.0])
         cp = critical_points(num_z2, den_z2)
-        @test length(cp) == 1
+        @test length(cp) == 2
         @test abs(cp[1][1]) < 1e-5    # z-component ≈ 0
+        @test abs(cp[2][2]) < 1e-12   # ∞ = [1:0]
+        @test length(critical_points(num_z2, den_z2; check_infinity=false)) == 1
     end
 
     @testset "§14 critical_points – basílica z²−1" begin
-        # W(z) = 2z → 1 critical point at z=0
+        # W(z) = 2z → critical points z=0 and ∞
         num_b = complex([-1.0, 0.0, 1.0])
         den_b = complex([1.0])
         cp = critical_points(num_b, den_b)
-        @test length(cp) == 1
+        @test length(cp) == 2
         @test abs(cp[1][1]) < 1e-5    # z-component ≈ 0
     end
 
@@ -227,7 +229,8 @@ using Colors
         num_z2 = complex([0.0, 0.0, 1.0])
         den_z2 = complex([1.0])
         res = critical_orbit_analysis(num_z2, den_z2)
-        @test length(res) == 1
+        @test length(res) == 2           # z=0 and ∞, both superattracting fixed
+        @test all(r -> r.label == :superattracting && r.period == 1, res)
         r = res[1]
         @test r.label           == :superattracting
         @test r.period          == 1
@@ -242,10 +245,11 @@ using Colors
         num_b = complex([-1.0, 0.0, 1.0])
         den_b = complex([1.0])
         res = critical_orbit_analysis(num_b, den_b)
-        @test length(res) == 1
+        @test length(res) == 2           # z=0 (2-cycle) and ∞ (fixed)
         r = res[1]
         @test r.label            == :superattracting
         @test r.period           == 2
+        @test res[2].label == :superattracting && res[2].period == 1
         @test r.lyapunov_constant < 1e-8
         @test length(r.cycle_points) == 2
     end
@@ -289,7 +293,7 @@ using Colors
         num_b = complex([-1.0, 0.0, 1.0])
         den_b = complex([1.0])
         res = print_critical_orbit_summary(num_b, den_b)
-        @test length(res) == 1
+        @test length(res) == 2
         @test res[1].period == 2
         @test res[1].label  == :superattracting
     end
@@ -319,6 +323,25 @@ using Colors
 
         # basin indices are non-negative integers
         @test all(i >= 0 for i in data.basin_indices)
+    end
+
+    @testset "§15 cubic subdivision – exact cell weights" begin
+        RB = RiemannBasins
+        for k in (3, 5)
+            w = RB._cubic_sphere_weights(k)
+            @test length(w) == 6 * 4^k
+            @test sum(w) ≈ 4π atol=1e-10
+            @test maximum(w) / minimum(w) > 3.5    # not equal-area
+        end
+        # Spherical caps of area π around a pole and around a cube vertex:
+        # exact weights recover π; equal weights would be biased (+12% / -6%).
+        k   = 6
+        pts = RB._cubic_sphere_points(k)
+        w   = RB._cubic_sphere_weights(k)
+        for nv in ((0.0, 0.0, -1.0), (1, 1, 1) ./ sqrt(3))
+            mask = [p[1]*nv[1] + p[2]*nv[2] + p[3]*nv[3] > 0.5 for p in pts]
+            @test sum(w[mask]) ≈ π rtol=0.01
+        end
     end
 
     @testset "§15 basin_measure – Newton z^3-1 three equal basins" begin
@@ -426,7 +449,7 @@ using Colors
         cnum = complex([0.25, 0.0, 1.0])
         cden = complex([1.0])
         res  = critical_orbit_analysis(cnum, cden)
-        @test length(res) == 1
+        @test length(res) == 2           # z=0 and ∞
         @test res[1].label in (:parabolic, :indeterminate)
         @test res[1].label != :superattracting
     end
@@ -436,7 +459,7 @@ using Colors
         cnum = complex([0.25, 0.0, 1.0])
         cden = complex([1.0])
         res  = critical_orbit_analysis(cnum, cden; detect_parabolic=false)
-        @test length(res) == 1
+        @test length(res) == 2
         @test res[1].label == :indeterminate
     end
 
@@ -448,7 +471,7 @@ using Colors
         cden = complex([1.0])
         res  = critical_orbit_analysis(cnum, cden;
                    max_iter=800, N_birkhoff=1200)
-        @test length(res) == 1
+        @test length(res) == 2           # z=0 (Siegel) and ∞
         @test res[1].label == :siegel
         @test isapprox(res[1].rotation_number, rho; atol=0.01)
     end
@@ -482,13 +505,12 @@ using Colors
         @test length(data.points)        == data.total_cells
         @test length(data.basin_indices) == data.total_cells
         @test all(i >= 0 for i in data.basin_indices)
-        # Index 1 is ONE point of the 2-cycle; the other cycle point has index 2.
-        # Together they cover the full attracting basin (>50% of sphere).
+        # basin_indices holds the CYCLE index: 1 = the 2-cycle {0,−1},
+        # 2 = ∞ (always appended last).  The basin of ∞ dominates the sphere.
         cycle1 = count(==(1), data.basin_indices)
-        cycle2 = count(==(2), data.basin_indices)
+        n_inf  = count(==(2), data.basin_indices)
         @test cycle1 > 0
-        @test cycle2 > 0
-        @test cycle1 + cycle2 > 0.50 * data.total_cells
+        @test n_inf  > cycle1
     end
 
     @testset "§15 basin_measure_pcycle – basilica p=2" begin
@@ -503,9 +525,9 @@ using Colors
             @test areas1[k] ≈ areas2[k] atol=1e-14
         end
         @test sum(values(areas2)) ≈ 4pi atol=1e-12
-        # Both points of the 2-cycle (k=1 and k=2) form the attracting basin.
-        combined = get(areas2, 1, 0.0) + get(areas2, 2, 0.0)
-        @test combined > 0.50 * 4pi
+        # Key 1 = basin of the 2-cycle, key 2 = basin of ∞ (≈ 25% / 75%).
+        @test 0.15 * 4pi < get(areas2, 1, 0.0) < 0.35 * 4pi
+        @test get(areas2, 2, 0.0) > get(areas2, 1, 0.0)
     end
 
     # ── chordal_metric – propiedades adicionales ─────────────────────────────

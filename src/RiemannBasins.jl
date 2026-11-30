@@ -2373,7 +2373,7 @@ end
 
 """
     critical_points(coefficientlistnum, coefficientlistden;
-                    aproxprecision=8, check_infinity=false)
+                    aproxprecision=8)
 
 Return the **critical points** of the rational map `f = p/q` as normalised
 homogeneous pairs on `P¹⁺(ℂ)`.
@@ -2384,8 +2384,11 @@ a polynomial of degree ≤ 2d−2 for a degree-d map.  By the Riemann-Hurwitz
 theorem, f has exactly 2d−2 critical points (counted with multiplicity);
 the returned list removes duplicates within chordal distance 10^{-aproxprecision}.
 
-Pass `check_infinity=true` to also include `∞ = [1:0]` when it is a critical
-point (detected when deg(W) < 2d−2, i.e. some multiplicity is at ∞).
+By default (`check_infinity=true`) `∞ = [1:0]` is included when it is a
+critical point (detected when deg(W) < 2d−2, i.e. some multiplicity is at ∞).
+This is required for the completeness of the critical-orbit analysis (every
+attracting cycle attracts *some* critical point, which may be ∞); pass
+`check_infinity=false` to list only the finite critical points.
 
 # Returns
 `Vector{Tuple{Complex{Float64},Complex{Float64}}}`.
@@ -2394,7 +2397,7 @@ function critical_points(
         coefficientlistnum :: Vector{T},
         coefficientlistden :: Vector{T};
         aproxprecision  :: Int  = 8,
-        check_infinity  :: Bool = false) where {T <: Number}
+        check_infinity  :: Bool = true) where {T <: Number}
 
     cnum = ComplexF64.(coefficientlistnum)
     cden = ComplexF64.(coefficientlistden)
@@ -2440,7 +2443,7 @@ end
 """
     critical_orbit_analysis(coefficientlistnum, coefficientlistden;
                             max_iter=600, aproxprecision=8,
-                            max_period=30, check_infinity=false)
+                            max_period=30)
 
 Classify the orbit of **every critical point** of `f = p/q` under iteration.
 
@@ -2472,7 +2475,7 @@ function critical_orbit_analysis(
         max_iter          :: Int  = 600,
         aproxprecision    :: Int  = 8,
         max_period        :: Int  = 30,
-        check_infinity    :: Bool = false,
+        check_infinity    :: Bool = true,
         detect_parabolic  :: Bool = true,
         N_birkhoff        :: Int  = 800) where {T <: Number}
 
@@ -2570,7 +2573,7 @@ end
 """
     max_attracting_period(coefficientlistnum, coefficientlistden;
                           max_iter=600, aproxprecision=8,
-                          max_period=30, check_infinity=false)
+                          max_period=30)
 
 Return the **maximum period** `P` of any attracting or superattracting cycle
 of `f = p/q`, found by tracing the orbits of all critical points.
@@ -2597,7 +2600,7 @@ function max_attracting_period(
         max_iter        :: Int  = 600,
         aproxprecision  :: Int  = 8,
         max_period      :: Int  = 30,
-        check_infinity  :: Bool = false) where {T <: Number}
+        check_infinity  :: Bool = true) where {T <: Number}
 
     results = critical_orbit_analysis(
         coefficientlistnum, coefficientlistden;
@@ -2688,8 +2691,11 @@ end
 # The Riemann sphere S² is covered by  6 × 4^k  near-equal spherical
 # quadrilaterals obtained by projecting the uniformly-subdivided faces of the
 # circumscribed unit cube.  For each cell the orbit of its spherical centroid
-# is iterated to identify the attractor; cell areas are approximated by
-# 4π / (6 × 4^k), which converges to the true area as k → ∞.
+# is iterated to identify the attractor.  The radial projection of the cube
+# is NOT equal-area (corner cells are up to ≈5 times smaller than face-centre
+# cells), so each cell is weighted by its exact solid angle (closed formula,
+# see `_cubic_sphere_weights`); equal weights 4π/(6·4^k) would give an
+# O(1) bias that does not vanish as k → ∞.
 
 """
     SphereBasinData
@@ -2703,9 +2709,12 @@ Fields
                         k ≥ 1 = converged to `fixed_point_list[k]`).
 - `fixed_point_list` — attractor list (homogeneous pairs); last entry is always
                         ∞ = `(1+0im, 0+0im)`.
-- `cell_area`        — approximate spherical area per cell: `4π / total_cells`.
+- `cell_area`        — mean spherical area per cell, `4π / total_cells`
+                        (for reference only; cells are not equal-area).
 - `subdivision`      — subdivision level `k` used (`6 × 4^k` cells total).
 - `total_cells`      — `6 × 4^subdivision`.
+- `cell_weights`     — exact spherical area (solid angle) of each cell;
+                        `sum(cell_weights) == 4π`.  Used by [`basin_measure`](@ref).
 """
 struct SphereBasinData
     points           :: Vector{NTuple{3,Float64}}
@@ -2714,6 +2723,7 @@ struct SphereBasinData
     cell_area        :: Float64
     subdivision      :: Int
     total_cells      :: Int
+    cell_weights     :: Vector{Float64}
 end
 
 """
@@ -2763,6 +2773,34 @@ function _cubic_sphere_points(subdivision::Int)::Vector{NTuple{3,Float64}}
         end
     end
     return points
+end
+
+# Solid angle subtended at the origin by the rectangle [x₁,x₂]×[y₁,y₂] of
+# the plane at distance 1:  Ω = F(x₂,y₂) − F(x₁,y₂) − F(x₂,y₁) + F(x₁,y₁),
+# F(x,y) = atan(x·y / √(1+x²+y²)).
+_rect_F(x, y) = atan(x * y / sqrt(1 + x * x + y * y))
+_rect_solid_angle(x1, x2, y1, y2) =
+    _rect_F(x2, y2) - _rect_F(x1, y2) - _rect_F(x2, y1) + _rect_F(x1, y1)
+
+"""
+    _cubic_sphere_weights(subdivision) -> Vector{Float64}
+
+Exact spherical area (solid angle) of each cell of the cubic subdivision, in
+the same order as [`_cubic_sphere_points`](@ref).  The weights sum to `4π`;
+the ratio between the largest (face centre) and smallest (cube corner) cell
+tends to `3√3 ≈ 5.2`.
+"""
+function _cubic_sphere_weights(subdivision::Int)::Vector{Float64}
+    n    = 2^subdivision
+    step = 2.0 / n
+    face = Vector{Float64}(undef, n * n)
+    idx  = 0
+    for j in 0:(n-1), i in 0:(n-1)
+        u1 = -1.0 + i * step;  v1 = -1.0 + j * step
+        idx += 1
+        face[idx] = _rect_solid_angle(u1, u1 + step, v1, v1 + step)
+    end
+    return repeat(face, 6)     # the six faces are congruent
 end
 
 """
@@ -2861,7 +2899,8 @@ function basin_sphere_data(
     end
 
     cell_area = 4π / total
-    return SphereBasinData(pts, basin_idx, fp_list, cell_area, subdivision, total)
+    return SphereBasinData(pts, basin_idx, fp_list, cell_area, subdivision, total,
+                           _cubic_sphere_weights(subdivision))
 end
 
 """
@@ -2872,23 +2911,20 @@ Estimate the spherical area of each basin from a [`SphereBasinData`](@ref) resul
 Returns a `Dict` mapping attractor index → estimated area (steradians).
 Key `0` collects non-converged / Julia-set cells.
 
-The estimate uses `cell_area × count` for each basin, where
-`cell_area = 4π / total_cells` is uniform (the cubic projection is not
-perfectly equal-area; the estimate converges to the true value as
-`subdivision → ∞`).
+Each cell contributes its exact spherical area (`data.cell_weights`), so
+the estimate converges to the true area as `subdivision → ∞` (up to the
+cells meeting the basin boundary).  Counting cells with the uniform weight
+`4π / total_cells` would be biased, because the radial projection of the
+cube is not equal-area.
 
 **Initial efficiency** (Gutiérrez et al. 2016, Definition 2.14):
 the probability that a uniformly-random point on S² converges to a
 *finite* attracting fixed point equals `(sum of finite-basin areas) / 4π`.
 """
 function basin_measure(data::SphereBasinData)::Dict{Int,Float64}
-    counts = Dict{Int,Int}()
-    for idx in data.basin_indices
-        counts[idx] = get(counts, idx, 0) + 1
-    end
     areas = Dict{Int,Float64}()
-    for (k, v) in counts
-        areas[k] = v * data.cell_area
+    for (idx, w) in zip(data.basin_indices, data.cell_weights)
+        areas[idx] = get(areas, idx, 0.0) + w
     end
     return areas
 end
@@ -2975,6 +3011,10 @@ function basin_sphere_data_pcycle(
         isempty(r.cycle_points) && continue
         # Deduplicate: skip if first point already in a known cycle
         ref = r.cycle_points[1]
+        # ∞ as an attracting fixed point is appended below as the last
+        # attractor; do not list it twice (critical_orbit_analysis now
+        # includes the critical point ∞ by default).
+        p == 1 && chordal_metric(ref, (complex(1.0), complex(0.0))) < tol_c && continue
         already = any(cycle_groups) do grp
             any(grp) do q
                 chordal_metric(ref, q) < tol_c
@@ -3014,7 +3054,8 @@ function basin_sphere_data_pcycle(
     end
 
     cell_area = 4π / total
-    return SphereBasinData(pts, basin_idx, fp_list, cell_area, subdivision, total)
+    return SphereBasinData(pts, basin_idx, fp_list, cell_area, subdivision, total,
+                           _cubic_sphere_weights(subdivision))
 end
 
 """
