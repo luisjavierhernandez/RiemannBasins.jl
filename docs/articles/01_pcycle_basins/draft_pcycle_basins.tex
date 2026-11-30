@@ -87,7 +87,7 @@ $c<1$ and superattracting when $c=0$.
 Our main contributions are fourfold.  First, we provide a self-contained
 algorithmic framework for locating and classifying all attracting $p$-cycles
 (periodic orbits of minimal period~$p$) and their basins in $\Pone$, based
-on the projective model ($\Pone$ with homogeneous coordinates) and the chordal metric.  Second, we prove and exploit
+on the projective model ($\Pone$ with homogeneous coordinates) and the chordal metric.  Second, we recall (with a proof) and exploit
 Fatou's critical-orbit theorem: every attracting cycle attracts at least one
 of the $2d-2$ critical points of~$f$, yielding a sharp and effectively
 computable upper bound~$P$ on the maximal attracting period.  Third, we
@@ -132,19 +132,20 @@ $f(z_{p-1})=z_0$, the \emph{basin of attraction}
 $\Bf(\Gamma) = \{z\in\Pone : f^{np}(z)\to\Gamma\}$ decomposes into
 $p$ pairwise disjoint $f^p$-invariant open sets $B_{z_k}$, one for each cycle
 point~$z_k$; each~$B_{z_k}$ may itself have infinitely many connected
-components (the cycle point, all its preimages under $f^p$, preimages of
-preimages, etc.).  The \emph{immediate basin} $B^0_{z_k}$ is the connected
+components (the immediate basin and the components mapped onto it by
+iterates of $f^p$).  The \emph{immediate basin} $B^0_{z_k}$ is the connected
 component of~$B_{z_k}$ that contains $z_k$ itself.  The map $f$ sends
 $B^0_{z_k}$ onto $B^0_{z_{k+1\bmod p}}$, so the $p$ immediate basin
-components form a single cycle of simply connected domains.
+components form a single cycle of Fatou components (which need not be
+simply connected).
 
 The key practical question is: \emph{how do we find all attracting cycles and
 their basins, and how many iterations suffice?}  Fatou's theorem
 \cite{Fatou1919,Fatou1920} provides the answer: the immediate basin
 $B^0_{z_0}\cup\cdots\cup B^0_{z_{p-1}}$ of every attracting cycle contains
-at least one \emph{critical point} of~$f$ (a zero of the Wronskian
-$\Wron(F,G) = F'G - FG'$ in homogeneous coordinates).  Since $f$ has at
-most $2d-2$ critical points, it can have at most $2d-2$ distinct attracting
+at least one \emph{critical point} of~$f$ (a zero of the Jacobian
+determinant of $(F,G)$; see Definition~\ref{def:critical}).  Since $f$ has
+$2d-2$ critical points counted with multiplicity, it can have at most $2d-2$ distinct attracting
 or superattracting cycles, and tracing the orbit of each critical point
 reveals every such cycle.
 
@@ -152,7 +153,7 @@ Our implementation in the Julia package \texttt{RiemannBasins.jl}
 \cite{RiemannBasins} exposes this theory through two related function groups.
 The first, \texttt{basin\_portrait\_pcycle}, visualises the basin of every
 $p$-cycle for a user-supplied period $p$.  The second, the
-\texttt{critical\_orbit\_analysis} family (§14 of the package), implements
+\texttt{critical\_orbit\_analysis} family, implements
 Fatou's theorem directly: it computes the Wronskian roots, traces each
 critical orbit, detects the period of the attracting cycle reached, computes
 the Lyapunov constant~$c$, and returns a sharp upper bound~$P$ via
@@ -210,7 +211,7 @@ The third computes the probability that a uniformly random point on the
 Riemann sphere belongs to each attracting basin---a quantitative
 complement to the fractal dimension of the Julia set that is more
 directly interpretable and algorithmically less demanding to compute.
-Section~\ref{sec:examples} illustrates the algorithms on nine examples
+Section~\ref{sec:examples} illustrates the algorithms on eight maps
 drawn from four families of rational maps (the quadratic family $z^2+c$,
 Newton's and Halley's methods for $z^3-1$, and a proper rational map of
 degree~$2$), closing with three-dimensional sphere portraits
@@ -253,8 +254,8 @@ The \emph{chordal metric} on $\Pone$ is
   = \frac{2\,|z_1\bar t_2 - z_2\bar t_1|}%
          {\sqrt{(|z_1|^2+|t_1|^2)(|z_2|^2+|t_2|^2)}}.
 \end{equation}
-It satisfies $0\leq\sigma\leq 2$, with $\sigma=2$ iff one point is $0=[0:1]$
-and the other is $\infty=[1:0]$.  On normalised representatives
+It satisfies $0\leq\sigma\leq 2$, with $\sigma=2$ iff the two points are
+antipodal on $S^2$ (for instance $0=[0:1]$ and $\infty=[1:0]$).  On normalised representatives
 $\nu(z,t)=(\zeta,1)$, formula~\eqref{eq:chordal} reduces to the standard
 spherical distance
 $\sigma([\zeta_1:1],[\zeta_2:1]) = 2|\zeta_1-\zeta_2|/\sqrt{(1+|\zeta_1|^2)(1+|\zeta_2|^2)}$.
@@ -339,13 +340,13 @@ in the second chart.
 
 \begin{remark}\label{rem:chartbug}
 Using $W_z$ in both charts (as in a naive single-formula implementation)
-gives the correct value for first-chart points but returns $0$ for
-points of the form $[1:0]$ (the point $\infty$) due to~\eqref{eq:Wrel}:
-$W_z(1,0) = 0$ whenever the leading coefficients of $F$ and $G$
-conspire to make $W_z$ vanish there, while $W_t(1,0)$ correctly
-captures the derivative in the second chart.  An implementation must
-therefore branch on the chart; see Section~\ref{sec:algorithms} and
-the note in \texttt{RiemannBasins.jl} \S14.
+gives the correct value for first-chart points but fails at
+$\infty=[1:0]$: by~\eqref{eq:Wrel}, $t\,W_t=-z\,W_z$ on all of
+$\C^2$, so $W_z(1,0)=0$ for \emph{every} map, and the naive formula
+returns $0$ (indeed $0/0$ after dividing by $|t|$), while $W_t(1,0)$
+correctly captures the derivative in the second chart.  An
+implementation must therefore branch on the chart, or use the Jacobian
+of Definition~\ref{def:critical}; see Section~\ref{sec:algorithms}.
 \end{remark}
 
 %% ===========================================================================
@@ -448,27 +449,32 @@ $c<10^{-8}$ for superattracting.
 \subsection{Superattracting cycles and critical points}
 
 A cycle $\Gamma_p$ is superattracting if and only if at least one cycle
-point $z_k$ satisfies $f'(z_k)=0$, i.e., $z_k$ is a \emph{critical point}
+point $z_k$ satisfies $f'(z_k)=0$ (in an affine chart containing $z_k$), i.e., $z_k$ is a \emph{critical point}
 of $f$.  In this case the spherical derivative $\fsh(z_k)=0$, so the product
 in~\eqref{eq:lyapunov} vanishes.
 
 \begin{definition}\label{def:critical}
 A point $z_0=[z:t]\in\Pone$ is a \emph{critical point} of $f=\hpair$ of
-degree $d$ if
+degree $d\geq 1$ if the Jacobian determinant
 \[
-  W_z(z,t) = \frac{\partial F}{\partial z}(z,t)\,G(z,t)
-            - F(z,t)\,\frac{\partial G}{\partial z}(z,t) = 0.
+  J(z,t) = \frac{\partial F}{\partial z}\,\frac{\partial G}{\partial t}
+         - \frac{\partial F}{\partial t}\,\frac{\partial G}{\partial z}
 \]
-(If additionally $|z|>|t|$, one uses $W_t$ instead; see
-Proposition~\ref{prop:sphderiv}.)
+vanishes at $(z,t)$.
 \end{definition}
 
-The polynomial $W_z(z,1) = p'(z)q(z)-p(z)q'(z)$ has degree at most
-$2d-2$, so there are at most $2d-2$ finite critical points.  The point
-$\infty=[1:0]$ is a critical point if and only if $\deg(W_z)<2d-2$,
-equivalently if the leading coefficient of $W_z(z,1)$ vanishes, which
-happens when $f$ has a critical point at $\infty$ in the second-chart
-sense.
+The polynomial $J$ is homogeneous of degree $2d-2$ and not identically
+zero, so $f$ has exactly $2d-2$ critical points counted with
+multiplicity.  Euler's identity gives
+\[
+  d\,W_z = t\,J, \qquad d\,W_t = -z\,J,
+\]
+so away from $\infty$ the critical points are the zeros of $W_z$, and
+away from $0$ the zeros of $W_t$; the factor $t$ explains why $W_z$
+vanishes identically at $\infty$ (Remark~\ref{rem:chartbug}).  In
+particular the finite critical points are the roots of the affine
+Wronskian $W(z)=W_z(z,1)=p'(z)q(z)-p(z)q'(z)$, of degree at most $2d-2$,
+and $\infty=[1:0]$ is a critical point of multiplicity $2d-2-\deg W$.
 
 %% ===========================================================================
 \section{Fatou components and basins of $p$-cycles}
@@ -490,20 +496,21 @@ set (compact with no isolated points) \cite{Milnor2006}.
 
 \begin{theorem}[Sullivan, 1985 \cite{Sullivan1985}]
 Every connected component $U$ of $\Ff$ is eventually periodic: there
-exist $n_0,m\geq 0$ with $f^{n_0+m}(U)\subseteq f^{n_0}(U)$.
+exist $n_0\geq 0$ and $m\geq 1$ with $f^{n_0+m}(U)=f^{n_0}(U)$.
 \end{theorem}
 
-Periodic Fatou components are classified into five types:
+Periodic Fatou components are classified into five types
+(see \cite[\S13]{Milnor1990}):
 \begin{enumerate}[label=(\roman*)]
   \item \textbf{Attracting basin}: contains an attracting cycle point.
   \item \textbf{Superattracting basin}: contains a superattracting cycle
         point.
-  \item \textbf{Parabolic basin}: boundary contains an indifferent cycle
-        with $\lambda=e^{2\pi i p/q}$ a root of unity.
-  \item \textbf{Siegel disc}: biholomorphic to a disc; $f$ acts as an
-        irrational rotation.
-  \item \textbf{Herman ring}: biholomorphic to an annulus; $f$ acts as an
-        irrational rotation.
+  \item \textbf{Parabolic basin}: orbits converge to a cycle on its
+        boundary whose multiplier is a root of unity, $\lambda=e^{2\pi i r/q}$.
+  \item \textbf{Siegel disc}: biholomorphic to a disc; the first return
+        map is conformally conjugate to an irrational rotation.
+  \item \textbf{Herman ring}: biholomorphic to an annulus; the first
+        return map is conformally conjugate to an irrational rotation.
 \end{enumerate}
 
 \subsection{Basins of $p$-cycles}
@@ -706,8 +713,9 @@ attracting period (if any), and computes the Lyapunov constant.
 \State \textbf{Step 1: Critical points.}
   Compute the affine Wronskian $W(z)=p'(z)q(z)-p(z)q'(z)$ as a
   polynomial.  Find its roots $\{w_1,\ldots,w_m\}$ numerically
-  (e.g.\ via the companion matrix).  Optionally check whether
-  $\infty=[1:0]$ is also critical ($\deg W<2d-2$).
+  (e.g.\ via the companion matrix).  Check whether
+  $\infty=[1:0]$ is also critical ($\deg W<2d-2$); this is essential for
+  completeness, since the critical point captured by a cycle may be $\infty$.
   Convert each root to a normalised homogeneous pair
   $\nu(w_j,1)$.  Deduplicate via chordal distance $<10^{-\texttt{prec}}$.
 
@@ -786,10 +794,11 @@ portrait of the basins of all attracting $p$-cycles.
 
 \State \textbf{Step 2: Locate $p$-cycles.}
   Find all fixed points of $f^p$ in $\Pone$ by solving
-  $F_p(z,1)/G_p(z,1) = z$ (affine chart) plus check at $\infty$.
-  Among these, retain only those of exact minimal period $p$.
-  Group into $p$-cycles $\{\Gamma^{(1)}_p, \Gamma^{(2)}_p, \ldots\}$.
-  Retain only attracting/superattracting cycles (check $|\lambda|$ or $c$).
+  $F_p(z,1)/G_p(z,1) = z$ (affine chart) plus check at $\infty$, and
+  group them into $f$-orbits $\{\Gamma^{(1)}_p, \Gamma^{(2)}_p, \ldots\}$.
+  Non-attracting fixed points of $f^p$ attract no grid point and are
+  harmless; attracting cycles of period $k\mid p$, $k<p$, appear as
+  separate orbit groups.
 
 \State \textbf{Step 3: Assign colours.}
   Assign a distinct colour $\kappa_j$ to each cycle $\Gamma^{(j)}_p$.
@@ -800,7 +809,7 @@ portrait of the basins of all attracting $p$-cycles.
   affine chart, supplemented by a second-chart grid for the global
   portrait):
   \begin{enumerate}[label=\alph*.]
-    \item Iterate $z_0, f(z_0), f^2(z_0), \ldots$ up to $N$ steps.
+    \item Iterate $g=f^p$: $z_0, g(z_0), g^2(z_0), \ldots$ up to $N$ steps.
     \item At each iterate, check proximity to each $p$-cycle point
           using chordal distance $<\varepsilon$.
     \item If proximity is detected to cycle $\Gamma^{(j)}_p$, assign
@@ -822,12 +831,15 @@ $[z:1]$ and the second chart $[1:w]$, side by side, as implemented by
 
 \begin{remark}[Complexity]
 The bottleneck of Algorithm~\ref{alg:basin} is the classification of
-$M^2$ grid points, each requiring $O(N)$ evaluations of $f$.  With
-$N=O(d\cdot\log(1/\varepsilon))$ iterations (geometric convergence at
-rate $|\lambda|<1$), the total cost is $O(M^2 d\log(1/\varepsilon))$
-per chart.  In the superattracting case the convergence is faster
-(doubly exponential for an $m$-th order superattracting cycle:
-$|\phi(f^n(z))| = |\phi(z)|^{m^n}$), so fewer iterations suffice.
+$M^2$ grid points.  Each evaluation of $f$ costs $O(d)$ operations
+(Horner), so the total cost is $O(M^2 N d)$ per chart, where $N$ is the
+iteration cap.  The number of iterations actually needed is not
+uniformly bounded: it grows without bound near the Julia set.  Inside
+the linearisation domain, a point at chordal distance $\delta$ from an
+attracting cycle needs about $\log(\delta/\varepsilon)/\log(1/|\lambda|)$
+iterations of $f^p$ (K\oe nigs), and only about
+$\log_m\bigl(\log\varepsilon/\log\delta\bigr)$ in the superattracting
+case of local degree $m$ (B\"ottcher: $|\phi(f^n(z))| = |\phi(z)|^{m^n}$).
 \end{remark}
 
 
@@ -842,9 +854,18 @@ the Riemann sphere each basin occupies.  Algorithm~\ref{alg:measure} below
 estimates the spherical area of every attracting $p$-cycle basin by counting
 cells from a uniform \emph{cubic subdivision} of $S^2$: the six faces of an
 inscribed cube are each subdivided into $4^n$ congruent cells and their
-centres are projected radially onto $S^2$, yielding $6\cdot4^n$ nearly
-equidistributed sample points.  Unlike a rectangular latitude--longitude grid,
-this construction avoids polar oversampling.
+centres are projected radially onto $S^2$, yielding $6\cdot4^n$ sample
+points.  Unlike a latitude--longitude grid, this construction has no polar
+singularity.  It is, however, \emph{not} equal-area: a cell at a corner of
+the cube is about $3\sqrt3\approx5.2$ times smaller than a cell at the
+centre of a face.  Each cell is therefore weighted by its exact spherical
+area: the projection of the square $[x_1,x_2]\times[y_1,y_2]$ of the face
+$\{x_3=1\}$ has solid angle
+\begin{equation}\label{eq:solid_angle}
+  \omega = \Phi(x_2,y_2)-\Phi(x_1,y_2)-\Phi(x_2,y_1)+\Phi(x_1,y_1),
+  \qquad
+  \Phi(x,y)=\arctan\frac{xy}{\sqrt{1+x^2+y^2}}.
+\end{equation}
 
 \begin{algorithm}[h]
 \caption{Spherical basin measure for $p$-cycles of $f=\hpair$}
@@ -866,7 +887,8 @@ this construction avoids polar oversampling.
   Subdivide the six faces of the inscribed cube into $4^n$ congruent
   cells each; project each face-cell centre radially onto $S^2$ to
   obtain $M = 6\cdot4^n$ sample points $q_1,\ldots,q_M\in S^2$.
-  Each sample point represents a cell of area $\approx 4\pi/M$.
+  The cell of $q_k$ has exact spherical area $\omega_k$ given
+  by~\eqref{eq:solid_angle}, and $\sum_k\omega_k=4\pi$.
 
 \State \textbf{Step 3: Classify sample points.}
   For each $q_k$, convert to homogeneous coordinates $[z_k:t_k]$
@@ -881,23 +903,28 @@ this construction avoids polar oversampling.
 \State \textbf{Step 4: Estimate areas.}
   For each cycle index $j\in\{1,\ldots,r\}$, the spherical area estimate is
   \begin{equation}\label{eq:mu_estimate}
-    \hat\lambda\bigl(\Bf(\Gamma^{(j)}_p)\bigr)
-    \;=\; \frac{\#\{k : \text{cell }k\text{ assigned to cycle }j\}}{M}
-          \times 4\pi.
+    \hat\mu\bigl(\Bf(\Gamma^{(j)}_p)\bigr)
+    \;=\; \sum_{k\,:\,\text{cell }k\text{ assigned to cycle }j}\omega_k .
   \end{equation}
 
-\State \Return Dict $j \mapsto \hat\lambda\bigl(\Bf(\Gamma^{(j)}_p)\bigr)$
+\State \Return Dict $j \mapsto \hat\mu\bigl(\Bf(\Gamma^{(j)}_p)\bigr)$
         for $j=1,\ldots,r$; optionally key~$0$ for non-converged cells
         and key $r+1$ for the $\infty$ basin.
 \end{algorithmic}
 \end{algorithm}
 
-\begin{remark}[Uniform sampling error]
-For subdivision level $n$, the cell area is $4\pi/(6\cdot4^n)\approx
-2.09\times10^{-3}\,\mathrm{sr}$ at $n=5$ ($M=6{,}144$ cells).  The
-estimation error is $O(1/\sqrt{M})$ in the sampling variance and $O(1/M)$
-in the bias (assuming Lipschitz boundary).  At $n=5$ the absolute error
-is below $0.01\,\mathrm{sr}$ for the examples in Section~\ref{sec:examples}.
+\begin{remark}[Discretisation error]
+The estimator is deterministic: each cell is assigned according to the
+orbit of its centre, so the error comes only from the cells that meet the
+boundary of the basin, i.e.\ the Julia set.  When $\Jf$ has zero area
+(e.g.\ for hyperbolic maps) the error tends to $0$ as $n\to\infty$, at a
+rate governed by the box-counting dimension of $\Jf$ rather than by a
+Lipschitz bound.  Weighting all cells equally by $4\pi/M$ would add a bias
+that does \emph{not} vanish as $n\to\infty$: for a spherical cap of
+area~$\pi$ it is about $+12\%$ when the cap is centred at the centre of a
+face of the cube and $-6\%$ when it is centred at a vertex, at every
+level~$n$.  At $n=5$ ($M=6{,}144$ cells) the mean cell area is
+$4\pi/M\approx2.05\times10^{-3}\,\mathrm{sr}$.
 \end{remark}
 
 \begin{remark}[Implementation]
@@ -927,15 +954,15 @@ three independent pieces of information at each pixel simultaneously:
 \end{enumerate}
 The first two items identify the \emph{sub-basin}: if $f$ has a $p$-periodic
 attracting cycle $\Gamma_p=\{a_0,a_1,\ldots,a_{p-1}\}$ with $f(a_j)=a_{j+1\bmod p}$,
-then its full basin $\mathcal{B}(\Gamma_p)$ splits into $p$ dynamically equivalent
-components
+then its full basin $\mathcal{B}(\Gamma_p)$ splits into $p$
+\emph{sub-basins} (each a union of Fatou components)
 \[
   \mathcal{B}_j(\Gamma_p)
-    = \bigl\{z\in\hat{\mathbb{C}} :
-        \operatorname{dist}(f^{np+r}(z),\,a_j)\to 0 \text{ for some } r\bigr\},
+    = \bigl\{z\in\Pone :
+        \sigma(f^{np}(z),\,a_j)\to 0 \text{ as } n\to\infty\bigr\},
   \quad j=0,\ldots,p-1,
 \]
-cyclically permuted by $f$: $f(\mathcal{B}_j)\subset\mathcal{B}_{j+1\bmod p}$.
+cyclically permuted by $f$: $f(\mathcal{B}_j)=\mathcal{B}_{j+1\bmod p}$.
 A colour scheme that ignores this decomposition loses the internal structure of
 the basin and fails to make the cyclic symmetry of $f$ visible.
 
@@ -951,9 +978,12 @@ We work instead in $\mathrm{LCH}_{ab}$, the polar form of CIELAB
   C\geq 0 \text{ (chroma)},\quad
   H\in[0^\circ,360^\circ) \text{ (hue angle)}.
 \]
-Perceptual uniformity means that the Euclidean distance $\Delta E_{ab}$ in
-CIELAB is a reliable proxy for perceived colour difference, so equal steps in
-$L$, $C$ or $H$ produce equally visible changes.
+CIELAB is approximately perceptually uniform: the Euclidean distance
+$\Delta E_{ab}$ is a reasonable proxy for perceived colour difference, a
+just-noticeable difference being $\Delta E_{ab}\approx2.3$.  A hue step
+$\Delta H$ at chroma $C$ corresponds to
+$\Delta E_{ab}=2C\sin(\Delta H/2)\approx C\,\Delta H$ ($\Delta H$ in
+radians).
 Julia's \texttt{Colors.jl} library provides \texttt{LCHab} natively and handles
 the conversion to RGB for display \cite{ColorsJl}.
 
@@ -981,9 +1011,11 @@ The $j$-th sub-basin of cycle $k$ receives hue
 where $\Delta=25^\circ$ is a fixed angular bandwidth.  This keeps all
 $p$ sub-basins within the same perceptual hue family (the observer reads
 ``these belong to the same cycle'') while making them mutually distinguishable:
-in $\mathrm{LCH}_{ab}$ with $C\approx55$, hue differences below $15^\circ$ are
-barely perceptible, so a step of $25^\circ/p$ is resolvable for $p\leq5$ and
-can be extended to $\Delta=35^\circ$ for larger periods.
+with $C=55$, a step of $25^\circ/p$ gives $\Delta E_{ab}\approx24/p$,
+i.e.\ about $12$ for $p=2$ and $4.8$ for $p=5$, still about twice the
+just-noticeable difference.  For larger periods, or to make the
+sub-basins stand out, $\Delta$ can be increased; the figures below use
+$\Delta$ between $120^\circ$ and $180^\circ$.
 The cyclic order of the hue shifts mirrors the dynamics: $f$ maps
 $\mathcal{B}_j$ to $\mathcal{B}_{j+1\bmod p}$, shifting the hue by
 $\Delta/p$ in a fixed direction.
@@ -1004,10 +1036,10 @@ appears).  The chroma $C=55$ is held constant across all pixels.
 
 \paragraph{Coherence with $p=1$ (fixed points).}
 When $p=1$ there is a single sub-basin ($j=0$), no hue shift occurs, and the
-scheme reduces exactly to the \texttt{positionplusiteration} strategy already
-implemented: base colour from the Okabe--Ito cycle identifier, luminance from
-iteration count.  The $p$-cycle encoding is thus a strict extension of the
-existing convention.
+scheme reduces to one colour per attractor with lightness given by the
+iteration count, in the spirit of the \texttt{positionplusiteration}
+strategy of the package (which uses a seeded $\mathrm{LCH}_{ab}$ palette
+and cyclic lightness bands instead of the Okabe--Ito hues).
 
 \subsection{Implementation in \texttt{RiemannBasins.jl}}
 
@@ -1020,7 +1052,9 @@ $\Gamma_p$ is closest to the final iterate:
   j(z) = \arg\min_{0\le j<p}\,
           \sigma\!\left(f^{N}(z),\,a_j\right),
 \]
-where $\sigma$ is the chordal metric and $N$ is the total iteration count.
+where $\sigma$ is the chordal metric, the orbit is computed with $g=f^p$,
+and $N$ is the number of iterations of $g$ performed; thus $f^{pN}(z)$ is
+close to $a_{j(z)}$ precisely when $z\in\mathcal{B}_{j(z)}$.
 The colour is then
 \begin{equation}\label{eq:pcycle-colour}
   \mathrm{colour}(z)
@@ -1041,7 +1075,7 @@ The colour is then
 \label{sec:examples}
 %% ===========================================================================
 
-We illustrate the algorithms on six families of rational maps, with
+We illustrate the algorithms on eight maps from four families, with
 particular attention to the quadratic family $f_c(z)=z^2+c$.  All
 computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins}.
 
@@ -1064,7 +1098,7 @@ does not escape to $\infty$; equivalently, $|f_c^n(0)|\le 2$ for all
 $n\ge 0$.  The exterior of $\mathcal{M}$ is coloured according to the
 \emph{normalised escape time}
 \begin{equation}\label{eq:escape_time}
-  \nu(c) = n - \log_2\!\max\!\bigl(1,\,\log_2|f_c^n(0)|\bigr),
+  E(c) = n - \log_2\!\max\!\bigl(1,\,\log_2|f_c^n(0)|\bigr),
 \end{equation}
 where $n$ is the first iterate at which $|f_c^n(0)|>2$; this smooth
 colouring removes banding artefacts \cite{Peitgen1992}.
@@ -1076,9 +1110,8 @@ $c\in H_p$ if and only if the orbit of the critical point $0$ converges
 to an attracting $p$-cycle.  The largest component $H_1$ is the main
 cardioid (attracting fixed point); the large circular bulb $H_2$
 attached to its left is the ``head'' (attracting $2$-cycle); $H_1$ also
-carries a countable family of bulbs at each rational internal angle
-$r/s$, whose period is determined by the Farey structure of $\mathcal{M}$
-\cite{DouadyHubbard1985}.
+carries a bulb at each rational internal angle $r/s$ (in lowest terms),
+of period $s$ \cite{DouadyHubbard1985}.
 
 The \emph{centre} of $H_p$ is the unique parameter $c_*\in H_p$
 satisfying $f_{c_*}^p(0)=0$: the attracting cycle of $f_{c_*}$ is
@@ -1094,9 +1127,9 @@ in this section correspond to such centres
     Name & Parameter $c_*$ & Period $p$ & Location in $\mathcal{M}$ \\
     \midrule
     Bas\'ilica   & $-1$                             & 2 & head bulb $H_2$ \\
-    Airplane     & $\approx -1.7549$                & 3 & real-axis bulb of $H_1$ \\
-    Douady rabbit & $\approx -0.1226+0.7449i$       & 3 & upper bulb of $H_1$ \\
-    Period-$5$ centre & $\approx -0.5043+0.5628i$   & 5 & angle-$1/5$ bulb of $H_1$ \\
+    Airplane     & $\approx -1.7549$                & 3 & primitive component on $\R$ \\
+    Douady rabbit & $\approx -0.1226+0.7449i$       & 3 & $1/3$-bulb of $H_1$ \\
+    Period-$5$ centre & $\approx -0.5043+0.5628i$   & 5 & $2/5$-bulb of $H_1$ \\
     \bottomrule
   \end{tabular}
   \caption{The four centres of hyperbolic components of $\mathcal{M}$ studied
@@ -1125,7 +1158,7 @@ in this section correspond to such centres
   \label{fig:mandelbrot_portrait}
 \end{figure}
 
-\begin{theorem}[Douady--Hubbard, 1982 \cite{DouadyHubbard1985}]
+\begin{theorem}[Fatou, Julia; Douady--Hubbard \cite{DouadyHubbard1985}]
 \label{thm:connectivity}
 For the quadratic family $f_c(z)=z^2+c$, the following are equivalent:
 \begin{enumerate}[label=\emph{(\roman*)}]
@@ -1135,26 +1168,30 @@ For the quadratic family $f_c(z)=z^2+c$, the following are equivalent:
   \item The critical orbit $\{0,c,c^2+c,\ldots\}$ is bounded, i.e.\
         $c\in\mathcal{M}$.
 \end{enumerate}
-If $c\notin\mathcal{M}$, then $J_c$ is a Cantor set and every immediate
-basin is simply connected (in fact, $K_c=J_c$).
+If $c\notin\mathcal{M}$, then $K_c=J_c$ is a Cantor set.  Moreover,
+$\mathcal{M}$ is connected (Douady--Hubbard).
 \end{theorem}
 
 \begin{proof}[Proof idea]
-The key tool is the \emph{B\"ottcher coordinate at $\infty$}: since
-$\infty$ is a superattracting fixed point of $f_c$, there exists a
-conformal map $\Phi_c\colon B^0_\infty\to\{|w|>1\}$ conjugating $f_c$ to
-$w\mapsto w^2$.  The map $\Phi_c$ extends to the boundary of $B^0_\infty$
-if and only if no critical value lies in $B^0_\infty$, i.e.\ $0\notin
-B^0_\infty$, i.e.\ $c\in\mathcal{M}$.  When $c\in\mathcal{M}$, $\Phi_c$
-extends to $\partial B^0_\infty=J_c$, showing $J_c$ is connected.  When
-$c\notin\mathcal{M}$, $0\in B^0_\infty$ and iterating the Böttcher coordinate
-shows $J_c$ is a Cantor set.
+The key tool is the \emph{B\"ottcher coordinate at $\infty$}, a
+superattracting fixed point of $f_c$ of local degree~$2$.  If
+$c\in\mathcal{M}$, the only critical point in the basin $B_\infty$ is
+$\infty$ itself, so by Proposition~\ref{prop:bottcher_ext} the B\"ottcher
+coordinate is a conformal isomorphism $\Phi_c\colon B_\infty\to
+\{|w|>1\}\cup\{\infty\}$; hence $B_\infty$ is simply connected, its
+complement $K_c$ is connected, and so is $J_c=\partial K_c$.  If
+$c\notin\mathcal{M}$, then $0\in B_\infty$, $\Phi_c$ extends only to
+$\{G_c>G_c(0)\}$, and pulling back the region $\{G_c\le G_c(0)\}$ (a
+figure-eight and its two bounded complementary discs) under the iterates
+of $f_c$ produces nested families of disjoint discs whose intersection is
+a Cantor set (compare \cite[Thm.~17.3]{Milnor1990}).
 \end{proof}
 
 All four examples of this article ($c=-1$, $c\approx-1.7549$,
 $c\approx-0.1226+0.7449i$, $c\approx-0.5043+0.5628i$) lie inside
-$\mathcal{M}$, so their Julia sets are connected and each immediate basin
-$B^0_{z_k}$ is simply connected.  This is precisely what makes the
+$\mathcal{M}$, so their Julia sets are connected; moreover every bounded
+Fatou component of a polynomial is simply connected, by the maximum
+principle \cite[Lemma~17.1]{Milnor1990}.  This is precisely what makes the
 basin portraits of Figures~\ref{fig:basilica_pcycle}--\ref{fig:period5_lch}
 consist of simply connected domains with no ``holes''.
 
@@ -1173,11 +1210,13 @@ When $c\in\mathcal{M}$, every rational ray $\mathcal{R}_c(p/q)$ lands
 at a point of $J_c$ (Douady--Hubbard); the combinatorics of landing
 points encodes the hyperbolic component structure of $\mathcal{M}$ and
 connects the symbolic dynamics of angle-doubling to the topology of
-$J_c$.  The normalised escape time~\eqref{eq:escape_time} is precisely
-$G_c(c)/\log 2$ (up to additive normalisation), so the smooth colouring
-of the exterior in Figure~\ref{fig:mandelbrot_portrait} is an approximation
-of the Green's function, and the visible ``bands'' before smoothing are
-the equipotential curves.
+$J_c$.  The normalised escape time~\eqref{eq:escape_time} satisfies
+$E(c)=-\log_2 G_{\mathcal{M}}(c)+\mathrm{const}+o(1)$, where
+$G_{\mathcal{M}}(c)=G_c(c)$ is the Green function of $\mathcal{M}$, so
+the smooth colouring of the exterior in
+Figure~\ref{fig:mandelbrot_portrait} is a monotone function of
+$G_{\mathcal{M}}$, and the visible ``bands'' before smoothing approximate
+its equipotential curves.
 
 \subsection{The quadratic family $f_c(z)=z^2+c$ (Bas\'ilica, $c=-1$)}
 \label{subsec:basilica}
@@ -1199,9 +1238,11 @@ This reveals the \emph{bas\'ilica 2-cycle} $\Gamma_2=\{0,-1\}$.  Since
 $z_0=0\in\Gamma_2$ and $f'(0)=0$, the cycle is superattracting with $c=0$.
 By Algorithm~\ref{alg:critical}, $P=2$.
 
-The two basins $B_0$ and $B_{-1}$ partition the Fatou set (minus the
-basin of $\infty$) into two equal components; their common boundary is
-the bas\'ilica Julia set, a dendrite-like connected curve
+The two sub-basins $B_0$ and $B_{-1}$, together with the basin of
+$\infty$, make up the Fatou set; each sub-basin consists of infinitely
+many Fatou components.  Their common boundary is the bas\'ilica Julia
+set, which is connected and locally connected but, unlike a dendrite,
+has infinitely many bounded complementary components
 (see Figure~\ref{fig:basilica_pcycle}).
 
 \begin{example}[Bas\'ilica computation]\label{ex:basilica}
@@ -1257,8 +1298,9 @@ where $\omega=e^{2\pi i/3}$.
 The three roots of unity are superattracting fixed points of $N$ (Newton
 converges quadratically).  The critical point $z=0$ maps to
 $N(0)=\infty$; in the second chart $g(w)=3w/(2+w^3)$, $g'(0)=3/2>1$,
-so $\infty$ is \emph{repelling} and the orbit of $z=0$ is
-\emph{indeterminate}.
+so $\infty$ is \emph{repelling}: the critical point $0$ is prefixed to a
+repelling fixed point, its orbit lies in the Julia set, and the algorithm
+labels it as non-attracting.
 
 The three superattracting fixed points give $P=1$ (see Figure~\ref{fig:newton_z3_pcycle}).
 
@@ -1267,7 +1309,7 @@ The three superattracting fixed points give $P=1$ (see Figure~\ref{fig:newton_z3
   num = complex([1.0, 0.0, 0.0, 2.0])
   den = complex([0.0, 0.0, 3.0, 0.0])
   print_critical_orbit_summary(num, den)
-  # → 3 superattracting fixed points (p=1), 1 indeterminate
+  # → 3 superattracting fixed points (p=1), 1 non-attracting
   # → P = 1
   basin_portrait_pcycle(num, den, 1; iter=300, show_plot=true)
 \end{verbatim}
@@ -1330,14 +1372,15 @@ Since every critical point lies in an immediate basin of a superattracting
 fixed point, Fatou's theorem gives $P=1$ and the dynamics is completely
 determined by the three basins.
 
-The convergence near the roots is cubic rather than quadratic, which
-manifests in the basin portrait as smoother boundaries and a steeper
-lightness gradient away from each attractor.  Compare
+The convergence near the roots is cubic rather than quadratic (local
+degree $3$ instead of $2$), which shows in the basin portrait as a faster
+decay of the iteration count towards each attractor, i.e.\ interior
+shading more compressed near the attractors.  Compare
 Figure~\ref{fig:halley_z3_pcycle} with the Newton portrait
-(Figure~\ref{fig:newton_z3_pcycle}): the basins are qualitatively similar
-but the Julia set of Halley is strictly contained in that of Newton's
-method (Halley converges for strictly more starting points), and the
-interior shading is more compressed near the attractors.
+(Figure~\ref{fig:newton_z3_pcycle}): the basins are qualitatively similar,
+but the geometry of the two Julia sets differs.  In both cases the three
+basins have full measure: Halley's map is hyperbolic and Newton's map is
+postcritically finite, so both Julia sets have zero area.
 
 \begin{example}[Halley portrait]
 \begin{verbatim}
@@ -1359,8 +1402,7 @@ interior shading is more compressed near the attractors.
            $z^3-1$, $d=4$.  Three superattracting fixed points
            $1,\omega,\bar\omega$ (roots of $z^3-1$) each of multiplicity~2;
            two repelling fixed points at $z=0$ and $z=\infty$.
-           Compare with Figure~\ref{fig:newton_z3_pcycle}: Halley's
-           basins cover a larger portion of the sphere.}
+           Compare with Figure~\ref{fig:newton_z3_pcycle}.}
   \label{fig:halley_z3_pcycle}
 \end{figure}
 
@@ -1513,7 +1555,7 @@ three clearly distinguishable shades
 %% ---------------------------------------------------------------------------
 
 The Mandelbrot set contains a hyperbolic component of period~5 attached to
-the main cardioid at internal angle $1/5$.  Its centre satisfies
+the main cardioid at internal angle $2/5$.  Its centre satisfies
 $f_c^{\circ 5}(0)=0$ and is located at
 \[
   c_5\approx -0.50434017545 + 0.56276576145i.
@@ -1527,8 +1569,7 @@ $f\colon B_k\to B_{k+1\bmod 5}$.  With \texttt{hue\_band}$=150^\circ$
 the encoding assigns hue offsets $0^\circ,30^\circ,60^\circ,90^\circ,
 120^\circ$ to $B_0,\ldots,B_4$, yielding five perceptually well-separated
 shades within a single Okabe-Ito hue family
-(see Figure~\ref{fig:period5_lch}).  The image reveals the five-fold
-rotational near-symmetry of the Julia set and makes the cyclic dynamics
+(see Figure~\ref{fig:period5_lch}).  The image makes the cyclic dynamics
 directly legible at a glance.  The circular colour-wheel inset in the
 top-right corner displays the five sub-basin hues in cyclic order
 ($B_0\to B_1\to\cdots\to B_4\to B_0$), serving as an on-figure legend
@@ -1567,8 +1608,7 @@ for the colour encoding.
            (\texttt{hue\_band}$=150^\circ$, hue step $30^\circ$ per
            sub-basin).  The five sub-basins $B_0,\ldots,B_4$ are encoded
            by increasing hue within the same perceptual family; the
-           five-fold near-symmetry of the Julia set and the cyclic
-           permutation $f\colon B_0\to B_1\to\cdots\to B_4\to B_0$
+           cyclic permutation $f\colon B_0\to B_1\to\cdots\to B_4\to B_0$
            are readable directly from the colour progression.
            The circular colour-wheel inset (top right) shows the five
            sub-basin hues in their cyclic order.}
@@ -1580,8 +1620,8 @@ for the colour encoding.
 
 All preceding examples are either polynomials or related to root-finding
 iteration.  We now exhibit a \emph{genuinely rational} function whose
-dynamics is not conjugate to any polynomial---here both $0$ and $\infty$
-play symmetric roles---and that has a superattracting $2$-cycle.
+dynamics is not conjugate to any polynomial (no critical point is a
+totally invariant fixed point) and that has a superattracting $2$-cycle.
 
 \paragraph{The map and its critical points.}
 Set $f(z)=(z^2-1)/(z^2+1)$, a rational map of degree $d=2$.
@@ -1590,7 +1630,7 @@ The Wronskian (affine chart) is
   W(z) = P'Q - PQ' = 2z(z^2+1) - (z^2-1)2z = 4z,
 \]
 so the only affine critical point is $z=0$ (with multiplicity~1); the
-second critical point is $z=\infty$ (Wronskian degree $=2d-2=2$). 
+second critical point is $z=\infty$ ($\deg W=1<2d-2=2$). 
 
 \paragraph{Superattracting 2-cycle.}
 Direct calculation gives
@@ -1608,9 +1648,10 @@ Theorem~\ref{thm:fatou} that this is the \emph{only} attracting cycle,
 and $P=2$ by Corollary~\ref{cor:complete}.
 
 \paragraph{Fixed points.}
-Solving $f(z)=z$ gives $z^3-z^2+z+1=0$, whose three solutions are all
-repelling (since both critical orbits converge to the $2$-cycle, there
-is no critical point available to stabilize a fixed point).
+Solving $f(z)=z$ gives $z^3-z^2+z+1=0$, whose three solutions have
+multipliers of modulus $\approx1.757$, $1.757$ and $1.296$; all are
+repelling, consistently with Theorem~\ref{thm:fatou}, since both critical
+orbits are already captured by the $2$-cycle.
 
 \begin{example}[Proper rational portrait]
 \begin{verbatim}
@@ -1631,10 +1672,10 @@ is no critical point available to stabilize a fixed point).
   \caption{Basin portrait of $f(z)=(z^2-1)/(z^2+1)$, the simplest
            proper rational map with a superattracting $2$-cycle $\{0,-1\}$.
            Degree $d=2$, two critical points ($z=0$ and $z=\infty$), both
-           attracted to the cycle.  Chart~1 (left): the two immediate basins
-           $B^0_0$ (orange) and $B^0_{-1}$ (blue) separated by the Julia set.
+           attracted to the cycle.  Chart~1 (left): the two sub-basins
+           $B_0$ (orange) and $B_{-1}$ (blue) separated by the Julia set.
            Chart~2 (right): the neighbourhood of $\infty$, which lies in
-           $B^0_0$ since $\infty\to 1\to 0$.}
+           $B_0$ since $f^2(\infty)=0$.}
   \label{fig:rational_2cycle}
 \end{figure}
 
@@ -1700,7 +1741,8 @@ into the last, so no colour discontinuity appears.
 
 \paragraph{Spherical balance and Shannon entropy.}
 The function \texttt{basin\_measure\_pcycle} integrates the
-indicator of each basin over~$S^2$ (using the same parametric grid)
+indicator of each basin over~$S^2$ (using the weighted cubic subdivision
+of Algorithm~\ref{alg:measure})
 and returns spherical areas $A_1,\ldots,A_K$ in steradians.
 Writing $p_i = A_i/4\pi$, we define the
 \emph{normalised Shannon entropy} of the portrait:
@@ -1717,9 +1759,10 @@ High entropy signals a visually rich portrait where no basin dominates.
 
 For the polynomial family $f_c(z)=z^2+c$, the point~$\infty$ is a
 superattracting \emph{fixed point} for every~$c$, so its basin always
-dominates the sphere: the airplane parameter gives $H_{\mathrm{norm}}=0.06$
-(the 3-cycle basin covers barely $0.7\%$ of~$S^2$), and even the Douady
-rabbit and the period-$5$ centre reach only $H_{\mathrm{norm}}\approx0.76$.
+dominates the sphere: the airplane parameter gives $H_{\mathrm{norm}}=0.10$
+(the 3-cycle basin covers barely $1.3\%$ of~$S^2$), the Douady rabbit and
+the period-$5$ centre reach $H_{\mathrm{norm}}\approx0.78$, and the
+bas\'ilica $H_{\mathrm{norm}}\approx0.83$.
 Newton's and Halley's methods for $z^3-1$, by contrast, have three basins
 each of area $\approx 4\pi/3\approx4.19$\,sr, giving
 $H_{\mathrm{norm}}\approx1.00$: the portrait is maximally balanced.
@@ -1749,9 +1792,11 @@ Both are rendered at a $400\times800$ grid via
   \includegraphics[width=0.60\textwidth]{figures/sphere_rational_2cycle.png}
   \caption{Riemann-sphere portrait of $f^2(z)=-2z^2/(z^4+1)$, the second
            iterate of $f(z)=(z^2-1)/(z^2+1)$.
-           The two basins $B(0)$ and $B(-1)$ tile the entire sphere
-           (the Julia set has Lebesgue measure zero), giving
-           $H_{\mathrm{norm}}=1.00$.
+           The basins $B(0)$ and $B(-1)$ of the superattracting fixed
+           points $0$ and $-1$ of $f^2$ tile the entire sphere (the
+           Julia set has zero area, $f$ being hyperbolic), with areas
+           $\approx7.5$ and $\approx5.1$\,sr, so that
+           $H_{\mathrm{norm}}(f^2)\approx0.97$.
            Because $f^2(1/z)=f^2(z)$, every basin is invariant under the
            M\"{o}bius involution $z\mapsto 1/z$, so the north pole
            ($z=\infty$) and the south pole ($z=0$) share the same colour.
@@ -1769,32 +1814,31 @@ Both are rendered at a $400\times800$ grid via
 Map & $d$ & $\#$ crit.\ pts & $P$ & Dominant labels
     & $\mu_P$\,[sr]\tablefootnote{Estimated spherical area
       of the attracting $P$-cycle basin(s), by Algorithm~\ref{alg:measure}
-      with subdivision $n=5$ ($M=6{,}144$ cells,
-      cell area $\approx\!2.05\times10^{-3}$\,sr).
+      with subdivision $n=6$ ($M=24{,}576$ cells weighted by their exact
+      spherical area; mean cell area $\approx\!5.11\times10^{-4}$\,sr).
+      The values at $n=5$ differ by at most $0.06$\,sr.
       Total sphere area $4\pi\approx 12.566$\,sr.
       `$-\!-$' = not applicable.
       Values marked $\dagger$ are exact.}
     & $\mu_\infty$\,[sr]\tablefootnote{Spherical area of the
       basin of~$\infty$; estimated as above.}\\
 \midrule
-M\"obius (degree 1)  & 1 & 0  & 0 & ---
-    & $--$ & $--$ \\
 $f(z)=z^2$         & 2 & 2  & 1 & superattr.\ ($p=1$)
     & $6.28^\dagger\,(2\pi)$ & $6.28^\dagger\,(2\pi)$ \\
 $f(z)=z^2-1$       & 2 & 2  & 2 & superattr.\ ($p=2$) + superattr.\ ($p=1$ at $\infty$)
-    & $3.18$ & $9.38$ \\
-Newton $z^3-1$     & 3 & 4  & 1 & 3 superattr.\ ($p=1$) + 1 indet.
-    & $12.56$ & $0.01$ \\
+    & $3.28$ & $9.28$ \\
+Newton $z^3-1$     & 3 & 4  & 1 & 3 superattr.\ ($p=1$) + 1 non-attr.
+    & $12.57$ & $0$ \\
 Airplane $z^2+c$   & 2 & 2  & 3 & superattr.\ ($p=3$) + superattr.\ ($p=1$ at $\infty$)
-    & $0.09$ & $12.48$ \\
+    & $0.16$ & $12.40$ \\
 Rabbit $z^2+c$     & 2 & 2  & 3 & superattr.\ ($p=3$) + superattr.\ ($p=1$ at $\infty$)
-    & $2.80$ & $9.76$ \\
+    & $2.92$ & $9.64$ \\
 Period-5 $z^2+c$   & 2 & 2  & 5 & superattr.\ ($p=5$) + superattr.\ ($p=1$ at $\infty$)
-    & $\cdots$ & $\cdots$ \\
+    & $2.89$ & $9.68$ \\
 Halley $z^3-1$     & 4 & 6  & 1 & 3 superattr.\ ($p=1$), 2 repelling fixed pts
-    & $\cdots$ & $\cdots$ \\
+    & $12.57$ & $0$ \\
 $(z^2-1)/(z^2+1)$  & 2 & 2  & 2 & 1 superattr.\ $2$-cycle (proper rational)
-    & $\cdots$ & $\cdots$ \\
+    & $12.57$ & $--$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1814,23 +1858,30 @@ slowly-converging attracting cycle, $P$ may be underestimated.
 A conservative use of the bound requires checking that the
 Lyapunov constant satisfies $c(\Gamma_p)\ll 1$; near a parabolic
 parameter where $c(\Gamma_p)\to 1$, the warmup must be increased substantially.
+More generally, the completeness of Corollary~\ref{cor:complete} is a
+mathematical statement; its numerical counterpart depends on the warmup
+length, on the tolerance $10^{-5}$ used to detect periods and on the
+threshold $1-10^{-6}$ on~$c$.  Certified versions, e.g.\ with interval
+arithmetic, are left for future work.
 
 \subsection{Beyond attracting cycles}
 
-The current algorithms detect only attracting and superattracting cycles.
-Parabolic cycles ($|\lambda|=1$, $\lambda^q=1$) also attract orbits, but
-at polynomial rather than exponential rate; they require a modified
-detection scheme based on Fatou coordinates.  Siegel discs and Herman
-rings require a different approach (e.g., measuring the autocorrelation
-of the orbit to detect irrational rotation numbers).
+Algorithms~\ref{alg:critical}--\ref{alg:measure} target attracting and
+superattracting cycles.  Parabolic cycles ($\lambda^q=1$) also attract
+critical orbits, but only at polynomial rate; Siegel discs and Herman
+rings are detected through the rotation numbers of the critical orbits
+accumulating on their boundaries.  \texttt{RiemannBasins.jl} includes
+experimental detectors for both situations (Birkhoff averages of
+$\log\fsh$ along critical orbits, and rotation numbers with a Brjuno
+test), which will be described elsewhere.
 
 \subsection{Families and bifurcations}
 
 For a one-parameter family $f_c$ (e.g., $z^2+c$),
-the function $c\mapsto P(c)$ records the attracting period.  Its level
-sets are the \emph{hyperbolic components} of the Mandelbrot set
-$\mathcal{M}$ (Section~\ref{subsec:mandelbrot}, \cite{DouadyHubbard1985}):
-$P(c)=p$ on the interior of $H_p$, while $P(c)=0$ on the exterior
+the function $c\mapsto P(c)$ records the attracting period.  In the
+interior of $\mathcal{M}$, the level set $\{P=p\}$ is the union of the
+\emph{hyperbolic components} of period $p$
+(Section~\ref{subsec:mandelbrot}, \cite{DouadyHubbard1985}), while $P(c)=0$ on the exterior
 of $\mathcal{M}$ (escaping parameters) and on the boundary
 $\partial\mathcal{M}$ (parabolic, Siegel, Misiurewicz and other
 non-hyperbolic parameters).
@@ -1838,8 +1889,9 @@ non-hyperbolic parameters).
 The Mandelbrot portrait produced by \texttt{mandelbrot\_portrait}
 (Figure~\ref{fig:mandelbrot_portrait}) can therefore be read as a
 \emph{parameter portrait}: each pixel colour encodes the escape speed
-of the critical orbit, and the near-black interior is exactly
-$\mathcal{M}$.  The four superattracting centres studied in this article
+of the critical orbit, and the near-black region approximates
+$\mathcal{M}$ (parameters whose critical orbit has not escaped within the
+iteration budget).  The four superattracting centres studied in this article
 are marked explicitly on the figure; they are canonical representatives
 of periods $2$, $3$, $3$, and $5$.
 
@@ -1898,21 +1950,21 @@ metric.  The key contributions are:
 
   \item Algorithm~\ref{alg:measure} (\texttt{basin\_sphere\_data\_pcycle},
         \texttt{basin\_measure\_pcycle}) estimating the spherical area
-        (in steradians) of each attracting basin via uniform subdivision of
-        $S^2$, providing a quantitative complement to the fractal dimension
+        (in steradians) of each attracting basin via a cubic subdivision of
+        $S^2$ with cells weighted by their exact spherical area, providing a quantitative complement to the fractal dimension
         of the Julia set.
 
-  \item A suite of $94$ automated tests in \texttt{RiemannBasins.jl}
+  \item A suite of $551$ automated tests in \texttt{RiemannBasins.jl},
+        validating the algorithms on the quadratic family, Newton's and
+        Halley's methods, and M\"obius transformations.
 
   \item Three-dimensional rendering of basin portraits on $S^2$
         (\texttt{basin\_sphere\_portrait\_3d}, GLMakie extension), together
         with a normalised Shannon entropy $H_{\mathrm{norm}}\in[0,1]$
         measuring the spherical balance of the portrait.  For the polynomial
         family the basin of~$\infty$ dominates the sphere
-        ($H_{\mathrm{norm}}\leq 0.76$ in all examples), while Newton's and
+        ($H_{\mathrm{norm}}\leq 0.83$ in all examples), while Newton's and
         Halley's methods for $z^3-1$ achieve $H_{\mathrm{norm}}\approx 1.00$.
-        validating the algorithms on the quadratic family, Newton's method,
-        and M\"obius transformations.
 \end{enumerate}
 
 The three algorithms form a natural pipeline: run Algorithm~\ref{alg:critical}
