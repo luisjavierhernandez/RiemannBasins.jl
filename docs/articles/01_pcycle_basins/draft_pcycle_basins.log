@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2021) (preloaded format=pdflatex 2022.2.25)  30 NOV 2026 08:24
+This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2021) (preloaded format=pdflatex 2022.2.25)  30 NOV 2026 17:42
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -633,48 +633,55 @@ Package hyperref Warning: Token not allowed in a PDF string (Unicode):
 (hyperref)                removing `math shift' on input line 509.
 
 [8]
-Overfull \hbox (17.65126pt too wide) detected at line 633
-[]
+Overfull \hbox (0.50078pt too wide) in paragraph at lines 589--593
+[][]\OT1/cmr/bx/n/12 (-20) Proposition 4.7. []\OT1/cmr/m/it/12 (-20) The B^^?ot
+tcher co-or-di-nate $\OML/cmm/m/it/12 ^^^$ \OT1/cmr/m/it/12 (-20) ex-tends to a
+ con-for-mal iso-mor-phism $\OML/cmm/m/it/12 ^^^ [] [] B[] \OMS/cmsy/m/n/12 !
  []
 
 [9]
+Overfull \hbox (17.65126pt too wide) detected at line 666
+[]
+ []
+
 Package hyperref Info: bookmark level for unknown algorithm defaults to 0 on in
-put line 666.
-
-
-LaTeX Warning: `h' float specifier changed to `ht'.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 736.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 736.
-
+put line 699.
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 802.
+(hyperref)                removing `math shift' on input line 769.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 802.
-
-
-LaTeX Warning: `h' float specifier changed to `ht'.
+(hyperref)                removing `math shift' on input line 769.
 
 [10]
-Overfull \hbox (4.99684pt too wide) in paragraph at lines 871--879
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 835.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 835.
+
+[11]
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+
+Overfull \hbox (4.99684pt too wide) in paragraph at lines 904--912
 [][]\OT1/cmr/bx/n/12 (-20) Remark 5.5 \OT1/cmr/m/n/12 (-20) (Im-ple-men-ta-tion
 )\OT1/cmr/bx/n/12 (-20) . []\OT1/cmr/m/n/12 (-20) Al-go-rithm []3[] is im-ple-m
 ented as \OT1/cmtt/m/n/12 basin[]sphere[]data[]pcycle
  []
 
 
-Overfull \hbox (80.55255pt too wide) in paragraph at lines 871--879
+Overfull \hbox (80.55255pt too wide) in paragraph at lines 904--912
 \OT1/cmr/m/n/12 (-20) and \OT1/cmtt/m/n/12 basin[]measure[]pcycle \OT1/cmr/m/n/
 12 (-20) in \OT1/cmtt/m/n/12 RiemannBasins.jl\OT1/cmr/m/n/12 (-20) . The cycle-
 finding step uses \OT1/cmtt/m/n/12 critical[]orbit[]analysis
@@ -682,154 +689,158 @@ finding step uses \OT1/cmtt/m/n/12 critical[]orbit[]analysis
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 882.
+(hyperref)                removing `math shift' on input line 915.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 882.
+(hyperref)                removing `math shift' on input line 915.
 
-[11] [12] [13]
+[12] [13]
 LaTeX Font Info:    Font shape `OT1/cmtt/bx/n' in size <14.4> not available
-(Font)              Font shape `OT1/cmtt/m/n' tried instead on input line 979.
+(Font)              Font shape `OT1/cmtt/m/n' tried instead on input line 1012.
 
-Overfull \hbox (4.81271pt too wide) in paragraph at lines 981--986
+
+Overfull \hbox (4.81271pt too wide) in paragraph at lines 1014--1019
 \OT1/cmr/m/n/12 (-20) The scheme is im-ple-mented as the colour strat-egy \OT1/
 cmtt/m/n/12 "pcycle[]lch" \OT1/cmr/m/n/12 (-20) in \OT1/cmtt/m/n/12 basin[]port
 rait[]pcycle\OT1/cmr/m/n/12 (-20) .
  []
 
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1015.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `subscript' on input line 1015.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `superscript' on input line 1015.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1015.
-
 [14]
-<figures/mandelbrot_portrait.png, id=461, 2107.875pt x 1579.9025pt>
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 1048.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `subscript' on input line 1048.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `superscript' on input line 1048.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 1048.
+
+<figures/mandelbrot_portrait.png, id=463, 2107.875pt x 1579.9025pt>
 File: figures/mandelbrot_portrait.png Graphic file (type png)
 <use figures/mandelbrot_portrait.png>
-Package pdftex.def Info: figures/mandelbrot_portrait.png  used on input line 10
-78.
+Package pdftex.def Info: figures/mandelbrot_portrait.png  used on input line 11
+11.
 (pdftex.def)             Requested size: 364.19667pt x 272.9674pt.
 
-Underfull \hbox (badness 7116) in paragraph at lines 1091--1091
+Underfull \hbox (badness 7116) in paragraph at lines 1124--1124
 []\OT1/cmr/m/n/12 (+20) Figure 1: []The Man-del-brot set $\OMS/cmsy/m/n/12 M$ \
 OT1/cmr/m/n/12 (+20) ren-dered by \OT1/cmtt/m/n/12 mandelbrot[]portrait \OT1/cm
 r/m/n/12 (+20) in
  []
 
-[15pdfTeX warning (ext4): destination with the same identifier (name{table.1}) 
-has been already used, duplicate ignored
+[15] [16pdfTeX warning (ext4): destination with the same identifier (name{table
+.1}) has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   
-l.1119 \end{proof}
-                  ] [16pdfTeX warning (ext4): destination with the same identif
-ier (name{figure.1}) has been already used, duplicate ignored
+l.1135   \item T
+                he critical orbit $\{0,c,c^2+c,\ldots\}$ is bounded, i.e.\pdfTe
+X warning (ext4): destination with the same identifier (name{figure.1}) has bee
+n already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   
-l.1119 \end{proof}
-                   <./figures/mandelbrot_portrait.png>]
+l.1135   \item T
+                he critical orbit $\{0,c,c^2+c,\ldots\}$ is bounded, i.e.\ <./f
+igures/mandelbrot_portrait.png>]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1149.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `subscript' on input line 1149.
+(hyperref)                removing `math shift' on input line 1182.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `superscript' on input line 1149.
+(hyperref)                removing `subscript' on input line 1182.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1149.
+(hyperref)                removing `superscript' on input line 1182.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1149.
+(hyperref)                removing `math shift' on input line 1182.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1149.
+(hyperref)                removing `math shift' on input line 1182.
 
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 1182.
+
+[17]
 LaTeX Font Info:    Trying to load font information for TS1+cmtt on input line 
-1181.
-(/usr/local/texlive/2021/texmf-dist/tex/latex/base/ts1cmtt.fd
+1214.
+ (/usr/local/texlive/2021/texmf-dist/tex/latex/base/ts1cmtt.fd
 File: ts1cmtt.fd 2019/12/16 v2.5j Standard LaTeX font definitions
 )
 Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             `cmtt' (encoding: TS1).
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
-<figures/pcycle_basilica_2cycle.png, id=495, 1204.5pt x 1204.5pt>
+<figures/pcycle_basilica_2cycle.png, id=506, 1204.5pt x 1204.5pt>
 File: figures/pcycle_basilica_2cycle.png Graphic file (type png)
 <use figures/pcycle_basilica_2cycle.png>
 Package pdftex.def Info: figures/pcycle_basilica_2cycle.png  used on input line
- 1186.
+ 1219.
 (pdftex.def)             Requested size: 295.90588pt x 295.90457pt.
- [17]
-<figures/pcycle_basilica_2cycle_lch.png, id=507, 1204.5pt x 1204.5pt>
+<figures/pcycle_basilica_2cycle_lch.png, id=510, 1204.5pt x 1204.5pt>
 File: figures/pcycle_basilica_2cycle_lch.png Graphic file (type png)
 <use figures/pcycle_basilica_2cycle_lch.png>
 Package pdftex.def Info: figures/pcycle_basilica_2cycle_lch.png  used on input 
-line 1207.
+line 1240.
 (pdftex.def)             Requested size: 295.90588pt x 295.90457pt.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1217.
+(hyperref)                removing `math shift' on input line 1250.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `superscript' on input line 1217.
+(hyperref)                removing `superscript' on input line 1250.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1217.
+(hyperref)                removing `math shift' on input line 1250.
 
-<figures/pcycle_newton_z3.png, id=509, 2409.0pt x 1204.5pt>
-File: figures/pcycle_newton_z3.png Graphic file (type png)
-<use figures/pcycle_newton_z3.png>
-Package pdftex.def Info: figures/pcycle_newton_z3.png  used on input line 1245.
-
-(pdftex.def)             Requested size: 409.71692pt x 204.85419pt.
 [18pdfTeX warning (ext4): destination with the same identifier (name{figure.2})
  has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   
-l.1252 \end{figure}
-                    <./figures/pcycle_basilica_2cycle.png>] [19pdfTeX warning (
-ext4): destination with the same identifier (name{figure.3}) has been already u
-sed, duplicate ignored
+l.1273 \end{verbatim}
+                      <./figures/pcycle_basilica_2cycle.png>] [19pdfTeX warning
+ (ext4): destination with the same identifier (name{figure.3}) has been already
+ used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   
-l.1252 \end{figure}
-                    <./figures/pcycle_basilica_2cycle_lch.png>]
+l.1273 \end{verbatim}
+                      <./figures/pcycle_basilica_2cycle_lch.png>]
+<figures/pcycle_newton_z3.png, id=524, 2409.0pt x 1204.5pt>
+File: figures/pcycle_newton_z3.png Graphic file (type png)
+<use figures/pcycle_newton_z3.png>
+Package pdftex.def Info: figures/pcycle_newton_z3.png  used on input line 1278.
+
+(pdftex.def)             Requested size: 409.71692pt x 204.85419pt.
+
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1255.
+(hyperref)                removing `math shift' on input line 1288.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `superscript' on input line 1255.
+(hyperref)                removing `superscript' on input line 1288.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1255.
+(hyperref)                removing `math shift' on input line 1288.
 
 
-Overfull \hbox (9.19002pt too wide) detected at line 1277
+Overfull \hbox (9.19002pt too wide) detected at line 1310
 \OML/cmm/m/it/12 W\OT1/cmr/m/n/12 (\OML/cmm/m/it/12 z\OT1/cmr/m/n/12 ) = \OML/c
 mm/m/it/12 P[]Q \OMS/cmsy/m/n/12 ^^@ \OML/cmm/m/it/12 PQ[] \OT1/cmr/m/n/12 = (4
 \OML/cmm/m/it/12 z[] \OT1/cmr/m/n/12 + 2)(2\OML/cmm/m/it/12 z[] \OT1/cmr/m/n/12
@@ -845,269 +856,259 @@ sy/m/n/12 ^^@ []\OT1/cmr/m/n/12 )[]\OML/cmm/m/it/12 ;
  has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   
-l.1295 \end{itemize}
-                     <./figures/pcycle_newton_z3.png>]
-<figures/pcycle_halley_z3.png, id=532, 2409.0pt x 1204.5pt>
+l.1323   \item $
+                z=1,\omega,\bar\omega$: superattracting (each is both a crit...
+ <./figures/pcycle_newton_z3.png>]
+<figures/pcycle_halley_z3.png, id=535, 2409.0pt x 1204.5pt>
 File: figures/pcycle_halley_z3.png Graphic file (type png)
 <use figures/pcycle_halley_z3.png>
-Package pdftex.def Info: figures/pcycle_halley_z3.png  used on input line 1324.
+Package pdftex.def Info: figures/pcycle_halley_z3.png  used on input line 1357.
 
 (pdftex.def)             Requested size: 409.71692pt x 204.85419pt.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1334.
+(hyperref)                removing `math shift' on input line 1367.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `superscript' on input line 1334.
+(hyperref)                removing `superscript' on input line 1367.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1334.
+(hyperref)                removing `math shift' on input line 1367.
 
-<figures/pcycle_z2_fixed.png, id=538, 1204.5pt x 1204.5pt>
+<figures/pcycle_z2_fixed.png, id=541, 1204.5pt x 1204.5pt>
 File: figures/pcycle_z2_fixed.png Graphic file (type png)
 <use figures/pcycle_z2_fixed.png>
-Package pdftex.def Info: figures/pcycle_z2_fixed.png  used on input line 1342.
+Package pdftex.def Info: figures/pcycle_z2_fixed.png  used on input line 1375.
 (pdftex.def)             Requested size: 250.38564pt x 250.37938pt.
-[21pdfTeX warning (ext4): destination with the same identifier (name{figure.5})
- has been already used, duplicate ignored
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 1383.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `subscript' on input line 1383.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `superscript' on input line 1383.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 1383.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 1383.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `\approx' on input line 1383.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 1383.
+
+[21] [22pdfTeX warning (ext4): destination with the same identifier (name{figur
+e.5}) has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   
-l.1348 \end{figure}
-                    <./figures/pcycle_halley_z3.png>]
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1350.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `subscript' on input line 1350.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `superscript' on input line 1350.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1350.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1350.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `\approx' on input line 1350.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1350.
-
-[22pdfTeX warning (ext4): destination with the same identifier (name{figure.6})
- has been already used, duplicate ignored
+l.1405 \begin{example}[Airplane computation]
+                                            pdfTeX warning (ext4): destination 
+with the same identifier (name{figure.6}) has been already used, duplicate igno
+red
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   
-l.1383 \end{verbatim}
-                      <./figures/pcycle_z2_fixed.png>]
-<figures/pcycle_airplane_3cycle.png, id=553, 1606.0pt x 602.25pt>
+l.1405 \begin{example}[Airplane computation]
+                                             <./figures/pcycle_halley_z3.png> <
+./figures/pcycle_z2_fixed.png>]
+<figures/pcycle_airplane_3cycle.png, id=557, 1606.0pt x 602.25pt>
 File: figures/pcycle_airplane_3cycle.png Graphic file (type png)
 <use figures/pcycle_airplane_3cycle.png>
 Package pdftex.def Info: figures/pcycle_airplane_3cycle.png  used on input line
- 1388.
+ 1421.
 (pdftex.def)             Requested size: 364.19667pt x 136.57558pt.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1399.
+(hyperref)                removing `math shift' on input line 1432.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `subscript' on input line 1399.
+(hyperref)                removing `subscript' on input line 1432.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `superscript' on input line 1399.
+(hyperref)                removing `superscript' on input line 1432.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1399.
+(hyperref)                removing `math shift' on input line 1432.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1399.
+(hyperref)                removing `math shift' on input line 1432.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `\approx' on input line 1399.
+(hyperref)                removing `\approx' on input line 1432.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1399.
+(hyperref)                removing `math shift' on input line 1432.
 
 [23pdfTeX warning (ext4): destination with the same identifier (name{figure.7})
  has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   
-l.1454 \end{verbatim}
-                      <./figures/pcycle_airplane_3cycle.png>]
-<figures/pcycle_rabbit_3cycle_lch.png, id=564, 1204.5pt x 1204.5pt>
+l.1468 
+        <./figures/pcycle_airplane_3cycle.png>]
+<figures/pcycle_rabbit_3cycle_lch.png, id=567, 1204.5pt x 1204.5pt>
 File: figures/pcycle_rabbit_3cycle_lch.png Graphic file (type png)
 <use figures/pcycle_rabbit_3cycle_lch.png>
 Package pdftex.def Info: figures/pcycle_rabbit_3cycle_lch.png  used on input li
-ne 1459.
+ne 1492.
 (pdftex.def)             Requested size: 318.66948pt x 318.67636pt.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1478.
+(hyperref)                removing `math shift' on input line 1511.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `subscript' on input line 1478.
+(hyperref)                removing `subscript' on input line 1511.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `superscript' on input line 1478.
+(hyperref)                removing `superscript' on input line 1511.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1478.
+(hyperref)                removing `math shift' on input line 1511.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1478.
+(hyperref)                removing `math shift' on input line 1511.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `\approx' on input line 1478.
+(hyperref)                removing `\approx' on input line 1511.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1478.
+(hyperref)                removing `math shift' on input line 1511.
 
-[24pdfTeX warning (ext4): destination with the same identifier (name{figure.8})
+[24] [25pdfTeX warning (ext4): destination with the same identifier (name{figur
+e.8}) has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  
+l.1558 \end{verbatim}
+                      <./figures/pcycle_rabbit_3cycle_lch.png>]
+<figures/pcycle_period5_lch.png, id=582, 1204.5pt x 1204.5pt>
+File: figures/pcycle_period5_lch.png Graphic file (type png)
+<use figures/pcycle_period5_lch.png>
+Package pdftex.def Info: figures/pcycle_period5_lch.png  used on input line 156
+3.
+(pdftex.def)             Requested size: 318.66948pt x 318.67636pt.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 1578.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `superscript' on input line 1578.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `superscript' on input line 1578.
+
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift' on input line 1578.
+
+[26pdfTeX warning (ext4): destination with the same identifier (name{figure.9})
  has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   
-l.1487 \]
-          <./figures/pcycle_rabbit_3cycle_lch.png>]
-<figures/pcycle_period5_lch.png, id=573, 1204.5pt x 1204.5pt>
-File: figures/pcycle_period5_lch.png Graphic file (type png)
-<use figures/pcycle_period5_lch.png>
-Package pdftex.def Info: figures/pcycle_period5_lch.png  used on input line 153
-0.
-(pdftex.def)             Requested size: 318.66948pt x 318.67636pt.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1545.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `superscript' on input line 1545.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `superscript' on input line 1545.
-
-
-Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1545.
-
-[25] [26pdfTeX warning (ext4): destination with the same identifier (name{figur
-e.9}) has been already used, duplicate ignored
-<argument> ...shipout:D \box_use:N \l_shipout_box 
-                                                  
-l.1566 \]
-          <./figures/pcycle_period5_lch.png>]
-<figures/pcycle_rational_2cycle.png, id=586, 2409.0pt x 1204.5pt>
+l.1585 
+        <./figures/pcycle_period5_lch.png>]
+<figures/pcycle_rational_2cycle.png, id=589, 2409.0pt x 1204.5pt>
 File: figures/pcycle_rational_2cycle.png Graphic file (type png)
 <use figures/pcycle_rational_2cycle.png>
 Package pdftex.def Info: figures/pcycle_rational_2cycle.png  used on input line
- 1597.
+ 1630.
 (pdftex.def)             Requested size: 409.71692pt x 204.85419pt.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1608.
+(hyperref)                removing `math shift' on input line 1641.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `superscript' on input line 1608.
+(hyperref)                removing `superscript' on input line 1641.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1608.
+(hyperref)                removing `math shift' on input line 1641.
 
-[27pdfTeX warning (ext4): destination with the same identifier (name{figure.10}
-) has been already used, duplicate ignored
+[27] [28pdfTeX warning (ext4): destination with the same identifier (name{figur
+e.10}) has been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   
-l.1617 \paragraph
-                 {All points are equal: the projective model.} <./figures/pcycl
-e_rational_2cycle.png>]
-
-LaTeX Warning: Reference `rem:two_chart' on page 28 undefined on input line 163
-6.
-
-[28]
-<figures/sphere_newton_z3.png, id=610, 617.30624pt x 617.30624pt>
+l.1697 \end{enumerate}
+                       <./figures/pcycle_rational_2cycle.png>]
+<figures/sphere_newton_z3.png, id=613, 617.30624pt x 617.30624pt>
 File: figures/sphere_newton_z3.png Graphic file (type png)
 <use figures/sphere_newton_z3.png>
-Package pdftex.def Info: figures/sphere_newton_z3.png  used on input line 1703.
+Package pdftex.def Info: figures/sphere_newton_z3.png  used on input line 1736.
 
 (pdftex.def)             Requested size: 273.14923pt x 273.15092pt.
-<figures/sphere_rational_2cycle.png, id=611, 617.30624pt x 617.30624pt>
+<figures/sphere_rational_2cycle.png, id=614, 617.30624pt x 617.30624pt>
 File: figures/sphere_rational_2cycle.png Graphic file (type png)
 <use figures/sphere_rational_2cycle.png>
 Package pdftex.def Info: figures/sphere_rational_2cycle.png  used on input line
- 1716.
+ 1749.
 (pdftex.def)             Requested size: 273.14923pt x 273.15092pt.
 
-Overfull \hbox (86.59659pt too wide) in paragraph at lines 1734--1767
+Overfull \hbox (86.59659pt too wide) in paragraph at lines 1767--1800
  [] 
  []
 
-[29pdfTeX warning (ext4): destination with the same identifier (name{figure.11}
-) has been already used, duplicate ignored
-<argument> ...shipout:D \box_use:N \l_shipout_box 
-                                                  
-l.1767 \end{center}
-                    <./figures/sphere_newton_z3.png>] [30pdfTeX warning (ext4):
- destination with the same identifier (name{figure.12}) has been already used, 
-duplicate ignored
-<argument> ...shipout:D \box_use:N \l_shipout_box 
-                                                  
-l.1767 \end{center}
-                    <./figures/sphere_rational_2cycle.png>]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1774.
+(hyperref)                removing `math shift' on input line 1807.
 
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `math shift' on input line 1774.
+(hyperref)                removing `math shift' on input line 1807.
 
-[31] [32] (./draft_pcycle_basins.bbl [33]) [34] (./draft_pcycle_basins.aux)
-
-LaTeX Warning: There were undefined references.
-
-
-LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
-
+[29] [30pdfTeX warning (ext4): destination with the same identifier (name{figur
+e.11}) has been already used, duplicate ignored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  
+l.1845 
+        <./figures/sphere_newton_z3.png>] [31pdfTeX warning (ext4): destination
+ with the same identifier (name{figure.12}) has been already used, duplicate ig
+nored
+<argument> ...shipout:D \box_use:N \l_shipout_box 
+                                                  
+l.1845 
+        <./figures/sphere_rational_2cycle.png>] [32] (./draft_pcycle_basins.bbl
+[33]) [34] (./draft_pcycle_basins.aux)
 Package rerunfilecheck Info: File `draft_pcycle_basins.out' has not changed.
 (rerunfilecheck)             Checksum: 7E19071C73DF5A5789A1C7E7330ADB0D;10343.
  ) 
 Here is how much of TeX's memory you used:
- 14283 strings out of 478994
- 212424 string characters out of 5858184
- 584816 words of memory out of 5000000
- 31033 multiletter control sequences out of 15000+600000
- 431560 words of font info for 242 fonts, out of 8000000 for 9000
+ 14281 strings out of 478994
+ 212372 string characters out of 5858184
+ 580229 words of memory out of 5000000
+ 31032 multiletter control sequences out of 15000+600000
+ 431089 words of font info for 240 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 71i,12n,74p,941b,557s stack positions out of 5000i,500n,10000p,200000b,80000s
+ 71i,12n,74p,941b,577s stack positions out of 5000i,500n,10000p,200000b,80000s
 pdfTeX warning (dest): name{Hfootnote.2} has been referenced but does not exi
 st, replaced by a fixed one
 
@@ -1140,12 +1141,11 @@ xmf-dist/fonts/type1/public/cm-super/sfrm0700.pfb></usr/local/texlive/2021/texm
 f-dist/fonts/type1/public/cm-super/sfrm1000.pfb></usr/local/texlive/2021/texmf-
 dist/fonts/type1/public/cm-super/sfrm1095.pfb></usr/local/texlive/2021/texmf-di
 st/fonts/type1/public/cm-super/sfrm1200.pfb></usr/local/texlive/2021/texmf-dist
-/fonts/type1/public/cm-super/sfti1200.pfb></usr/local/texlive/2021/texmf-dist/f
-onts/type1/public/cm-super/sftt1200.pfb>
-Output written on draft_pcycle_basins.pdf (34 pages, 4281126 bytes).
+/fonts/type1/public/cm-super/sftt1200.pfb>
+Output written on draft_pcycle_basins.pdf (34 pages, 4284076 bytes).
 PDF statistics:
- 811 PDF objects out of 1000 (max. 8388607)
- 720 compressed objects within 8 object streams
- 205 named destinations out of 1000 (max. 500000)
- 62869 words of extra memory for PDF output out of 74296 (max. 10000000)
+ 813 PDF objects out of 1000 (max. 8388607)
+ 723 compressed objects within 8 object streams
+ 207 named destinations out of 1000 (max. 500000)
+ 60821 words of extra memory for PDF output out of 61914 (max. 10000000)
 
