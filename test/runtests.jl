@@ -550,6 +550,12 @@ using Colors
         @test RB._smooth_correction(1e-9, 1e-8, (0.0, 3)) ≈ -log(9/8)/log(3) atol=1e-12
         @test RB._smooth_correction(0.25e-8, 1e-8, (0.5, 1)) ≈ -2.0 atol=1e-12
         @test RB._smooth_correction(1e-9, 1e-8, (1.0, 1)) == 0.0
+        # smooth=false → flat rates, zero correction
+        flat = RB._rates_or_flat(false, ComplexF64[0, 0, 1], ComplexF64[1, 0, 0],
+                                 [(0.0+0im, 1.0+0im)])
+        @test RB._smooth_correction(1e-9, 1e-8, flat[1]) == 0.0
+        @test basin_portrait(ComplexF64[1, 1, 2], ComplexF64[1, 3, 0];
+                             expprecision=4, smooth=false, show_plot=false) !== nothing
     end
 
     # ── mandelbrot_portrait – smoke test ─────────────────────────────────────

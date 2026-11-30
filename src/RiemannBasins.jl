@@ -243,18 +243,20 @@ function _newstep(hpair, iter::Int64, iterprecision::Int64,
     tol = 1.0 / 10^iterprecision
     imagepoint = hpoint
     n = 0
+    step = Inf          # chordal size of the last step
 
     for _ in 1:iter
         nextpoint = _rational_function(hpair, imagepoint)
         n += 1
-        if chordal_metric(imagepoint, nextpoint) < tol
+        step = chordal_metric(imagepoint, nextpoint)
+        if step < tol
             imagepoint = nextpoint
             break
         end
         imagepoint = nextpoint
     end
 
-    return (imagepoint, n)
+    return (imagepoint, n, step)
 end
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -306,7 +308,10 @@ function _position_up_to_tolerance(fixedPointList::Vector, aproxprecision::Int64
     return 0
 end
 
-# Returns (pos, n_iterations, residual)
+# Returns (pos, n_iterations, residual).  `residual` is the chordal size of
+# the last iteration step (the quantity tested by the stopping criterion),
+# which is what the smooth colouring needs: it decays like |λ|ⁿ (Kœnigs) or
+# doubly exponentially (Böttcher) and makes the smooth count continuous.
 function _position_iteration(
         fixedPointList::Vector,
         aproxprecision::Int64,
@@ -315,7 +320,7 @@ function _position_iteration(
         hpair,
         iter::Int64)
 
-    imagepoint, n = _newstep(hpair, iter, iterprecision, twotuple)
+    imagepoint, n, step = _newstep(hpair, iter, iterprecision, twotuple)
 
     tol = 1.0 / 10^aproxprecision
     if abs(imagepoint[1]) < tol && abs(imagepoint[2]) < tol
@@ -328,7 +333,7 @@ function _position_iteration(
         r = chordal_metric(imagepoint, fp, aproxprecision)
         if r < tol
             pos = it
-            residual = max(r, 1e-15)
+            residual = max(step, 1e-15)
             break
         end
     end
@@ -613,6 +618,12 @@ function _smooth_correction(r::Float64, tol::Float64, rate::Tuple{Float64,Int};
     end
 end
 
+# Rates for the smooth colouring, or flat rates (no correction, integer
+# iteration counts) when `smooth == false`.
+_rates_or_flat(smooth::Bool, cnum, cden, fpl) =
+    smooth ? _attractor_rates(cnum, cden, fpl) :
+             fill((1.0, 1), length(fpl))
+
 # Internal: builds the raw pixel matrix (used by both _render_basin_image and
 # the GLMakie extension so neither has to duplicate the coloring logic).
 function _build_basin_image_matrix(
@@ -625,6 +636,7 @@ function _build_basin_image_matrix(
         palette::Symbol   = :lchab,
         residualMatrix::Union{Matrix{Float64},Nothing} = nothing,
         rates::Union{Vector{Tuple{Float64,Int}},Nothing} = nothing,
+        smooth::Bool = true,
         aproxprecision::Int64 = 8,
         bands::Float64 = 6.0)::Matrix{RGB{Float64}}
 
@@ -655,7 +667,7 @@ function _build_basin_image_matrix(
             # actual convergence law of each attractor (Kœnigs: geometric with
             # ratio |λ|; Böttcher: doubly exponential with base m).  Without
             # `rates` it falls back to the quadratic case m = 2.
-            if !isnothing(residualMatrix) && pos > 0
+            if smooth && !isnothing(residualMatrix) && pos > 0
                 r = max(residualMatrix[i,j], 1e-15)
                 tol_c = max(tol, 1e-15)
                 rate = (!isnothing(rates) && pos <= length(rates)) ?
@@ -694,6 +706,7 @@ function _render_basin_image(
         palette::Symbol  = :lchab,
         residualMatrix::Union{Matrix{Float64},Nothing} = nothing,
         rates::Union{Vector{Tuple{Float64,Int}},Nothing} = nothing,
+        smooth::Bool = true,
         aproxprecision::Int64 = 8,
         bands::Float64 = 6.0,
         figsize::Tuple{Int,Int} = (1200, 1200))
@@ -707,6 +720,7 @@ function _render_basin_image(
         palette        = palette,
         residualMatrix = residualMatrix,
         rates          = rates,
+        smooth         = smooth,
         aproxprecision = aproxprecision,
         bands          = bands)
 
@@ -763,6 +777,12 @@ in Polynomials.jl): `[a₀, a₁, …, aₙ]` represents `a₀ + a₁z + … + a
 - `expprecision::Int64` — grid resolution: `2^expprecision` points per side (default `8`).
 - `bands::Float64` — number of cyclic lightness bands per attractor basin (default `6.0`);
   higher values give finer fractal ridges along iso-convergence curves.
+- `smooth::Bool` — if `true` (default) the iteration count is made continuous
+  using the convergence law of each attractor (Kœnigs: geometric with ratio
+  |λ|; Böttcher: doubly exponential with base the local degree m), giving
+  smooth bands along the level curves of the linearising coordinate.  If
+  `false`, the raw integer iteration count is used: the bands are the exact
+  regions {n(z) = k}, mathematically more transparent.
 - `gseed::RGB{Float64}` — seed colour for the basin palette (ignored when `colorblind=true`).
 - `colorstrategy::String` — one of:
   - `"positionplusiteration"` (default): colour encodes attractor identity
@@ -957,6 +977,7 @@ function basin_portrait(
         iter::Int64                 = 200,
         expprecision::Int64         = 8,
         bands::Float64              = 6.0,
+        smooth::Bool                = true,
         gseed::RGB{Float64}         = RGB{Float64}(0.2, 0.6, 0.9),
         colorstrategy::String       = "positionplusiteration",
         hue_band::Float64           = 25.0,
@@ -984,6 +1005,7 @@ function basin_portrait(
         bands=bands,
         residualMatrix=residualMatrix,
         rates=_attractor_rates(coefficientlistnum, coefficientlistden, fixedPointList),
+        smooth=smooth,
         aproxprecision=aproxprecision,
         figsize=figsize)
 
@@ -1024,6 +1046,7 @@ function two_chart_portrait(
         iter::Int64                 = 200,
         expprecision::Int64         = 8,
         bands::Float64              = 6.0,
+        smooth::Bool                = true,
         gseed::RGB{Float64}         = RGB{Float64}(0.2, 0.6, 0.9),
         colorstrategy::String       = "positionplusiteration",
         colorblind::Bool            = false,
@@ -1052,7 +1075,7 @@ function two_chart_portrait(
         fixedPointList, pos1, itr1,
         xinterval, yinterval, cmap, colorstrategy,
         "Chart 1  (nbhd of 0)";
-        colorblind=colorblind, palette=palette, bands=bands, residualMatrix=res1, rates=rates, aproxprecision=aproxprecision,
+        colorblind=colorblind, palette=palette, bands=bands, residualMatrix=res1, rates=rates, smooth=smooth, aproxprecision=aproxprecision,
         figsize=figsize)
 
     # Chart 2
@@ -1064,7 +1087,7 @@ function two_chart_portrait(
         fixedPointList, pos2, itr2,
         xinterval, yinterval, cmap, colorstrategy,
         "Chart 2  (nbhd of ∞)";
-        colorblind=colorblind, palette=palette, bands=bands, residualMatrix=res2, rates=rates, aproxprecision=aproxprecision,
+        colorblind=colorblind, palette=palette, bands=bands, residualMatrix=res2, rates=rates, smooth=smooth, aproxprecision=aproxprecision,
         figsize=figsize)
 
     plt = plot(p1, p2; layout=(1,2), size=(2*figsize[1], figsize[2]))
@@ -1111,6 +1134,7 @@ function animate_basins(
         expprecision::Int64         = 7,
         gseed::RGB{Float64}         = RGB{Float64}(0.2, 0.6, 0.9),
         colorstrategy::String       = "positionplusiteration",
+        smooth::Bool                = true,
         colorblind::Bool            = false,
         palette::Symbol            = :lchab,
         fps::Int64                  = 8,
@@ -1131,6 +1155,7 @@ function animate_basins(
             palette=palette,
             residualMatrix=resM,
             rates=_attractor_rates(num, den, fps_list),
+            smooth=smooth,
             aproxprecision=aproxprecision)
     end
     gif(anim, filename; fps=fps)
@@ -1196,6 +1221,7 @@ function basin_relief_3d(
         iter::Int64                    = 200,
         expprecision::Int64            = 7,
         bands::Float64                 = 12.0,
+        smooth::Bool                   = true,
         relief_scale::Float64          = 0.02,
         ridge_fraction::Float64        = 0.15,
         camera_angle::Tuple{Real,Real} = (30, 82),
@@ -1234,16 +1260,17 @@ function basin_relief_3d(
     # between adjacent basins while still showing the fractal texture.
 
     z = zeros(Float64, nrows, ncols)
+    rates = _rates_or_flat(smooth, coefficientlistnum, coefficientlistden, fixedPointList)
 
     for j in 1:ncols, i in 1:nrows
         pos = positionMatrix[i, j]
         nit = Float64(iterationMatrix[i, j])
 
-        # smooth iteration count (quadratic convergence correction)
+        # smooth iteration count (Kœnigs / Böttcher correction)
         if pos > 0 && residualMatrix[i, j] > 0
             r         = max(residualMatrix[i, j], 1e-15)
             tol_c     = max(tol, 1e-15)
-            log_ratio = log(log(tol_c) / log(r)) / log(2.0)
+            log_ratio = _smooth_correction(r, tol_c, rates[pos])
             t_smooth  = clamp(nit + log_ratio, 0.0, maxiter)
         else
             t_smooth = nit
@@ -1757,6 +1784,7 @@ function basin_portrait_pcycle(
         iter::Int64                 = 200,
         expprecision::Int64         = 8,
         bands::Float64              = 6.0,
+        smooth::Bool                = true,
         gseed::RGB{Float64}         = RGB{Float64}(0.2, 0.6, 0.9),
         colorstrategy::String       = "positionplusiteration",
         hue_band::Float64           = 25.0,
@@ -1840,6 +1868,7 @@ function basin_portrait_pcycle(
             bands          = bands,
             residualMatrix = res,
             rates          = rates_p,
+            smooth         = smooth,
             aproxprecision = aproxprecision,
             figsize        = figsize)
     end
@@ -3058,6 +3087,7 @@ modern browser — no Julia or GLMakie required.
 | `iterprecision`  | `8`                | Same as `basin_sphere_data`                  |
 | `iter`           | `200`              | Maximum iteration count                      |
 | `bands`          | `6.0`              | Banding frequency (0.0 = no banding)         |
+| `smooth`         | `true`             | Kœnigs/Böttcher smooth count (`false` = integer counts) |
 | `gseed`          | `RGB(0.2,0.6,0.9)` | Seed colour for LCHab basin palette          |
 | `colorblind`     | `false`            | Use Okabe-Ito palette instead (kept for backward compat) |
 | `palette`        | `:lchab`           | Colour mode: `:lchab`, `:okabe`, `:grayscale` |
@@ -3075,6 +3105,7 @@ function basin_sphere_portrait_html(
         iterprecision ::Int          = 8,
         iter          ::Int          = 200,
         bands         ::Float64      = 6.0,
+        smooth        ::Bool         = true,
         gseed         ::RGB{Float64} = RGB{Float64}(0.2, 0.6, 0.9),
         colorblind    ::Bool         = false,
         palette       ::Symbol       = :lchab,
@@ -3090,6 +3121,7 @@ function basin_sphere_portrait_html(
     push!(fp_list, (complex(1.0), complex(0.0)))
     nfixed = length(fp_list)
     cmap   = _build_colormap(nfixed, gseed; colorblind = colorblind, palette = palette)
+    rates  = _rates_or_flat(smooth, cnum, cden, fp_list)
 
     # ── 2. Grid ──────────────────────────────────────────────────────────────
     thetas = range(1e-4, π - 1e-4, length = ntheta)
@@ -3136,7 +3168,7 @@ function basin_sphere_portrait_html(
         if k > 0 && bands > 0.0
             r   = max(resid_mat[i, j], 1e-15)
             tv  = max(tol_c, 1e-15)
-            lr  = log(log(tv) / log(r)) / log(2.0)
+            lr  = _smooth_correction(r, tv, rates[k])
             ts  = clamp(Float64(iter_mat[i, j]) + lr, 0.0, Float64(iter))
             if palette == :grayscale
                 c = _modulate_gray(c, ts, Float64(iter); bands = bands)

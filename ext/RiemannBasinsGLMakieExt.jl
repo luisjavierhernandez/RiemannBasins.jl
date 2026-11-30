@@ -19,6 +19,7 @@ function RiemannBasins.basin_relief_3d_makie(
         iter::Int64                    = 200,
         expprecision::Int64            = 7,
         bands::Float64                 = 10.0,
+        smooth::Bool                   = true,
         relief_scale::Float64          = 0.01,
         ridge_fraction::Float64        = 0.15,
         smooth_z::Float64              = 1.5,
@@ -56,11 +57,14 @@ function RiemannBasins.basin_relief_3d_makie(
         residualMatrix = residualMatrix,
         rates          = RiemannBasins._attractor_rates(coefficientlistnum,
                              coefficientlistden, fixedPointList),
+        smooth         = smooth,
         aproxprecision = aproxprecision,
         bands          = bands)
 
     # ── 3. Elevation matrix — decoupled fractal ridge ────────────────────────
     z = zeros(Float64, nrows, ncols)
+    rates = RiemannBasins._rates_or_flat(smooth, coefficientlistnum,
+                                         coefficientlistden, fixedPointList)
     for j in 1:ncols, i in 1:nrows
         pos = positionMatrix[i, j]
         nit = Float64(iterationMatrix[i, j])
@@ -68,7 +72,7 @@ function RiemannBasins.basin_relief_3d_makie(
         if pos > 0 && residualMatrix[i, j] > 0
             r         = max(residualMatrix[i, j], 1e-15)
             tol_c     = max(tol, 1e-15)
-            log_ratio = log(log(tol_c) / log(r)) / log(2.0)
+            log_ratio = RiemannBasins._smooth_correction(r, tol_c, rates[pos])
             t_smooth  = clamp(nit + log_ratio, 0.0, maxiter)
         else
             t_smooth = nit
@@ -166,6 +170,7 @@ function RiemannBasins.basin_sphere_portrait_3d(
         iterprecision ::Int              = 8,
         iter          ::Int              = 200,
         bands         ::Float64          = 6.0,
+        smooth        ::Bool             = true,
         relief_scale  ::Float64          = 0.12,
         ridge_fraction::Float64          = 0.1,
         smooth_z      ::Float64          = 2.0,
@@ -234,6 +239,7 @@ function RiemannBasins.basin_sphere_portrait_3d(
 
     # ── 5. Colour matrix + smooth iteration field ────────────────────────────────
     tol_c   = 1.0 / 10^aproxprecision
+    rates   = RiemannBasins._rates_or_flat(smooth, cnum, cden, fp_list)
     maxiter = Float64(max(1, maximum(iter_mat)))
     img_mk  = Matrix{RGBAf}(undef, ntheta, nphi + 1)
     t_mat   = zeros(Float64, ntheta, nphi + 1)
@@ -243,7 +249,7 @@ function RiemannBasins.basin_sphere_portrait_3d(
         if k > 0 && resid_mat[i, j] > 0
             rv        = max(resid_mat[i, j], 1e-15)
             tv        = max(tol_c, 1e-15)
-            log_ratio = log(log(tv) / log(rv)) / log(2.0)
+            log_ratio = RiemannBasins._smooth_correction(rv, tv, rates[k])
             t_smooth  = clamp(nit + log_ratio, 0.0, maxiter)
         else
             t_smooth = nit
