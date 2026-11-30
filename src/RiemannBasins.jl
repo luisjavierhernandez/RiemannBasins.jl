@@ -4022,6 +4022,157 @@ export green_function, green_portrait
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# §20  Parameter planes: fate of a free critical point
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# For a one-parameter family f_λ with a marked (free) critical point c(λ)
+# and a list of expected attracting fixed points a_1(λ), …, a_r(λ) (e.g. the
+# roots of p_λ for a root-finding method), each parameter is classified by
+# the fate of the orbit of c(λ):
+#   label k > 0 : the orbit converges to a_k(λ) (certified, if `certify`,
+#                 by entering a trapping disc of a_k, Proposition prop:trapping);
+#   label −1    : the orbit is captured by another attracting cycle (an
+#                 extraneous cycle, "bad" parameter); its period is stored;
+#   label 0     : undetermined (no convergence detected within the budget).
+# By Fatou's theorem, label −1 is exactly the set of parameters for which f_λ
+# has an attracting cycle other than the a_k that captures the free critical
+# point (Curry–Garnett–Sullivan for Newton's method on cubics).
+
+struct ParameterPlaneData
+    re          :: Vector{Float64}        # real parts (columns)
+    im          :: Vector{Float64}        # imaginary parts (rows, top to bottom)
+    label       :: Matrix{Int}
+    iterations  :: Matrix{Int}
+    period      :: Matrix{Int}            # period of the extraneous cycle (label −1)
+end
+
+function _classify_parameter(num, den, crit, atts;
+                             maxiter::Int, max_period::Int, certify::Bool,
+                             near::Float64 = 1e-3)
+    cn, cd, d = _pad_pair(num, den)
+    hpair = _pair_of_functions(cn, cd)
+    A  = [_to_hom(a) for a in atts]
+    pt = crit isa Tuple ? (ComplexF64(crit[1]), ComplexF64(crit[2])) : _to_hom(crit)
+    pt = _homogeneous_normalize(pt)
+    for n in 1:maxiter
+        pt = _rational_function(hpair, pt, 15)
+        for (k, a) in enumerate(A)
+            if chordal_metric(pt, a) < near
+                certify || return (k, n, 0)
+                tr = _trapping_disc(cn, cd, a; nsamp = 128)
+                _in_trap([tr], pt) == 1 && return (k, n, 0)
+            end
+        end
+    end
+    # not captured by a known attractor: look for another attracting cycle
+    q, y = _detect_period_orbit(hpair, pt, 0, 1e-12, max_period)
+    if q > 0
+        cyc = Tuple{ComplexF64,ComplexF64}[]
+        w = y
+        for _ in 1:q
+            push!(cyc, w); w = _rational_function(hpair, w)
+        end
+        _lyapunov_of_cycle(cn, cd, d, cyc) < 0.9999 && return (-1, maxiter, q)
+    end
+    return (0, maxiter, 0)
+end
+
+"""
+    parameter_plane(make_coefficients, critical_point, attractors;
+                    xinterval=(-2,2), yinterval=(-2,2), expprecision=8,
+                    maxiter=300, max_period=30, certify=true)
+
+Classify the parameters `λ` of a grid in the rectangle `xinterval × yinterval`
+by the fate of the orbit of a free critical point:
+
+- `make_coefficients(λ)` → `(num, den)` of `f_λ`;
+- `critical_point(λ)` → the free critical point (complex number or
+  homogeneous pair);
+- `attractors(λ)` → the expected attracting fixed points, in an order that
+  varies continuously with `λ` (e.g. the roots of `p_λ` for Newton's method).
+
+Returns a [`ParameterPlaneData`](@ref) with labels `k > 0` (converges to
+`attractors(λ)[k]`, certified by a trapping disc when `certify=true`), `−1`
+(captured by an extraneous attracting cycle; period stored) or `0`
+(undetermined).  See also [`parameter_portrait`](@ref) and
+[`bad_parameter_area`](@ref).
+"""
+function parameter_plane(make_coefficients, critical_point, attractors;
+                         xinterval::Tuple{Real,Real} = (-2.0, 2.0),
+                         yinterval::Tuple{Real,Real} = (-2.0, 2.0),
+                         expprecision::Int = 8,
+                         maxiter::Int      = 300,
+                         max_period::Int   = 30,
+                         certify::Bool     = true)
+    step = 1.0 / 2^expprecision
+    re = collect(Float64(xinterval[1]):step:Float64(xinterval[2]))
+    im = collect(Float64(yinterval[2]):-step:Float64(yinterval[1]))
+    nr, nc = length(im), length(re)
+    label = zeros(Int, nr, nc); iters = zeros(Int, nr, nc); per = zeros(Int, nr, nc)
+    Threads.@threads for j in 1:nc
+        for i in 1:nr
+            λ = complex(re[j], im[i])
+            num, den = make_coefficients(λ)
+            lab, n, q = _classify_parameter(num, den, critical_point(λ), attractors(λ);
+                                            maxiter = maxiter, max_period = max_period,
+                                            certify = certify)
+            label[i, j] = lab; iters[i, j] = n; per[i, j] = q
+        end
+    end
+    return ParameterPlaneData(re, im, label, iters, per)
+end
+
+"""
+    bad_parameter_area(data::ParameterPlaneData) -> (area, fraction)
+
+Planar area (in the λ-plane) of the parameters whose free critical point is
+captured by an extraneous attracting cycle (label −1), and its fraction of
+the rectangle.
+"""
+function bad_parameter_area(data::ParameterPlaneData)
+    dx = length(data.re) > 1 ? data.re[2] - data.re[1] : 0.0
+    dy = length(data.im) > 1 ? data.im[1] - data.im[2] : 0.0
+    nbad = count(==(-1), data.label)
+    return (area = nbad * dx * dy, fraction = nbad / length(data.label))
+end
+
+"""
+    parameter_portrait(data::ParameterPlaneData; show_plot=true, savepath="",
+                       figsize=(1000,1000), title="Parameter plane")
+
+Draw a [`ParameterPlaneData`](@ref): parameters converging to the k-th
+attractor in the k-th Okabe–Ito colour (lighter for faster convergence),
+extraneous ("bad") parameters in black, undetermined ones in dark grey.
+"""
+function parameter_portrait(data::ParameterPlaneData; show_plot::Bool = true,
+                            savepath::String = "", figsize::Tuple{Int,Int} = (1000, 1000),
+                            title::String = "Parameter plane")
+    cols = okabe_ito_colors()[2:end]
+    nmax = max(1, maximum(data.iterations))
+    img = map(CartesianIndices(data.label)) do I
+        lab = data.label[I]
+        lab == -1 && return RGB{Float64}(0.0, 0.0, 0.0)
+        lab == 0  && return RGB{Float64}(0.35, 0.35, 0.35)
+        base = convert(LCHab{Float64}, cols[mod1(lab, length(cols))])
+        t = sqrt(data.iterations[I] / nmax)
+        rgb = convert(RGB{Float64}, LCHab{Float64}(clamp(85 - 45t, 20, 95), base.c, base.h))
+        RGB{Float64}(clamp(red(rgb), 0, 1), clamp(green(rgb), 0, 1), clamp(blue(rgb), 0, 1))
+    end
+    nr, nc = size(img)
+    a, b = data.re[1], data.re[end]; c, d = data.im[end], data.im[1]
+    plt = plot(img; aspect_ratio = :equal, xlims = (1, nc), ylims = (1, nr),
+               xticks = (range(1, nc, length = 5), string.(round.(range(a, b, length = 5), digits = 3))),
+               yticks = (range(1, nr, length = 5), string.(round.(range(d, c, length = 5), digits = 3))),
+               xlabel = "Re(λ)", ylabel = "Im(λ)", title = title, legend = false, size = figsize)
+    show_plot && display(plt)
+    isempty(savepath) || savefig(plt, savepath)
+    return plt
+end
+
+export ParameterPlaneData, parameter_plane, parameter_portrait, bad_parameter_area
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Precompilation workload — reduces TTFX (time-to-first-execution)
 # Uses Newton z³−1 at minimal resolution to cover the main code paths.
 # ──────────────────────────────────────────────────────────────────────────────

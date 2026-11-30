@@ -748,6 +748,31 @@ using Colors
         @test res[1].rotation_number ≈ 1/3
     end
 
+    # ── §20 parameter planes: Newton's method on cubics ──────────────────────
+    @testset "§20 parameter_plane – Newton on p_λ = (z−1)(z²+z+λ)" begin
+        # N_λ(z) = (2z³ + λ)/(3z² + λ − 1); free critical point 0 (inflection)
+        mk(λ)   = (ComplexF64[λ, 0, 0, 2], ComplexF64[λ - 1, 0, 3, 0])
+        crit(λ) = 0.0 + 0im
+        roots3(λ) = (s = sqrt(complex(1 - 4λ)); [1.0 + 0im, (-1 + s) / 2, (-1 - s) / 2])
+        # λ = 0: roots 1, 0, −1 and 0 is itself a root → label 2
+        d0 = parameter_plane(mk, crit, roots3; xinterval = (0.0, 0.0),
+                             yinterval = (0.0, 0.0), expprecision = 2)
+        @test d0.label[1, 1] == 2
+        # Centre of the period-2 Mandelbrot copy: λ³ − λ² + 3λ − 1 = 0
+        λc = 0.31944846 + 1.63317024im
+        lab, _, q = RiemannBasins._classify_parameter(mk(λc)..., 0.0 + 0im, roots3(λc);
+                        maxiter = 300, max_period = 30, certify = true)
+        @test lab == -1 && q == 2
+        # A coarse plane: mostly good parameters, a few bad ones near the copy
+        d = parameter_plane(mk, crit, roots3; xinterval = (0.2, 0.45),
+                            yinterval = (1.5, 1.75), expprecision = 6)
+        @test count(==(-1), d.label) > 0
+        @test count(>(0), d.label) > count(==(-1), d.label)
+        ba = bad_parameter_area(d)
+        @test 0 < ba.fraction < 0.5
+        @test parameter_portrait(d; show_plot = false) !== nothing
+    end
+
     # ── mandelbrot_portrait – smoke test ─────────────────────────────────────
     @testset "mandelbrot_portrait – smoke test" begin
         @test mandelbrot_portrait(n_re=10, n_im=10, maxiter=20,
