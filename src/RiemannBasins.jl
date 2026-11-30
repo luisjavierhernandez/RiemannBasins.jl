@@ -3740,6 +3740,12 @@ whose boundaries are external rays of angles `k/(2mⁿ)`.  Points outside the
 basin (e.g. the filled Julia set of a polynomial) are drawn dark grey.
 Equipotentials and cells fade out where `log_m G < −fade_depth`, i.e. close
 to the Julia set, where they would be thinner than a pixel.
+
+With `critical_levels = true` the **critical equipotentials**
+`G = mᵏ G(ω)` (ω a critical point in the basin other than the attractor) are
+drawn in `critical_color`.  For `z² + c` with `c ∉ M`, the level `G = G(0)`
+is the figure-eight through `0` that splits off the two discs of the Cantor
+set construction; its preimages are the nested figure-eights.
 """
 function green_portrait(num::Vector{T}, den::Vector{T};
                         attractor = (complex(1.0), complex(0.0)),
@@ -3752,6 +3758,8 @@ function green_portrait(num::Vector{T}, den::Vector{T};
                         rays::Bool        = true,
                         line_width::Float64 = 0.06,
                         fade_depth::Float64 = 8.0,
+                        critical_levels::Bool = false,
+                        critical_color::RGB{Float64} = RGB{Float64}(1.0, 0.62, 0.15),
                         hue::Float64      = 250.0,
                         show_plot::Bool   = true,
                         savepath::String  = "",
@@ -3760,6 +3768,17 @@ function green_portrait(num::Vector{T}, den::Vector{T};
     grid = _rectangle(xinterval, yinterval, expprecision)
     nrows, ncols = size(grid)
     img = Matrix{RGB{Float64}}(undef, nrows, ncols)
+    # log_m G at the critical points lying in the basin (excluding the
+    # attractor itself): the equipotentials G = m^k G(ω) are the critical
+    # level curves (figure-eights through ω and its preimages, and their
+    # images), where the Böttcher coordinate stops being injective.
+    s_crit = Float64[]
+    if critical_levels
+        for ω in critical_points(num, den)
+            Gω = _green_point(hpair, fc, c0, m, ω, maxiter, r_esc)[1]
+            (0 < Gω < Inf) && push!(s_crit, log(Gω) / log(m))
+        end
+    end
     Threads.@threads for j in 1:ncols
         for i in 1:nrows
             G, _, θ = _green_point(hpair, fc, c0, m, grid[i, j], maxiter, r_esc)
@@ -3782,8 +3801,19 @@ function green_portrait(num::Vector{T}, den::Vector{T};
                 frac = abs(s * levels - round(s * levels))
                 frac < line_width && (L *= 1 - 0.5w)      # equipotential
                 rgb = convert(RGB{Float64}, LCHab{Float64}(clamp(L, 0, 100), 45.0, mod(H, 360)))
-                img[i, j] = RGB{Float64}(clamp(red(rgb), 0, 1), clamp(green(rgb), 0, 1),
-                                         clamp(blue(rgb), 0, 1))
+                col = RGB{Float64}(clamp(red(rgb), 0, 1), clamp(green(rgb), 0, 1),
+                                   clamp(blue(rgb), 0, 1))
+                # critical equipotentials G = m^k G(ω)
+                wc = clamp((s + fade_depth + 2) / 4, 0.0, 1.0)
+                for sc in s_crit
+                    if abs((s - sc) - round(s - sc)) < line_width
+                        col = RGB{Float64}(wc * red(critical_color)   + (1 - wc) * red(col),
+                                           wc * green(critical_color) + (1 - wc) * green(col),
+                                           wc * blue(critical_color)  + (1 - wc) * blue(col))
+                        break
+                    end
+                end
+                img[i, j] = col
             end
         end
     end

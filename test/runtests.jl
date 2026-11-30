@@ -704,6 +704,8 @@ using Colors
         @test_throws ArgumentError green_function(nn, nd, 2.0 + 0im)
         # Smoke test of the portrait
         @test green_portrait(bn, bd; expprecision = 5, show_plot = false) !== nothing
+        @test green_portrait(qn, qd; expprecision = 5, critical_levels = true,
+                             show_plot = false) !== nothing
     end
 
     # ── mandelbrot_portrait – smoke test ─────────────────────────────────────
