@@ -22,6 +22,7 @@
 \usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 
 %% ---- Theorem environments ------------------------------------------------
 \newtheorem{theorem}{Theorem}[section]
@@ -200,7 +201,8 @@ The paper is organised as follows.
 Section~\ref{sec:prelim} reviews the homogeneous model for $\Pone$, the
 chordal metric, and the spherical derivative in both affine charts.
 Section~\ref{sec:periodic} defines $p$-cycles, their Lyapunov stability, and
-the classification into attracting/superattracting/indeterminate orbits.
+the classification into superattracting, attracting, repelling and
+indeterminate orbits.
 Section~\ref{sec:fatou} summarises the relevant theory of Fatou components and
 states Fatou's critical-orbit theorem.
 Section~\ref{sec:algorithms} presents the three algorithms in full
@@ -437,14 +439,18 @@ Let $c=c(\Gamma_p)$ be the Lyapunov constant of a $p$-cycle.
 \begin{itemize}[noitemsep]
   \item $c=0$: \emph{superattracting} cycle.
   \item $0<c<1$: \emph{attracting} cycle.
-  \item $c\geq 1$ (after numerical warmup): \emph{indeterminate}
-        (may be repelling, indifferent, or the warmup was insufficient).
+  \item $c>1$: \emph{repelling} cycle.
+  \item $c=1$: \emph{indifferent} cycle.
 \end{itemize}
 \end{definition}
 
-The threshold $c<1$ requires a numerical tolerance; in practice, we use
-$c<\varepsilon_{\mathrm{attr}}=1-10^{-6}$ for attracting and
-$c<10^{-8}$ for superattracting.
+The thresholds require numerical tolerances.  In practice we label a cycle
+reached by a critical orbit as superattracting if $c<10^{-8}$, attracting
+if $c<1-10^{-4}$, and repelling if $c>1.01$; the last case occurs only when
+the critical point is pre-periodic to a repelling cycle, and hence lies in
+the Julia set.  The remaining cycles (and critical orbits in which no
+cycle is detected) are labelled \emph{indeterminate}: they may be
+indifferent, or the warmup may have been insufficient.
 
 \subsection{Superattracting cycles and critical points}
 
@@ -753,7 +759,8 @@ attracting period (if any), and computes the Lyapunov constant.
 \State \textbf{Step 6: Label.}
   \begin{itemize}[noitemsep]
     \item $c<10^{-8}$: label $\leftarrow$ \texttt{:superattracting}.
-    \item $c<1-10^{-6}$: label $\leftarrow$ \texttt{:attracting}.
+    \item $c<1-10^{-4}$: label $\leftarrow$ \texttt{:attracting}.
+    \item $c>1.01$: label $\leftarrow$ \texttt{:repelling}.
     \item Otherwise: label $\leftarrow$ \texttt{:indeterminate}.
   \end{itemize}
 
@@ -927,7 +934,7 @@ level~$n$.  At $n=5$ ($M=6{,}144$ cells) the mean cell area is
 $4\pi/M\approx2.05\times10^{-3}\,\mathrm{sr}$.
 \end{remark}
 
-\begin{remark}[Implementation]
+\begin{remark}[Implementation]\sloppy
 Algorithm~\ref{alg:measure} is implemented as \texttt{basin\_sphere\_data\_pcycle}
 and \texttt{basin\_measure\_pcycle} in \texttt{RiemannBasins.jl}.
 The cycle-finding step uses \texttt{critical\_orbit\_analysis}
@@ -1300,7 +1307,7 @@ converges quadratically).  The critical point $z=0$ maps to
 $N(0)=\infty$; in the second chart $g(w)=3w/(2+w^3)$, $g'(0)=3/2>1$,
 so $\infty$ is \emph{repelling}: the critical point $0$ is prefixed to a
 repelling fixed point, its orbit lies in the Julia set, and the algorithm
-labels it as non-attracting.
+labels it \texttt{:repelling}.
 
 The three superattracting fixed points give $P=1$ (see Figure~\ref{fig:newton_z3_pcycle}).
 
@@ -1309,7 +1316,7 @@ The three superattracting fixed points give $P=1$ (see Figure~\ref{fig:newton_z3
   num = complex([1.0, 0.0, 0.0, 2.0])
   den = complex([0.0, 0.0, 3.0, 0.0])
   print_critical_orbit_summary(num, den)
-  # → 3 superattracting fixed points (p=1), 1 non-attracting
+  # → 3 superattracting fixed points (p=1), 1 repelling
   # → P = 1
   basin_portrait_pcycle(num, den, 1; iter=300, show_plot=true)
 \end{verbatim}
@@ -1809,7 +1816,7 @@ Both are rendered at a $400\times800$ grid via
 
 \begin{center}
 \small
-\begin{tabular}{lcccccc}
+\begin{tabular}{lccc>{\raggedright\arraybackslash}p{4.2cm}cc}
 \toprule
 Map & $d$ & $\#$ crit.\ pts & $P$ & Dominant labels
     & $\mu_P$\,[sr]\tablefootnote{Estimated spherical area
@@ -1827,7 +1834,7 @@ $f(z)=z^2$         & 2 & 2  & 1 & superattr.\ ($p=1$)
     & $6.28^\dagger\,(2\pi)$ & $6.28^\dagger\,(2\pi)$ \\
 $f(z)=z^2-1$       & 2 & 2  & 2 & superattr.\ ($p=2$) + superattr.\ ($p=1$ at $\infty$)
     & $3.28$ & $9.28$ \\
-Newton $z^3-1$     & 3 & 4  & 1 & 3 superattr.\ ($p=1$) + 1 non-attr.
+Newton $z^3-1$     & 3 & 4  & 1 & 3 superattr.\ ($p=1$) + 1 repell.
     & $12.57$ & $0$ \\
 Airplane $z^2+c$   & 2 & 2  & 3 & superattr.\ ($p=3$) + superattr.\ ($p=1$ at $\infty$)
     & $0.16$ & $12.40$ \\
@@ -1861,7 +1868,7 @@ parameter where $c(\Gamma_p)\to 1$, the warmup must be increased substantially.
 More generally, the completeness of Corollary~\ref{cor:complete} is a
 mathematical statement; its numerical counterpart depends on the warmup
 length, on the tolerance $10^{-5}$ used to detect periods and on the
-threshold $1-10^{-6}$ on~$c$.  Certified versions, e.g.\ with interval
+threshold $1-10^{-4}$ on~$c$.  Certified versions, e.g.\ with interval
 arithmetic, are left for future work.
 
 \subsection{Beyond attracting cycles}
