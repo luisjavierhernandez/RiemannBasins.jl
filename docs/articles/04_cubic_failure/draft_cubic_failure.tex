@@ -777,9 +777,42 @@ compared across parameters.  The comparisons above --- which method
 fails more, which component maximises $\Pfail$ --- are the same in the two
 intrinsic normalisations we used.
 
-\paragraph{The role of the period.}  In both methods the largest values
-of $\Pfail$ occur on period-$2$ components, and higher periods give much
-smaller values.
+\paragraph{The role of the period.}  To test whether the period-$2$
+components are the worst ones we computed the centres of period $3$ and
+$4$ algebraically.  For Newton's method, after removing the factors of
+divisor periods, $N_\lambda^q(0)=0$ gives polynomials in $\lambda$ of degree
+$12$ ($q=3$) and $36$ ($q=4$), whose roots form $3$ and $8$ cubics under
+\eqref{eq:reps} and complex conjugation.  For Halley's method, with
+$\lambda=1+6c^2$, the equation $H_\lambda^3(c)=c$ gives, after removing
+the period-$1$ factor, a polynomial in $c$ of degree $90$ with simple
+roots, forming $16$ cubics; most of them lie very close to the degenerate
+parameter $\lambda=1/4$.  For $q=4$ the corresponding polynomial has
+degree about $470$ and we used instead the two period-$4$ centres found
+in the scan.  At the centres of these components ($n=9$) the largest
+values are given in Table~\ref{tab:periods}: in both methods, and in
+both normalisations, $\Pfail$ decreases with the period.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{$\max\Pfail$ at centres} &
+   \multicolumn{3}{c}{$\max\Prms$ at centres}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+period & 2 & 3 & 4 & 2 & 3 & 4\\
+\midrule
+Newton & 1.075\% & 0.588\% & 0.427\% & 1.395\% & 0.723\% & 0.557\%\\
+Halley & 0.177\% & 0.062\% & 0.051\%$^{*}$ & 0.190\% & 0.068\% & 0.064\%$^{*}$\\
+\bottomrule
+\end{tabular}
+\caption{Largest failure probability at the centres of the components of
+period $2$, $3$ and $4$ ($n=9$).  All centres of periods $2$--$4$
+(Newton) and $2$--$3$ (Halley) are included; ${}^{*}$Halley, period $4$:
+only the two centres found in the scan of Section~\ref{sec:halley}.}
+\label{tab:periods}
+\end{table}
+
+These computations support the following conjecture.
 
 \begin{conjecture}\label{conj:period2}
 For Newton's and Halley's methods on cubics normalised as in
@@ -790,10 +823,11 @@ component of period $2$.
 \paragraph{Limitations.}
 \begin{enumerate}[label=(\arabic*)]
 \item The search is numerical.  We cannot exclude a component too small
-  to be detected at our grid steps with a larger $\Pfail$.  Among
-  period-$2$ components the list of centres is complete
-  (Propositions~\ref{prop:newton_p2} and~\ref{prop:halley_p2}), up to the
-  properness assumption stated after Proposition~\ref{prop:halley_p2}.
+  to be detected at our grid steps with a larger $\Pfail$.  The lists
+  of centres are complete for periods $2$--$4$ (Newton) and $2$--$3$
+  (Halley), up to the properness assumption stated after
+  Proposition~\ref{prop:halley_p2}; we compare values at centres, and
+  only for period $2$ did we search the whole component.
 \item The inequality $\Pfail\le\Pcgs$ used to discard other components
   rests on the observed monotonicity of the measure under shrinking of the
   roots (Table~\ref{tab:scale}), not on a proof.
@@ -834,6 +868,8 @@ script & content \\
 \texttt{cubic\_halley\_scan.jl}         & scan at step $1/256$ \\
 \texttt{cubic\_period2\_centres.jl}     & $\Pcgs$ at all period-$2$ centres \\
 \texttt{cubic\_normalisation.jl}        & normalisations, scale, 2D maxima \\
+\texttt{cubic\_centres\_algebraic.py}    & centres of period 2--4 (SymPy) \\
+\texttt{cubic\_period34\_centres.jl}     & $\Pfail$ at centres of period 3, 4 \\
 \texttt{cubic\_timing.jl}               & computing times \\
 \bottomrule
 \end{tabular}
