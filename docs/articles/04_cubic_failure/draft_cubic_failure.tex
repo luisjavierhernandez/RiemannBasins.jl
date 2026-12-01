@@ -8,8 +8,10 @@
 %%          bibtex  draft_cubic_failure
 %%          pdflatex draft_cubic_failure.tex (twice more)
 %%
-%% Data and scripts: scripts/cubic_newton*.jl, scripts/cubic_halley*.jl,
-%% scripts/cubic_period2_centres.jl; results in docs/experiments/cubic_{newton,halley}/.
+%% Data and scripts: scripts/cubic_*.jl; results in
+%% docs/experiments/cubic_{newton,halley,normalisation}/.
+%% Version 2 (1 Dec 2026): rewritten in the intrinsic normalisation
+%% (barycentre 0, maximal root modulus 1) after the internal referee report.
 
 \documentclass[12pt]{article}
 
@@ -42,6 +44,8 @@
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\Pone}{\mathbf{P}^1(\C)}
 \newcommand{\Pfail}{P_{\mathrm{fail}}}
+\newcommand{\Pcgs}{P_{\mathrm{fail}}^{\mathrm{CGS}}}
+\newcommand{\Prms}{P_{\mathrm{fail}}^{\mathrm{rms}}}
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
 
 %% ---------------------------------------------------------------------------
@@ -64,26 +68,28 @@ M.\,T.~Rivas-Rodr\'iguez\footnotemark[1]}
 
 %% ---------------------------------------------------------------------------
 \begin{abstract}
-For a cubic polynomial $p$ with simple roots, the set of initial points on
-the Riemann sphere from which Newton's method does not converge to a root
-can have positive measure: this happens exactly when the free critical
-point of the Newton map is captured by an attracting cycle different from
-the roots.  We ask how large this set can be.  Using the normalised family
-$p_\lambda(z)=(z-1)(z^2+z+\lambda)$ of Curry, Garnett and Sullivan, we
-define $\Pfail(\lambda)$ as the normalised spherical area of the
-non-convergent initial points and compute it with a deterministic cubic
-subdivision of the sphere with exact solid-angle weights and certified
-stopping by trapping discs.  For Newton's method we find
-$\sup_\lambda \Pfail(\lambda)\approx 1.82\%$, attained in the largest
-period-$2$ hyperbolic component of the parameter plane (and its complex
-conjugate); the maximum is a plateau near the internal ray of angle $0$,
-and at the centre of the component $\Pfail\approx 1.80\%$.  For Halley's
-method, whose maps have degree $5$ and two free critical points, the
-period-$2$ centres are the roots of an explicit polynomial of degree $15$,
-and the maximum is $\Pfail\approx 0.23\%$, about eight times smaller,
-attained at a real period-$2$ component.  In both methods the largest
-values of $\Pfail$ occur on period-$2$ components, and components of
-higher period give much smaller values.
+For a cubic polynomial with simple roots, the set of initial points on the
+Riemann sphere from which Newton's method does not converge to a root has
+positive measure when the free critical point of the Newton map is
+captured by an attracting cycle different from the roots.  We ask how
+large this set can be.  Spherical measure is invariant under rotations but
+not under affine changes of variable, so the question only makes sense
+for a normalised cubic; we place the barycentre of the roots at $0$ and
+scale the largest root to modulus $1$, a normalisation that is unique up
+to rotation.  We show that the classical parametrisation
+$p_\lambda(z)=(z-1)(z^2+z+\lambda)$ of Curry, Garnett and Sullivan does not
+have this property: the three period-$2$ centres of the Newton family are
+the same cubic, although their failure measures in that parametrisation
+are $1.80\%$ and $1.07\%$.  Computing the normalised failure probability
+$\Pfail$ with a cubic subdivision of the sphere with exact solid-angle
+weights and trapping-disc stopping, we find $\sup\Pfail\approx1.09\%$ for
+Newton's method, attained in the period-$2$ hyperbolic component, slightly
+off its centre ($1.075\%$).  For Halley's method, whose maps have degree $5$
+and two free critical points, the period-$2$ centres are the roots of an
+explicit polynomial of degree $15$; they form three cubics, and
+$\sup\Pfail\approx0.18\%$, about six times smaller.  We also report the
+values for a root-mean-square normalisation ($1.41\%$ and $0.19\%$) and
+the dependence on the scale.
 \end{abstract}
 
 \noindent\textbf{Keywords:} Newton's method; Halley's method; cubic
@@ -100,72 +106,76 @@ Newton's method for a polynomial $p$ of degree $d\ge 2$ is the iteration
 of the rational map $N_p(z)=z-p(z)/p'(z)$ of the Riemann sphere $\Pone$.
 For a real polynomial with only real roots the set of real initial points
 for which the method does not converge to a root is a Cantor set of
-Lebesgue measure zero
-\cite{Barna1967,SaariUrenko1984,Urenko1986}, and Hurley proved the same
-for a third-order method of the Halley family \cite{Hurley1988}.  In the
-complex plane the situation is different.  Curry, Garnett and Sullivan
-\cite{CurryGarnettSullivan1983} showed experimentally that for an open set
-of cubic polynomials the Newton map has an attracting periodic cycle
-different from the roots, so that an open set of initial points --- and
-hence a set of positive measure --- fails to converge.  The parameters for
-which this happens form small copies of the Mandelbrot set, a phenomenon
-explained by the theory of polynomial-like maps
-\cite{DouadyHubbard1985}; the structure of the parameter space of cubic
-Newton maps is now well understood
-\cite{TanLei1997,RoeschWangYin2017}.  McMullen \cite{McMullen1987}
-showed that no purely iterative algorithm is generally convergent for
-polynomials of degree $\ge4$, and that for cubics a generally convergent
-algorithm exists, but neither Newton's nor Halley's method is one.
+Lebesgue measure zero \cite{Barna1967,SaariUrenko1984,Urenko1986}, and
+Hurley proved the same for a third-order method of the Halley family
+\cite{Hurley1988}.  In the complex plane the situation is different.
+Curry, Garnett and Sullivan \cite{CurryGarnettSullivan1983} showed
+experimentally that for an open set of cubic polynomials the Newton map
+has an attracting periodic cycle different from the roots, so that an open
+set of initial points --- and hence a set of positive measure --- fails to
+converge.  The parameters for which this happens form small copies of the
+Mandelbrot set, a phenomenon explained by the theory of polynomial-like
+maps \cite{DouadyHubbard1985}; the structure of the parameter space of
+cubic Newton maps is now well understood \cite{TanLei1997,RoeschWangYin2017}.
+McMullen \cite{McMullen1987} showed that no purely iterative algorithm is
+generally convergent for polynomials of degree $\ge4$, and that for cubics
+a generally convergent algorithm exists, but neither Newton's nor
+Halley's method is one.
 
-The probabilistic analysis of Newton's method has a long history, from
-Smale's programme \cite{Smale1985} and the work of Shub and Smale
+The probabilistic analysis of Newton's method goes back to Smale's
+programme \cite{Smale1985} and to the work of Shub and Smale
 \cite{ShubSmale1985} on the probability of reaching an approximate zero,
 averaged over polynomials and initial points.  Here we ask a
-complementary, more concrete question: \emph{for a single cubic, how
-likely is failure, and how large can this probability be over all
-cubics?}  Concretely, for an initial point chosen uniformly on the sphere
-(with respect to the spherical metric), let $\Pfail$ be the probability
-that the Newton iteration does not converge to a root.  We want the
-supremum of $\Pfail$ over all cubics, where it is attained, and how it
-compares with other root-finding methods.
+complementary question: \emph{for a single cubic, how likely is failure
+for an initial point chosen uniformly on the sphere, and how large can
+this probability be over all cubics?}  The parameter planes of bad cubics
+have been drawn for Newton's and Halley's methods
+\cite{CurryGarnettSullivan1983,RobertsHorganKobelski2004}, and for methods
+with several free critical points \cite{CamposEtAl2024}, and measures of
+basins of attracting cycles have been estimated for the relaxed Newton
+method \cite{Gutierrez2016Measures}; but we are not aware of any
+computation of the maximal measure of the non-convergent set.
 
-We are not aware of any computation of this supremum.  The parameter
-planes of bad cubics have been drawn for Newton's and Halley's methods
-\cite{CurryGarnettSullivan1983,RobertsHorganKobelski2004}, and for
-methods with several free critical points \cite{CamposEtAl2024}, and
-measures of basins of attracting cycles have been estimated for the
-relaxed Newton method \cite{Gutierrez2016Measures}; but the maximum over
-the family of the measure of the non-convergent set does not seem to have
-been studied.
+A first observation is that the question requires care.  Spherical
+measure is preserved by rotations of the sphere but not by affine changes
+of variable, and conjugating by $z\mapsto a(z-z_0)$ with $z_0$ in the
+basin of an extraneous cycle and $|a|\to\infty$ makes that basin fill
+almost all of the sphere.  So the failure probability is meaningful only
+for cubics in a fixed normalisation, and a normalisation that is unique
+up to rotation is needed for it to be a function of the cubic.  The
+standard family $p_\lambda(z)=(z-1)(z^2+z+\lambda)$ is not of this kind:
+each cubic appears for up to three values of $\lambda$, which differ by a
+homothety, and the values of the failure probability differ
+(Section~\ref{sec:normalisation}).
 
-\paragraph{Results.}  We work with the normalised family
-$p_\lambda(z)=(z-1)(z^2+z+\lambda)$ of \cite{CurryGarnettSullivan1983}
-(Section~\ref{sec:setting}) and compute $\Pfail(\lambda)$ with the
-spherical measure algorithms of the package
-\texttt{RiemannBasins.jl} \cite{RiemannBasins,PcycleBasins2026}
-(Section~\ref{sec:methods}).  Our main findings are:
+\paragraph{Results.}  We normalise cubics so that the roots have
+barycentre $0$ and maximal modulus $1$, and compute the failure
+probability $\Pfail$ with the spherical measure algorithms of the package
+\texttt{RiemannBasins.jl} \cite{RiemannBasins,PcycleBasins2026}.  Our main
+findings are:
 
 \begin{enumerate}[label=(\roman*)]
+\item \textbf{Normalisation} (Section~\ref{sec:normalisation}).  The three
+  period-$2$ centres of the Newton family, the roots of
+  $\lambda^3-\lambda^2+3\lambda-1$, are one and the same cubic, two of
+  whose roots lie on a circle centred at the barycentre and the third on a
+  circle of radius $1.664$ times larger (Proposition~\ref{prop:newton_p2}).
+  In the parametrisation $p_\lambda$ its failure probability appears as
+  $1.80\%$ or $1.07\%$ depending on the representative.
 \item \textbf{Newton} (Section~\ref{sec:newton},
   Experimental Result~\ref{res:newton}).
-  $\sup_\lambda\Pfail(\lambda)\approx 1.82\%$.  The supremum is attained
-  in the largest period-$2$ hyperbolic component, centred at the
-  non-real roots $\lambda_c\approx0.3194\pm1.6332i$ of
-  $\lambda^3-\lambda^2+3\lambda-1$.  Within this component $\Pfail$ is
-  not maximal at the centre ($\approx1.80\%$) but on a broad plateau near
-  the internal ray of angle $0$.
+  $\sup\Pfail\approx1.09\%$, attained in the period-$2$ hyperbolic
+  component, near but not at its centre, where $\Pfail\approx1.075\%$.
 \item \textbf{Halley} (Section~\ref{sec:halley},
-  Experimental Result~\ref{res:halley}).
-  The Halley maps have degree $5$ and two free critical points
-  $\pm\sqrt{(\lambda-1)/6}$.  All period-$2$ centres are roots of an
-  explicit polynomial of degree $15$ (Proposition~\ref{prop:halley_p2}).
-  $\sup_\lambda\Pfail(\lambda)\approx0.23\%$, about eight times smaller
-  than for Newton, attained at the real period-$2$ component
-  centred at $\lambda\approx1.4989$, where $\Pfail$ is essentially
-  constant.
+  Experimental Result~\ref{res:halley}).  The period-$2$ centres are the
+  roots of an explicit polynomial of degree $15$
+  (Proposition~\ref{prop:halley_p2}) and correspond to three cubics.
+  $\sup\Pfail\approx0.18\%$, about six times smaller than for Newton,
+  and $\Pfail$ is essentially constant on the maximising component.
 \item In both methods the largest values occur on period-$2$
-  components, and components of period $\ge3$ give much smaller values
-  (Section~\ref{sec:discussion}).
+  components.  With a root-mean-square normalisation the maxima are
+  $1.41\%$ and $0.19\%$; the ordering of the methods and the location of
+  the maxima are the same (Section~\ref{sec:discussion}).
 \end{enumerate}
 
 All scripts and data are part of the public repository of
@@ -175,50 +185,53 @@ All scripts and data are part of the public repository of
 \section{Setting}\label{sec:setting}
 %% ===========================================================================
 
+\subsection{Root-finding maps and affine changes of variable}
+
+For a polynomial $p$, Newton's method is the iteration of
+$N_p(z)=z-p/p'$ and Halley's method \cite{Halley1694} the iteration of
+$H_p(z)=z-2pp'/(2p'^2-pp'')$.  Both are natural with respect to affine
+maps: if $A(z)=az+b$ with $a\neq0$ and $q=c\,(p\circ A)$ with $c\neq0$,
+then
+\begin{equation}\label{eq:affine}
+  N_q=A^{-1}\circ N_p\circ A,\qquad H_q=A^{-1}\circ H_p\circ A,
+\end{equation}
+as follows from the chain rule.  Hence the dynamics of a root-finding
+method only depends on the affine class of $p$, but its picture on the
+sphere --- and in particular the spherical area of a basin --- depends on
+the representative.
+
 \subsection{The family of cubics}
 
-Every cubic polynomial with simple roots is affinely conjugate to one of
+Every cubic polynomial with simple roots is affinely equivalent to one of
 \begin{equation}\label{eq:family}
   p_\lambda(z)=(z-1)(z^2+z+\lambda)=z^3+(\lambda-1)z-\lambda,
   \qquad \lambda\in\C\setminus\{-2,\tfrac14\},
 \end{equation}
-whose roots $1$ and $(-1\pm\sqrt{1-4\lambda})/2$ have barycentre $0$
-\cite{CurryGarnettSullivan1983}.  For $\lambda=-2$ and $\lambda=1/4$ the
-polynomial has a double root.  Complex conjugation $\lambda\mapsto\bar\lambda$
-conjugates the corresponding root-finding maps by $z\mapsto\bar z$, which
-preserves spherical measure, so every quantity considered below is
+whose roots $r_1=1$ and $r_{2,3}=(-1\pm\sqrt{1-4\lambda})/2$ have barycentre
+$0$ \cite{CurryGarnettSullivan1983}.  For $\lambda=-2$ and $\lambda=1/4$ the
+polynomial has a double root.  We call $p_\lambda$ the \emph{CGS
+parametrisation}; we use $\lambda$ as a coordinate on parameter planes,
+but not to define the failure probability.  Complex conjugation
+$\lambda\mapsto\bar\lambda$ conjugates all the maps below by $z\mapsto\bar
+z$, which preserves spherical measure, so every quantity we compute is
 symmetric under $\lambda\mapsto\bar\lambda$.
-
-\begin{remark}[Normalisation]\label{rem:normalisation}
-The spherical measure is invariant under the rotations of the sphere but
-not under affine maps $z\mapsto az+b$.  Hence $\Pfail$ is a function on
-the normalised family~\eqref{eq:family} rather than on the moduli space
-of cubics: a different normalisation (for instance, roots of maximal
-modulus $1$) would give different numerical values.  The normalisation
-\eqref{eq:family}, which fixes the barycentre of the roots at $0$ and
-one root at $1$, is the standard one in the literature on cubic Newton
-maps, and in the region where $\Pfail$ is largest the three roots have
-moduli between $1$ and about $1.7$.
-\end{remark}
 
 \subsection{Newton's method}
 
 The Newton map of $p_\lambda$ is
 \begin{equation}\label{eq:newton}
-  N_\lambda(z)=z-\frac{p_\lambda(z)}{p_\lambda'(z)}
-  =\frac{2z^3+\lambda}{3z^2+\lambda-1},
+  N_\lambda(z)=\frac{2z^3+\lambda}{3z^2+\lambda-1},
 \end{equation}
 a rational map of degree $3$.  Since
 $N_\lambda'=p_\lambda p_\lambda''/(p_\lambda')^2$, its four critical
-points are the three roots, which are superattracting fixed points, and
-the inflection point $z=0$ of $p_\lambda$, the \emph{free critical
-point}.  The remaining fixed point $\infty$ is repelling with multiplier
-$3/2$.
+points are the three roots, which are simple critical points and
+superattracting fixed points, and the unique zero $z=0$ of $p_\lambda''$
+(the inflection point of $p_\lambda$), the \emph{free critical point}.
+The remaining fixed point $\infty$ is repelling with multiplier $3/2$.
 
 \subsection{Halley's method}
 
-Halley's method \cite{Halley1694} is the iteration of
-$H(z)=z-2pp'/(2p'^2-pp'')$.  For $p_\lambda$ a direct computation gives
+For $p_\lambda$ a direct computation gives
 \begin{equation}\label{eq:halley}
   H_\lambda(z)=\frac{3z^5-(\lambda-1)z^3+6\lambda z^2+\lambda(\lambda-1)}
                     {6z^4+3(\lambda-1)z^2+3\lambda z+(\lambda-1)^2}.
@@ -241,17 +254,19 @@ For $\lambda\notin\{1,-2,1/4\}$:
   \]
   so each root is a critical point of multiplicity $2$ (cubic
   convergence) and the two remaining critical points are
-  \[
-    c_\pm(\lambda)=\pm\sqrt{(\lambda-1)/6}.
-  \]
+  $c_\pm(\lambda)=\pm\sqrt{(\lambda-1)/6}$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-Direct computation (we checked it with a computer algebra system).  For
-(a), $H_\lambda(z)-z=-2pp'/(2p'^2-pp'')$ vanishes exactly at the zeros of
-$p$ and of $p'$, and the degree count $3+2+1=6=\deg H_\lambda+1$ shows
-there are no other fixed points.
+(b) is a direct computation, which we checked with a computer algebra
+system.  For (a), $H_\lambda(z)-z=-2pp'/(2p'^2-pp'')$ vanishes exactly at
+the zeros of $p$ and of $p'$, which are distinct because the roots are
+simple; the degree count $3+2+1=6=\deg H_\lambda+1$ shows there are no
+other fixed points.  At a zero $\xi$ of $p'$, differentiating
+$H_\lambda(z)-z=-2p\,p'/(2p'^2-pp'')$ and using $p'(\xi)=0$,
+$p(\xi)\neq0$ gives $H_\lambda'(\xi)-1=-2p(\xi)p''(\xi)/(-p(\xi)p''(\xi))=2$;
+the multiplier at $\infty$ follows from $H_\lambda(z)\sim z/2$.
 \end{proof}
 
 With the principal branch of the square root, $c_+$ and $c_-$ are
@@ -259,36 +274,169 @@ interchanged when $\lambda$ crosses the half-line $(-\infty,1)$, so the
 parameter planes of $c_+$ and $c_-$ separately have a seam there, while
 their union does not.
 
-\subsection{Bad parameters and the failure probability}
+\subsection{Bad parameters}
 
 By Fatou's theorem every attracting cycle attracts a critical point
-\cite{Milnor2006}.  Since the roots are superattracting fixed
-points absorbing their own critical points, an attracting cycle
-different from the roots must attract a free critical point.  Hence
-Newton's method has at most one such cycle, and Halley's method at most
-two.
+\cite{Milnor2006}.  Since the roots are superattracting fixed points
+absorbing their own critical points, an attracting cycle different from
+the roots must attract a free critical point.  Hence Newton's method has
+at most one such cycle, and Halley's method at most two.  A parameter is
+\emph{bad} for a method if a free critical point is attracted to a cycle
+different from the roots.  Being bad is a property of the affine class of
+the cubic, by~\eqref{eq:affine}.
 
-\begin{definition}
-A parameter $\lambda$ is \emph{bad} for a method if a free critical point
-is attracted to a cycle different from the roots.  For a method $T_\lambda$
-we define
+%% ===========================================================================
+\section{Normalisation and the failure probability}\label{sec:normalisation}
+%% ===========================================================================
+
+\subsection{Definition}
+
+Let $p$ be a cubic with simple roots $r_1,r_2,r_3$, barycentre
+$\beta=(r_1+r_2+r_3)/3$ and $\rho(p)=\max_j|r_j-\beta|$.  Let
+$A(w)=\rho(p)\,w+\beta$ and $\hat p=\rho(p)^{-3}\,p\circ A$, the monic
+cubic with roots $(r_j-\beta)/\rho(p)$: barycentre $0$ and maximal modulus
+$1$.  Any other affine map with this property differs from $A$ by a
+rotation $w\mapsto e^{i\theta}w$, which is an isometry of the spherical
+metric.
+
+\begin{definition}\label{def:pfail}
+For a root-finding method $T$ ($T=N$ or $T=H$) and a cubic $p$ with simple
+roots, the \emph{failure probability} is
 \[
-  \Pfail(\lambda)=\frac{1}{4\pi}\,
-  \operatorname{area}\bigl\{z\in\Pone:\ T_\lambda^n(z)\not\to\text{root of }
-  p_\lambda\bigr\},
+  \Pfail(p)=\frac{1}{4\pi}\,
+  \operatorname{area}\bigl\{w\in\Pone:\ T_{\hat p}^n(w)\not\to
+  \text{a root of }\hat p\bigr\},
 \]
-the area being taken with respect to the spherical metric (total area
-$4\pi$).
+with spherical area (total area $4\pi$).  By the remark above and
+\eqref{eq:affine}, $\Pfail(p)$ depends only on the affine class of $p$.
 \end{definition}
 
-If $\lambda$ is not bad and $T_\lambda$ is hyperbolic, the non-convergent
-set is the Julia set, which has measure zero, so $\Pfail(\lambda)=0$.  For a bad hyperbolic
-parameter, $\Pfail(\lambda)$ is the spherical area of the basin of the
-extraneous cycle(s).  Our object of study is
-\[
-  \Pfail^{\max}=\sup_{\lambda}\Pfail(\lambda)
-\]
-for Newton's and Halley's methods.
+If the method is hyperbolic at $p$ and $p$ is not bad, the non-convergent
+set is the Julia set, which has measure zero, so $\Pfail(p)=0$.  If $p$ is
+bad and the method is hyperbolic at $p$, $\Pfail(p)$ is the normalised
+spherical area of the basin(s) of the extraneous cycle(s).  For
+non-hyperbolic parameters the Julia set of the quadratic-like restriction
+may have positive area \cite{BuffCheritat2012}; this does not affect any
+of our computations, which are done at hyperbolic parameters.  Our object
+of study is $\sup_p\Pfail(p)$ for Newton's and Halley's methods.
+
+For the family~\eqref{eq:family} the barycentre is already $0$, and
+$\Pfail(p_\lambda)$ is the measure computed for the conjugate cubic
+\begin{equation}\label{eq:scaled}
+  q_\lambda(w)=R^{-3}p_\lambda(Rw)=w^3+\frac{\lambda-1}{R^2}\,w-\frac{\lambda}{R^3},
+  \qquad R=R(\lambda)=\max(1,|r_2|,|r_3|).
+\end{equation}
+We write $\Pcgs(\lambda)$ for the measure computed directly for
+$p_\lambda$ (i.e.\ with $R=1$), and $\Prms$ for the measure computed with
+$R=\bigl(\tfrac13\sum_j|r_j|^2\bigr)^{1/2}$, the root-mean-square
+normalisation, which is also unique up to rotation.
+
+\subsection{The CGS parametrisation is three-to-one}
+
+The family~\eqref{eq:family} fixes one root at $1$.  Sending instead
+$r_2$ or $r_3$ to $1$ by $z\mapsto z/r_j$ (a rotation followed by a
+homothety) gives the same cubic in the parameters
+\begin{equation}\label{eq:reps}
+  \lambda'=\frac{r_3}{r_2^{\,2}},\qquad \lambda''=\frac{r_2}{r_3^{\,2}},
+\end{equation}
+since the parameter is the product of the two roots different from $1$.
+Thus $\Pfail(p_\lambda)=\Pfail(p_{\lambda'})=\Pfail(p_{\lambda''})$, while
+$\Pcgs$ takes in general three different values.  The parameter planes
+of the methods contain three copies of each hyperbolic component,
+related by~\eqref{eq:reps} (and their complex conjugates).  Among the
+three representatives, the one whose root $1$ has maximal modulus
+satisfies $R=1$, so there $\Pcgs=\Pfail$.
+
+\begin{proposition}\label{prop:newton_p2}
+\begin{enumerate}[label=(\alph*)]
+\item The centres of the period-$2$ hyperbolic components of the Newton
+  family $N_\lambda$ are the roots of $\lambda^3-\lambda^2+3\lambda-1$:
+  \[
+    \lambda_R\approx0.36110308,\qquad
+    \lambda_c,\ \bar\lambda_c\approx0.31944846\pm1.63317024\,i.
+  \]
+\item At $\lambda_c$ the roots of $p_{\lambda_c}$ are $1$, $\zeta$ and
+  $\lambda_c/\zeta$, where $|\zeta|=1$ and $\zeta+\zeta^{-1}=w_0\approx0.7693$,
+  the real root of $w^3+3w^2+w-3$ (numerically
+  $\zeta\approx0.3846-0.9231i$); in particular two roots have modulus $1$
+  and the third has modulus $|\lambda_c|\approx1.6641$.
+\item The three centres are the same cubic: the
+  maps~\eqref{eq:reps} send $\lambda_c$ to $\bar\lambda_c$ and to
+  $\lambda_R$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) $N_\lambda(0)=\lambda/(\lambda-1)$ and $N_\lambda(w)=0$ iff
+$2w^3+\lambda=0$.  Substituting $w=\lambda/(\lambda-1)$ and clearing
+denominators gives $\lambda\bigl((\lambda-1)^3+2\lambda^2\bigr)=0$, i.e.\
+$\lambda(\lambda^3-\lambda^2+3\lambda-1)=0$; $\lambda=0$ is excluded since
+then $0$ is a root of $p_0$ and hence a fixed point, and $\lambda=1$ is
+not a root of the cubic.
+
+(b) Let $r$ be a root of $z^2+z+\lambda$, so $\lambda=-r-r^2$.
+Substituting into $\lambda^3-\lambda^2+3\lambda-1$ gives
+$-(r^6+3r^5+4r^4+3r^3+4r^2+3r+1)$, a self-reciprocal polynomial; with
+$w=r+1/r$ it becomes $-r^3(w^3+3w^2+w-3)$.  The cubic $w^3+3w^2+w-3$ has
+one real root $w_0\approx0.7693\in(-2,2)$, which gives the two roots
+$r=\zeta,\bar\zeta$ of $r^2-w_0r+1$, both of modulus $1$; they correspond
+to $\lambda_c$ and $\bar\lambda_c$ (no root of modulus $1$ can give the
+real centre, whose roots $r$ have modulus $\sqrt{\lambda_R}<1$).  The other root of $z^2+z+\lambda$ is $\lambda/r$, of
+modulus $|\lambda|$.
+
+(c) Since $0$ is the barycentre of the roots, the property $N^2(0)=0$ is
+invariant under affine conjugation, so the maps~\eqref{eq:reps} permute
+the three centres.  By (b), sending $\zeta$ to $1$ is a rotation,
+which yields a centre with the same root moduli $1,1,|\lambda_c|$, hence
+not the real one, whose complex roots have modulus
+$\sqrt{\lambda_R}\approx0.6009$; since it differs from $\lambda_c$
+(the rotation moves the root $1$), it is $\bar\lambda_c$.  Sending the
+root of modulus $|\lambda_c|$ to $1$ gives roots of moduli
+$1/|\lambda_c|,1/|\lambda_c|,1$, i.e.\ the real centre $\lambda_R$, and
+indeed $\sqrt{\lambda_R}=1/|\lambda_c|$.
+\end{proof}
+
+In particular $\Pfail(p_{\lambda_c})=\Pcgs(\lambda_R)$, and the value
+$\Pcgs(\lambda_c)\approx1.80\%$ obtained in the CGS parametrisation is that
+of the same cubic with its roots scaled by $|\lambda_c|\approx1.66$
+(Table~\ref{tab:newton_reps}).
+
+\subsection{Dependence on the scale}
+
+To illustrate how much the measure depends on the normalisation, we
+conjugate the period-$2$ Newton centre so that the roots have maximal
+modulus $1/s$.  The failure probability decreases monotonically with $s$
+(Table~\ref{tab:scale}): when the roots are large, the sphere sees mostly
+a neighbourhood of the barycentre, which lies in the immediate basin of
+the extraneous cycle; when they are small, it sees mostly the root basins
+near $\infty$.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+$s$ & 0.25 & 0.35 & 0.5 & 0.7 & 1 & 1.4 & 2 & 2.8 & 4 & 8\\
+\midrule
+$\Pfail$ (\%) & 6.55 & 3.76 & 2.26 & 1.51 & 1.07 & 0.82 & 0.66 & 0.58 &
+0.52 & 0.48\\
+\bottomrule
+\end{tabular}
+\caption{Newton, period-$2$ centre: failure probability when the roots
+are scaled to maximal modulus $1/s$ ($n=8$; $s=1$ is the normalisation of
+Definition~\ref{def:pfail}).}
+\label{tab:scale}
+\end{table}
+
+\begin{remark}[Choice of normalisation]\label{rem:choice}
+Any choice of scale is a convention.  The normalisation of
+Definition~\ref{def:pfail} --- all roots in the closed unit disc, one on
+its boundary --- is the natural one for root finding, and it has a
+practical advantage: since $R(\lambda)\ge1$ in~\eqref{eq:scaled}, passing
+from the CGS parametrisation to it only shrinks the roots, which in all
+our tests decreases the measure; so $\Pfail\le\Pcgs$, and the CGS scans
+of the parameter plane give upper bounds.  We report $\Prms$ as well, to
+show that the conclusions do not depend on the choice.
+\end{remark}
 
 %% ===========================================================================
 \section{Numerical methods}\label{sec:methods}
@@ -297,33 +445,35 @@ for Newton's and Halley's methods.
 All computations were done in Julia \cite{Julia2017} with
 \texttt{RiemannBasins.jl} \cite{RiemannBasins}, which works with
 homogeneous coordinates on $\Pone$ and is described in detail in
-\cite{PcycleBasins2026}.  We summarise the three ingredients.
+\cite{PcycleBasins2026}.
 
 \paragraph{Parameter planes.}  For each $\lambda$ on a grid, the orbit of
-the free critical point is iterated (up to $400$--$600$ steps) in
-homogeneous coordinates.  It is assigned to a root when it enters a
-\emph{trapping disc} of that root, i.e.\ a disc $D$ around the root with
-$T_\lambda(D)$ strictly inside $D$, whose existence certifies convergence
-by the maximum modulus principle (see the section on certified
-stopping in \cite{PcycleBasins2026}).  Otherwise its final segment is searched for a
-periodic cycle (period $\le30$); if one is found the parameter is labelled
-bad and the period is recorded.  Degenerate parameters (two roots closer
-than $10^{-8}$ in the chordal metric) are labelled separately.  The bad
-area of a window is the number of bad grid points times the cell area.
+the free critical point is iterated (up to $400$--$600$ steps).  It is
+assigned to a root when it enters a \emph{trapping disc} of that root,
+i.e.\ a disc $D$ around the root with $T(D)$ strictly inside $D$.  By the
+maximum modulus principle such a disc guarantees convergence; in the
+current implementation the defining inequality is checked at $512$
+points of the boundary circle (see the section on trapping discs in
+\cite{PcycleBasins2026}).  Otherwise the final segment of the orbit is
+searched for a periodic cycle (period $\le30$); if one is found the
+parameter is labelled bad and the period recorded.  Degenerate
+parameters (two roots closer than $10^{-8}$ in the chordal metric) are
+labelled separately.
 
 \paragraph{Centres of hyperbolic components.}  The centre of a component
 of period $q$ is a parameter where the free critical point $c(\lambda)$
 is periodic, $T_\lambda^q(c(\lambda))=c(\lambda)$.  Starting from bad grid
 points we solve this equation by Newton's method in $\lambda$ (numerical
-derivative, tolerance $10^{-13}$) and remove duplicates.  For period $2$
-we also obtain the centres algebraically (Sections~\ref{sec:newton}
-and~\ref{sec:halley}).
+derivative, tolerance $10^{-13}$).  For period $2$ the centres are also
+obtained algebraically (Propositions~\ref{prop:newton_p2}
+and~\ref{prop:halley_p2}).
 
-\paragraph{Failure probability.}  $\Pfail(\lambda)$ is computed with
-the cubic subdivision of the sphere: each of the six faces of an inscribed
-cube is divided into $4^n$ squares, whose centres are projected radially
-onto the sphere, giving $6\cdot4^n$ cells ($n=9$: $1\,572\,864$ cells).
-Each cell is weighted by its exact solid angle
+\paragraph{Failure probability.}  $\Pfail$ is computed for the
+conjugate cubic~\eqref{eq:scaled} with a cubic subdivision of the sphere:
+each of the six faces of an inscribed cube is divided into $4^n$ squares,
+whose centres are projected radially onto the sphere ($6\cdot4^n$ cells;
+$n=9$: $1\,572\,864$ cells).  Each cell is weighted by its exact solid
+angle
 \[
   \omega=\Phi(x_2,y_2)-\Phi(x_1,y_2)-\Phi(x_2,y_1)+\Phi(x_1,y_1),\qquad
   \Phi(x,y)=\arctan\frac{xy}{\sqrt{1+x^2+y^2}},
@@ -331,23 +481,24 @@ Each cell is weighted by its exact solid angle
 for the square $[x_1,x_2]\times[y_1,y_2]$ of a face; equal weights would
 introduce a bias that does not vanish as $n\to\infty$
 \cite{PcycleBasins2026}.  The centre of each cell is iterated at most
-$400$ times and the cell is assigned to a root as soon as the orbit
-enters its trapping disc (``certified stopping'').  $\Pfail$ is the total
-weight of the unassigned cells divided by $4\pi$.  For bad hyperbolic
-parameters the unassigned cells are those in the basin of the extraneous
-cycle, up to cells meeting the Julia set.
+$400$ times and assigned to a root as soon as its orbit enters the
+trapping disc of that root.  $\Pfail$ is the total weight of the
+unassigned cells divided by $4\pi$.
 
-\paragraph{Accuracy.}  The estimator is deterministic, and its error
+\paragraph{Accuracy.}  The estimator is deterministic and its error
 comes from the cells meeting the boundary of the basin.  We estimate it
-empirically from (a) the variation with $n$ at fixed $\lambda$ and
-(b) the point-to-point fluctuation of $\Pfail$ along curves where it
-varies slowly.  For Newton this gives about $\pm0.005$ percentage points
-at $n=8$ and $\pm0.003$ at $n=9$; for Halley about $\pm0.01$ at $n=7$ and
-$\pm0.002$ at $n=8,9$.  Increasing the iteration budget from $400$ to
-$1000$ did not change any value at $n=7$, so the budget is not a source
-of error.  The values reported below should be read with these
-uncertainties; in particular we claim three significant figures for
-Newton and two for Halley.
+in two ways.  (a) \emph{Rotations.}  The three representatives
+\eqref{eq:reps} of a cubic give, after normalisation, the same cubic up to
+a rotation, which changes the position of the subdivision relative to
+the basins.  At $n=9$ the values for the three representatives differ by
+at most $0.004$ percentage points for Newton and $0.002$ for Halley
+(Tables~\ref{tab:newton_reps} and~\ref{tab:halley_p2}).  (b)
+\emph{Refinement.}  The values change by up to $0.02$ percentage points
+between $n=7$ and $n=8$, and by at most $0.007$ between $n=8$ and $n=9$
+(Table~\ref{tab:newton_centre}).  We therefore quote the results at $n=9$
+with an uncertainty of about $\pm0.005$ percentage points.  Increasing
+the iteration budget from $400$ to $1000$ changed no value, so the budget
+is not a source of error.
 
 %% ===========================================================================
 \section{Newton's method}\label{sec:newton}
@@ -357,145 +508,116 @@ Newton and two for Halley.
 
 Figure~\ref{fig:newton_plane} shows the fate of the free critical point
 $0$ of $N_\lambda$ for $\lambda\in[-2,3]\times[-2.5,2.5]$.  The bad set
-(black) consists of small copies of the Mandelbrot set.  Its area in this
-window is $0.00977$, $0.00879$ and $0.00833$ at grid steps $1/64$,
+(black) consists of small copies of the Mandelbrot set.  Its area in
+this window is $0.00977$, $0.00879$ and $0.00833$ at grid steps $1/64$,
 $1/128$ and $1/256$.  At step $1/256$ the extraneous cycles found have
 periods $2$ ($373$ of the $546$ bad grid points), $3$ ($72$), $4$ ($45$),
 $6$ ($20$) and, more rarely, $5,8,9,10,12,15,16,18,20$.
+
+By Proposition~\ref{prop:newton_p2}, the period-$2$ copies centred at
+$\lambda_c$, $\bar\lambda_c$ and $\lambda_R$ are three pictures of the same
+hyperbolic component.  The copies at $\lambda_c$ and $\bar\lambda_c$ are
+the largest ones in the plane; the copy at $\lambda_R$ is its image under
+\eqref{eq:reps}.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.49\textwidth]{figures/newton_plane_full.png}\hfill
 \includegraphics[width=0.49\textwidth]{figures/newton_plane_zoom.png}
-\caption{Newton's method for $p_\lambda$.  Left: parameter plane
-$[-2,3]\times[-2.5,2.5]$; colours indicate the root to which the free
-critical point $0$ converges, black the bad parameters.  Right: the
-period-$2$ Mandelbrot copy centred at $\lambda_c\approx0.3194+1.6332i$
-(window of half-width $0.06$).}
+\caption{Newton's method in the CGS parametrisation.  Left: parameter
+plane $[-2,3]\times[-2.5,2.5]$; colours indicate the root to which the
+free critical point $0$ converges, black the bad parameters.  Right: the
+period-$2$ copy centred at $\lambda_c\approx0.3194+1.6332i$ (window of
+half-width $0.06$).}
 \label{fig:newton_plane}
 \end{figure}
 
-\begin{proposition}\label{prop:newton_p2}
-The centres of the period-$2$ hyperbolic components of the Newton family
-$N_\lambda$ are the roots of $\lambda^3-\lambda^2+3\lambda-1$:
-\[
-  \lambda_R\approx0.36110308,\qquad
-  \lambda_c,\ \bar\lambda_c\approx0.31944846\pm1.63317024\,i.
-\]
-\end{proposition}
+\subsection{The period-$2$ component}
 
-\begin{proof}
-$N_\lambda(0)=\lambda/(\lambda-1)$ and $N_\lambda(w)=0$ iff $2w^3+\lambda=0$.
-Substituting $w=\lambda/(\lambda-1)$ and clearing denominators gives
-$\lambda\bigl((\lambda-1)^3+2\lambda^2\bigr)=0$, i.e.\
-$\lambda(\lambda^3-\lambda^2+3\lambda-1)=0$; $\lambda=0$ is excluded since
-then $0$ is a root of $p_0$ and hence a fixed point.
-\end{proof}
+Table~\ref{tab:newton_reps} gives the failure probability at the three
+representatives of the period-$2$ centre in the three normalisations.
+$\Pfail$ and $\Prms$ agree within the discretisation error, as they must,
+while $\Pcgs$ does not.  Table~\ref{tab:newton_centre} shows the
+convergence in $n$ of $\Pfail$ at the centre (computed at $\lambda_R$,
+where $R=1$).
 
-The copy centred at $\lambda_c$ is the largest one: the window of
-half-width $0.06$ around $\lambda_c$ contains bad area $0.0035$, so this
-copy and its conjugate carry most of the bad area of
-Figure~\ref{fig:newton_plane}.
-
-\subsection{Where is $\Pfail$ largest?}
-
-\paragraph{Global sweep.}  We computed $\Pfail$ ($n=5$) at all $146$ bad
-grid points of step $1/128$.  The ten largest values all lie in the
-copy centred at $\lambda_c$ and in its conjugate (they come in conjugate
-pairs, as they must), with values between $1.76\%$ and $1.84\%$.
-Other copies give clearly smaller values; for example at $n=5$ the
-parameters near the centres of the copies at $1.017+0.961i$ and $1.123+0.548i$ give $0.74\%$
-and $0.23\%$, and the real period-$2$ centre $\lambda_R$ of
-Proposition~\ref{prop:newton_p2} gives $1.0668$, $1.0782$, $1.0718\%$ for
-$n=7,8,9$.
-
-\paragraph{Convergence at the centre.}  Table~\ref{tab:newton_centre}
-shows $\Pfail(\lambda_c)$ as a function of the subdivision level.  The
-values stabilise from $n=8$ on, and we take
-$\Pfail(\lambda_c)\approx1.797\%$.
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lcrrr@{}}
+\toprule
+representative & root moduli & $\Pcgs$ & $\Pfail$ & $\Prms$\\
+\midrule
+$\lambda_c=0.319448+1.633170i$       & $1,\ 1,\ 1.6641$      & 1.7971\% & 1.0752\% & 1.3950\%\\
+$\bar\lambda_c=0.319448-1.633170i$  & $1,\ 1,\ 1.6641$      & 1.7971\% & 1.0752\% & 1.3950\%\\
+$\lambda_R=0.361103$                & $0.6009,\ 0.6009,\ 1$ & 1.0718\% & 1.0718\% & 1.3941\%\\
+\bottomrule
+\end{tabular}
+\caption{Newton: the three representatives of the period-$2$ centre
+($n=9$).}
+\label{tab:newton_reps}
+\end{table}
 
 \begin{table}[ht]
 \centering
 \begin{tabular}{@{}rrr@{}}
 \toprule
-$n$ & cells & $\Pfail(\lambda_c)$ \\
+$n$ & cells & $\Pfail$ \\
 \midrule
-5 & 6\,144     & 1.6931\% \\
-6 & 24\,576    & 1.8092\% \\
-7 & 98\,304    & 1.8134\% \\
-8 & 393\,216   & 1.7945\% \\
-9 & 1\,572\,864 & 1.7971\% \\
+7 & 98\,304     & 1.0668\% \\
+8 & 393\,216    & 1.0782\% \\
+9 & 1\,572\,864 & 1.0718\% \\
 \bottomrule
 \end{tabular}
-\caption{Newton: $\Pfail$ at the centre $\lambda_c\approx0.3194+1.6332i$
-of the largest period-$2$ component.}
+\caption{Newton: convergence of $\Pfail$ at the period-$2$ centre
+(computed at $\lambda_R$).}
 \label{tab:newton_centre}
 \end{table}
 
-\paragraph{Two-dimensional maximisation.}  A $9\times9$ grid of step
-$0.002$ covering the main cardioid of the copy ($n=8$), followed by a
-$5\times5$ refinement of step $0.0005$ ($n=9$), gives the maximum
-$\Pfail=1.8186\%$ at $\lambda\approx0.3255+1.6300i$; at this point
-$\Pfail=1.8137$, $1.8183$, $1.8186\%$ for $n=7,8,9$, compared with
-$1.8134$, $1.7945$, $1.7971\%$ at the centre.  So the maximum is not at
-the centre.
+\paragraph{Two-dimensional maximisation.}  We computed $\Pfail$ on an
+$11\times11$ grid of step $0.0032$ covering the copy centred at
+$\lambda_c$ ($n=8$, all $121$ points bad), followed by a $5\times5$
+refinement of step $0.0008$ around the best point ($n=9$).  The maximum is
+$\Pfail=1.090\%$ at $\lambda\approx0.3274+1.6300i$ (CGS coordinates),
+between the centre and the cusp $\lambda\approx0.3347+1.6264i$ of the
+component, against $1.075\%$ at the centre.  The maximiser lies at the
+edge of the refinement box and the values near it differ by amounts
+comparable to the discretisation error, so it is not well localised: the
+maximum is attained on a flat region rather than at a sharp peak.  For
+$\Prms$ the same search gives $1.415\%$ at $\lambda\approx0.3242+1.6292i$,
+against $1.395\%$ at the centre.
 
-\paragraph{Multiplier coordinate.}  To describe the location of the
-maximum intrinsically we use the multiplier $\rho$ of the extraneous
-$2$-cycle as a coordinate on the hyperbolic component: for $|\rho|<1$ we
-solve $N_\lambda^2(z)=z$, $(N_\lambda^2)'(z)=\rho$ for $(z,\lambda)$ by
-Newton's method with continuation from the centre ($\rho=0$).  The
-internal ray of angle $0$ ($\rho\in[0,1)$) ends at the cusp
-$\lambda\approx0.334693+1.626409i$ ($\rho=1$).
-Figure~\ref{fig:newton_ray} shows:
-\begin{itemize}
-\item along the internal ray of angle $0$ ($n=8$), $\Pfail$ rises from
-  $1.795\%$ at the centre to a plateau of about $1.815\%$ for
-  $0.15\lesssim\rho\lesssim0.45$, and then decreases to $1.736\%$ at
-  $\rho=0.95$; at $n=9$ the values on $[0.175,0.375]$ lie between
-  $1.813\%$ and $1.818\%$, a variation within the discretisation
-  error;
-\item on the circle $|\rho|=0.175$ ($n=8$), $\Pfail$ has a clear
-  structure with amplitude about $0.07$ percentage points: maximum
-  $1.814\%$ near $\arg\rho\approx-10^\circ$ and minimum about
-  $1.742\%$ near $\arg\rho\approx\pm160^\circ$--$180^\circ$.
-\end{itemize}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.49\textwidth]{figures/newton_ray_profile.png}\hfill
-\includegraphics[width=0.49\textwidth]{figures/newton_ray_circle.png}
-\caption{Newton: $\Pfail$ in the multiplier coordinate $\rho$ of the
-largest period-$2$ component.  Left: along the internal ray of angle $0$
-(from the centre $\rho=0$ towards the cusp $\rho=1$).  Right: on the
-circle $|\rho|=0.175$.}
-\label{fig:newton_ray}
-\end{figure}
+\paragraph{Other components.}  In the CGS parametrisation we computed
+$\Pcgs$ ($n=5$) at all $146$ bad grid points of step $1/128$ in the window
+of Figure~\ref{fig:newton_plane}.  The ten largest values lie in the
+copies at $\lambda_c$ and $\bar\lambda_c$; the largest values in other
+copies are below $0.9\%$ (e.g.\ $0.89\%$ and $0.41\%$ in the copies near
+$1.017+0.961i$ and $1.123+0.548i$).  At $n=5$ the error is about $0.1$
+percentage points, but the gap is larger than that.  By
+Remark~\ref{rem:choice}, $\Pfail\le\Pcgs<0.9\%$ on these copies, below the
+value $1.07\%$ of the period-$2$ component.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.6\textwidth]{figures/newton_dyn_centre.png}
-\caption{Dynamical plane of $N_{\lambda_c}$ at the centre of the largest
-period-$2$ component, drawn with the $p$-cycle colouring of
+\caption{Dynamical plane of $N_{\lambda_c}$ (CGS representative) at the
+period-$2$ centre, drawn with the $p$-cycle colouring of
 \cite{PcycleBasins2026} for $p=2$: the large regions are the basins of
 the three roots; the small magenta components form the basin of the
-superattracting extraneous $2$-cycle $\{0,N_{\lambda_c}(0)\}$
-($\approx1.8\%$ of the sphere).}
+superattracting extraneous $2$-cycle $\{0,N_{\lambda_c}(0)\}$.}
 \label{fig:newton_dyn}
 \end{figure}
 
 \begin{expresult}[Newton]\label{res:newton}
-For Newton's method on cubics normalised as in~\eqref{eq:family},
+For Newton's method on cubics normalised with barycentre $0$ and maximal
+root modulus $1$,
 \[
-  \Pfail^{\max}\approx1.82\%.
+  \sup_p\Pfail(p)\approx1.09\%.
 \]
-The maximum is attained in the period-$2$ hyperbolic component centred at
-$\lambda_c\approx0.3194+1.6332i$ (and in its conjugate).  It is not a
-sharp maximum but a plateau close to the internal ray of angle $0$,
-roughly $0.15\lesssim|\rho|\lesssim0.45$, $-20^\circ\lesssim\arg\rho\lesssim0^\circ$,
-where $\rho$ is the multiplier of the extraneous $2$-cycle.  At the centre
-$\Pfail(\lambda_c)\approx1.80\%$; $\Pfail$ decreases towards the cusp and
-towards $\arg\rho\approx180^\circ$.
+The supremum is attained in the period-$2$ hyperbolic component, near but
+not at its centre, where $\Pfail\approx1.075\%$; the maximiser lies
+between the centre and the cusp of the component, on a flat region.
+With the root-mean-square normalisation the corresponding values are
+$1.415\%$ and $1.395\%$.
 \end{expresult}
 
 %% ===========================================================================
@@ -508,28 +630,22 @@ Halley's maps have two free critical points, so the parameter space is
 described by two planes, one for $c_+$ and one for $c_-$
 (Lemma~\ref{lem:halley_crit}).  Figure~\ref{fig:halley_plane} shows their
 union on $[-6,6]^2$: a parameter is bad if at least one of $c_\pm$ is
-captured by an extraneous cycle.  Unlike Newton's plane, there is no
-large Mandelbrot copy: at grid step $1/64$ the bad set is visible only as
-isolated pixels, on the real half-line $\lambda\in(1,2.6)$ and near
-$2.00\pm3.31i$ and $2.94\pm1.24i$.  Zooms at step $1/512$ reveal
-Mandelbrot copies there (Figure~\ref{fig:halley_plane}, right).
-
-In the window $[-2,3]\times[-2.5,2.5]$ used for Newton the bad area of
-Halley's method is $0.00055$ (step $1/128$), sixteen times smaller than
-Newton's.  A scan of the upper half $[-3,4]\times[0,4.5]$ at step $1/256$
-($2\times2\,067\,329$ grid points) finds $118$ bad grid points for $c_-$
-in $14$ connected components and $12$ for $c_+$ in $6$ components, all
-of the latter with $\operatorname{Re}\lambda<1$.  In all the windows with
-$\operatorname{Re}\lambda>1$ that we examined, the critical point $c_+$
-(principal branch) always converges to a root.  We do not have an
-explanation for this.
+captured by an extraneous cycle.  Unlike Newton's plane, there is no large
+Mandelbrot copy: at grid step $1/64$ the bad set is visible only as
+isolated pixels.  Zooms at step $1/512$ reveal Mandelbrot copies there
+(Figure~\ref{fig:halley_plane}, right).  A scan of the upper half
+$[-3,4]\times[0,4.5]$ at step $1/256$ ($2\times2\,067\,329$ grid points)
+finds $118$ bad grid points for $c_-$ in $14$ connected components and
+$12$ for $c_+$ in $6$ components; the total bad area, doubled by
+symmetry, is about $0.004$, compared with $0.0083$ for Newton in the
+window of Figure~\ref{fig:newton_plane}.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.49\textwidth]{figures/halley_plane_wide.png}\hfill
 \includegraphics[width=0.49\textwidth]{figures/halley_copy_D.png}
-\caption{Halley's method for $p_\lambda$.  Left: parameter plane
-$[-6,6]^2$ (union of the planes of $c_+$ and $c_-$; colours give the
+\caption{Halley's method in the CGS parametrisation.  Left: parameter
+plane $[-6,6]^2$ (union of the planes of $c_+$ and $c_-$; colours give the
 root attracting $c_+$, black the bad parameters, visible only as isolated
 pixels at this resolution).  Right: the plane of $c_-$ on
 $[1.8,2.2]\times[3.1,3.5]$, showing the period-$2$ copy centred at
@@ -553,9 +669,11 @@ where
   +3600c^{4}+757c^{3}+300c^{2}+10.
 \end{multline*}
 The factors $c$, $c-1$ and $7c^2+c+1$ correspond to the degenerate
-parameter $\lambda=1$ and to $c$ being a root of $p_\lambda$ (a fixed
-point).  The $15$ roots of $Q$ give the centres of all period-$2$
-hyperbolic components: one real centre and seven complex-conjugate pairs
+parameter $\lambda=1$ and to $c$ being a root of $p_\lambda$.  $Q$ has
+$15$ simple roots, none of which gives $\lambda\in\{-2,1/4\}$; they give
+one real parameter and seven complex-conjugate pairs.  Under the
+maps~\eqref{eq:reps} and complex conjugation these $15$ parameters form
+three classes, i.e.\ three cubics up to complex conjugation
 (Table~\ref{tab:halley_p2}).
 \end{proposition}
 
@@ -563,68 +681,76 @@ hyperbolic components: one real centre and seven complex-conjugate pairs
 Substitute $\lambda=1+6c^2$ into~\eqref{eq:halley}, compose and factor
 the numerator of $H_\lambda^2(c)-c$ (computer algebra).  For $c=1$,
 $\lambda=7$ and $c$ is the root $1$; the zeros of $7c^2+c+1$ are exactly
-the $c$ with $c^2+c+\lambda=0$.
+the $c$ with $c^2+c+\lambda=0$.  The discriminant of $Q$ and the
+resultants of $Q$ with $c^2+1/2$ and $c^2+1/8$ are non-zero.  The classes
+are obtained by evaluating~\eqref{eq:reps} at the $15$ roots.
 \end{proof}
 
 Since $c$ and $-c$ give the same $\lambda$, a root of $Q$ is a centre for
-$c_+$ or for $c_-$ according to the branch; this is indicated in
-Table~\ref{tab:halley_p2}.
+$c_+$ or for $c_-$ according to the branch, as indicated in
+Table~\ref{tab:halley_p2}.  These are the centres of all period-$2$
+components, provided each such component contains a centre; this holds
+when the multiplier of the extraneous cycle is a proper map from the
+component onto the unit disc, which we have not verified near the
+degenerate parameters.
 
 \begin{table}[ht]
 \centering
-\begin{tabular}{@{}llrrr@{}}
+\small
+\begin{tabular}{@{}clcrrr@{}}
 \toprule
-centre $\lambda$ & crit. & $n=7$ & $n=8$ & $n=9$ \\
+class & centre $\lambda$ & crit. & $\Pcgs$ & $\Pfail$ & $\Prms$ \\
 \midrule
-$1.49889895$ (real)            & $c_-$ & 0.2152\% & 0.2320\% & 0.2310\% \\
-$2.00476216+3.29496527i$      & $c_-$ & 0.2134\% & 0.2128\% & 0.2133\% \\
-$0.77818575+0.24815986i$      & $c_+$ & 0.1872\% & 0.1755\% & 0.1767\% \\
-$0.11435098+0.73773480i$      & $c_+$ & 0.1353\% & 0.1481\% & 0.1485\% \\
-$0.32084641+0.13294339i$      & $c_+$ & 0.1191\% & 0.1165\% & 0.1184\% \\
-$-1.97924608+2.68193501i$     & $c_-$ & 0.1063\% & 0.1121\% & 0.1124\% \\
-$-0.76995984+0.83836836i$     & $c_+$ & 0.0979\% & 0.0973\% & 0.0969\% \\
-$0.26205393+0.02817865i$      & $c_+$ & 0.0701\% & 0.0697\% & 0.0696\% \\
+I   & $-1.97924608+2.68193501i$ & $c_-$ & 0.1124\% & 0.0692\% & 0.0867\% \\
+    & $-0.76995984+0.83836836i$ & $c_+$ & 0.0969\% & 0.0698\% & 0.0870\% \\
+    & $\phantom{-}0.26205393+0.02817865i$ & $c_+$ & 0.0696\% & 0.0696\% & 0.0878\% \\
+\midrule
+II  & $\phantom{-}0.11435098+0.73773480i$ & $c_+$ & 0.1485\% & 0.1195\% & 0.1478\% \\
+    & $\phantom{-}0.32084641+0.13294339i$ & $c_+$ & 0.1184\% & 0.1184\% & 0.1475\% \\
+    & $\phantom{-}2.00476216+3.29496527i$ & $c_-$ & 0.2133\% & 0.1173\% & 0.1467\% \\
+\midrule
+III & $\phantom{-}0.77818575+0.24815986i$ & $c_+$ & 0.1767\% & 0.1767\% & 0.1895\% \\
+    & $\phantom{-}1.49889895$ (real)       & $c_-$ & 0.2310\% & 0.1751\% & 0.1898\% \\
 \bottomrule
 \end{tabular}
 \caption{Halley: the period-$2$ centres (one representative of each
-conjugate pair) and $\Pfail$ at the centre for subdivision levels
-$n=7,8,9$.  By Proposition~\ref{prop:halley_p2} the list is complete.}
+conjugate pair), grouped into the three cubics they represent, with the
+failure probability in the three normalisations ($n=9$).}
 \label{tab:halley_p2}
 \end{table}
 
 \subsection{Maximisation}
 
-Table~\ref{tab:halley_p2} covers all period-$2$ components: $\Pfail$ at
-their centres ranges from $0.07\%$ to $0.23\%$, and the largest value
-is attained at the real centre.  On the two largest values we repeated the
-two-dimensional search of Section~\ref{sec:newton} ($11\times11$ grid,
-$n=8$, restricted to bad parameters, then a $5\times5$ refinement with
-$n=9$).  For the real component the maximum is $0.2317\%$ at
-$\lambda\approx1.5004$, against $0.2310\%$ at the centre; for the
-component centred at $2.0048+3.2950i$ it is $0.2141\%$ against
-$0.2133\%$.  Both differences are within the discretisation error: unlike
-Newton's case, $\Pfail$ is essentially constant on these components.
-Components of period $\ge3$ found in the scan give $\Pfail\le0.055\%$
-($n=7$).  Figure~\ref{fig:halley_dyn} shows the dynamical plane at the
-real centre.
+Class III gives the largest value at the centre.  On its largest copy,
+centred at the real parameter $1.4989$, an $11\times11$ grid of step
+$0.002$ ($n=8$, restricted to bad parameters) and a $5\times5$ refinement
+($n=9$) give the maximum $\Pfail=0.1765\%$, against $0.1751\%$ at the
+centre; for $\Prms$, $0.1927\%$ against $0.1898\%$.  The differences are
+of the order of the discretisation error: unlike Newton's case, $\Pfail$
+is essentially constant on this component.  The components of period
+$\ge3$ found in the scan give $\Pcgs\le0.055\%$ ($n=7$), hence, by
+Remark~\ref{rem:choice}, $\Pfail\le0.055\%$.
+Figure~\ref{fig:halley_dyn} shows the dynamical plane at the real centre.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.6\textwidth]{figures/halley_dyn_centre.png}
-\caption{Dynamical plane of $H_\lambda$ at the real period-$2$ centre
-$\lambda\approx1.4989$: basins of the three roots and, in black, the
-basin of the extraneous $2$-cycle through $c_-\approx-0.2884$.}
+\caption{Dynamical plane of $H_\lambda$ (CGS representative) at the real
+period-$2$ centre $\lambda\approx1.4989$: basins of the three roots and,
+in black, the basin of the extraneous $2$-cycle through
+$c_-\approx-0.2884$.}
 \label{fig:halley_dyn}
 \end{figure}
 
 \begin{expresult}[Halley]\label{res:halley}
-For Halley's method on cubics normalised as in~\eqref{eq:family},
+For Halley's method on cubics normalised with barycentre $0$ and maximal
+root modulus $1$,
 \[
-  \Pfail^{\max}\approx0.23\%,
+  \sup_p\Pfail(p)\approx0.18\%,
 \]
-attained at the real period-$2$ hyperbolic component centred at
-$\lambda\approx1.4989$, on which $\Pfail$ is constant within numerical
-accuracy.  This is about eight times smaller than for Newton's method.
+attained in the period-$2$ hyperbolic component of class III, on which
+$\Pfail$ is constant within numerical accuracy ($0.175$--$0.177\%$).  With
+the root-mean-square normalisation the maximum is $0.19\%$.
 \end{expresult}
 
 %% ===========================================================================
@@ -632,65 +758,69 @@ accuracy.  This is about eight times smaller than for Newton's method.
 %% ===========================================================================
 
 \paragraph{Newton versus Halley.}  Halley's method has two free critical
-points and could, in principle, fail more often.  The experiments show
-the opposite: its bad parameters are fewer, and the basins of its
-extraneous cycles are much smaller.  The size of a component in
-parameter space and the size of the corresponding basin in the dynamical
-plane are not related in a simple way: the Halley component centred at
-$2.0048+3.2950i$ has more bad grid points in the scan than the real one,
-but a slightly smaller $\Pfail$.
+points and could, in principle, fail more often.  The experiments show the
+opposite: its bad set is smaller and the basins of its extraneous cycles
+are much smaller.  The ratio of the maximal failure probabilities is
+about $6.2$ in the normalisation of Definition~\ref{def:pfail} and $7.3$
+in the root-mean-square normalisation.  The size of a component in the
+parameter plane is not a good predictor of $\Pfail$: in the CGS
+parametrisation the Halley component centred at $2.0048+3.2950i$ is the
+largest one, but it represents class II, whose failure probability is
+smaller than that of class III.
+
+\paragraph{The role of the normalisation.}  Table~\ref{tab:scale} shows
+that the failure probability of a fixed cubic can be made to vary by an
+order of magnitude by rescaling, and Table~\ref{tab:newton_reps} that the
+CGS parametrisation hides this dependence by mixing three different
+scales.  Values computed in that parametrisation should therefore not be
+compared across parameters.  The comparisons above --- which method
+fails more, which component maximises $\Pfail$ --- are the same in the two
+intrinsic normalisations we used.
 
 \paragraph{The role of the period.}  In both methods the largest values
 of $\Pfail$ occur on period-$2$ components, and higher periods give much
-smaller values.  This suggests:
+smaller values.
 
 \begin{conjecture}\label{conj:period2}
-For Newton's and Halley's methods on the family~\eqref{eq:family},
-$\Pfail^{\max}$ is attained on a hyperbolic component of period $2$.
+For Newton's and Halley's methods on cubics normalised as in
+Definition~\ref{def:pfail}, $\sup\Pfail$ is attained on a hyperbolic
+component of period $2$.
 \end{conjecture}
-
-A heuristic reason is that the basin of an extraneous $q$-cycle contains
-$q$ immediate basins whose preimages must fit between the basins of the
-three roots, and the latter are large because the roots are
-superattracting; but we have no quantitative argument.
-
-\paragraph{Shape of the maximum.}  For Newton, $\Pfail$ varies by about
-$4\%$ (relative) over the main cardioid of the period-$2$ copy, with a
-plateau near the internal ray of angle $0$.  For Halley we could not
-detect any variation over the components.  Whether the plateau for
-Newton hides a single smooth maximum, and why it lies in the direction
-of the cusp, are open questions.
 
 \paragraph{Limitations.}
 \begin{enumerate}[label=(\arabic*)]
-\item The search is numerical: we cannot exclude a component too small
-  to be detected at our grid steps (area below about $1.5\times10^{-5}$
-  for Halley at step $1/256$) with a larger $\Pfail$.  For Halley the
-  algebraic list of period-$2$ centres (Proposition~\ref{prop:halley_p2})
-  makes the search exhaustive among period-$2$ components.
+\item The search is numerical.  We cannot exclude a component too small
+  to be detected at our grid steps with a larger $\Pfail$.  Among
+  period-$2$ components the list of centres is complete
+  (Propositions~\ref{prop:newton_p2} and~\ref{prop:halley_p2}), up to the
+  properness assumption stated after Proposition~\ref{prop:halley_p2}.
+\item The inequality $\Pfail\le\Pcgs$ used to discard other components
+  rests on the observed monotonicity of the measure under shrinking of the
+  roots (Table~\ref{tab:scale}), not on a proof.
 \item The trapping discs are verified on $512$ points of the boundary
-  circle rather than with interval arithmetic, and the measure is
-  estimated with an empirical error; a computer-assisted proof of upper
+  circle rather than with interval arithmetic, and the error of the
+  measure is estimated empirically; a computer-assisted proof of upper
   bounds would require both to be made rigorous.
-\item As explained in Remark~\ref{rem:normalisation}, $\Pfail$ depends
-  on the normalisation of the family.
+\item The results refer to hyperbolic parameters; see the remark after
+  Definition~\ref{def:pfail}.
 \end{enumerate}
 
 \paragraph{Further work.}  The same question can be asked for
 Chebyshev's method (degree $7$, six free critical points, for which
 parameter planes have been computed in \cite{CamposEtAl2024}), for the
-relaxed Newton method \cite{Gutierrez2016Measures}, and for polynomials
-of higher degree, where several free critical points interact.
+relaxed Newton method \cite{Gutierrez2016Measures}, and for polynomials of
+higher degree, where several free critical points interact and where the
+normalisation of Definition~\ref{def:pfail} still applies.
 
 %% ===========================================================================
 \section{Reproducibility}\label{sec:repro}
 %% ===========================================================================
 
-All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins},
-in particular the functions \texttt{parameter\_plane},
+All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins}, in
+particular the functions \texttt{parameter\_plane},
 \texttt{bad\_parameter\_area} and \texttt{basin\_measure} (with
-\texttt{stopping=:certified}), and run on a laptop with $10$ threads.  The scripts, in the directory
-\texttt{scripts/} of the repository, are:
+\texttt{stopping=:certified}, i.e.\ trapping-disc stopping).  The scripts,
+in the directory \texttt{scripts/} of the repository, are:
 \begin{center}
 \small
 \begin{tabular}{@{}ll@{}}
@@ -698,27 +828,25 @@ in particular the functions \texttt{parameter\_plane},
 script & content \\
 \midrule
 \texttt{cubic\_newton.jl}               & Newton parameter plane, bad area \\
-\texttt{cubic\_newton\_refine.jl}       & global sweep and local search \\
-\texttt{cubic\_newton\_profile.jl}      & convergence at the centre \\
-\texttt{cubic\_newton\_max2d.jl}        & 2D maximum \\
-\texttt{cubic\_newton\_internal\_ray.jl} & multiplier coordinate \\
+\texttt{cubic\_newton\_refine.jl}       & global sweep (CGS) \\
 \texttt{cubic\_halley.jl}               & Halley parameter planes \\
 \texttt{cubic\_halley\_copies.jl}       & fine windows and centres \\
-\texttt{cubic\_halley\_max2d.jl}        & 2D maximum \\
 \texttt{cubic\_halley\_scan.jl}         & scan at step $1/256$ \\
-\texttt{cubic\_period2\_centres.jl}     & $\Pfail$ at all period-2 centres \\
+\texttt{cubic\_period2\_centres.jl}     & $\Pcgs$ at all period-$2$ centres \\
+\texttt{cubic\_normalisation.jl}        & normalisations, scale, 2D maxima \\
+\texttt{cubic\_timing.jl}               & computing times \\
 \bottomrule
 \end{tabular}
 \end{center}
-Their outputs (tables in Markdown and figures) are in
-\texttt{docs/experiments/cubic\_newton/} and
-\texttt{docs/experiments/cubic\_halley/}.  Computing $\Pfail$ at one parameter
-takes about $0.3$, $1.1$ and $4.4$\,s for $n=7,8,9$ with Newton's method
-and $0.2$, $0.7$ and $2.6$\,s with Halley's method (Julia~1.13, Apple~M1,
-$10$ threads); the cost grows linearly with the number $6\cdot4^n$ of
-cells, and Halley's method is faster because of its cubic convergence.
-All the experiments of this paper together take a few minutes on such a
-laptop.
+{\sloppy Their outputs (tables in Markdown and figures) are in
+\texttt{docs/experiments/cubic\_newton/},
+\texttt{docs/experiments/cubic\_halley/} and
+\texttt{docs/experiments/cubic\_normalisation/}.  Computing $\Pfail$ at
+one parameter takes about $0.3$, $1.1$ and $4.4$\,s for $n=7,8,9$ with
+Newton's method and $0.2$, $0.7$ and $2.6$\,s with Halley's method
+(Julia~1.13, Apple~M1, $10$ threads); the cost grows linearly with the
+number $6\cdot4^n$ of cells, and Halley's method is faster because of its
+cubic convergence.  \todo{Repository URL, commit hash and Zenodo DOI.}\par}
 
 %% ---------------------------------------------------------------------------
 \bibliographystyle{plain}
