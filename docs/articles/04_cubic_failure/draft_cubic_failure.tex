@@ -528,7 +528,9 @@ the largest ones in the plane; the copy at $\lambda_R$ is its image under
 plane $[-2,3]\times[-2.5,2.5]$; colours indicate the root to which the
 free critical point $0$ converges, black the bad parameters.  Right: the
 period-$2$ copy centred at $\lambda_c\approx0.3194+1.6332i$ (window of
-half-width $0.06$).}
+half-width $0.06$); the dark grey rim consists of undetermined parameters,
+where the orbit of $0$ converges too slowly to be classified (near the
+parabolic boundary of the component).}
 \label{fig:newton_plane}
 \end{figure}
 
@@ -599,11 +601,11 @@ value $1.07\%$ of the period-$2$ component.
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.6\textwidth]{figures/newton_dyn_centre.png}
-\caption{Dynamical plane of $N_{\lambda_c}$ (CGS representative) at the
-period-$2$ centre, drawn with the $p$-cycle colouring of
-\cite{PcycleBasins2026} for $p=2$: the large regions are the basins of
-the three roots; the small magenta components form the basin of the
-superattracting extraneous $2$-cycle $\{0,N_{\lambda_c}(0)\}$.}
+\caption{Dynamical plane of Newton's method for the normalised cubic of
+the period-$2$ centre (representative $\lambda_R$, roots of maximal
+modulus $1$, white dots), $[-1.6,1.6]^2$.  Colours: basins of the three
+roots; black: basin of the superattracting extraneous $2$-cycle
+($\Pfail\approx1.07\%$ of the sphere).}
 \label{fig:newton_dyn}
 \end{figure}
 
@@ -629,10 +631,10 @@ $1.415\%$ and $1.395\%$.
 Halley's maps have two free critical points, so the parameter space is
 described by two planes, one for $c_+$ and one for $c_-$
 (Lemma~\ref{lem:halley_crit}).  Figure~\ref{fig:halley_plane} shows their
-union on $[-6,6]^2$: a parameter is bad if at least one of $c_\pm$ is
-captured by an extraneous cycle.  Unlike Newton's plane, there is no large
-Mandelbrot copy: at grid step $1/64$ the bad set is visible only as
-isolated pixels.  Zooms at step $1/512$ reveal Mandelbrot copies there
+union on $[-3,4]\times[-3.5,3.5]$: a parameter is bad if at least one of
+$c_\pm$ is captured by an extraneous cycle.  Unlike Newton's plane, there
+is no large Mandelbrot copy: at grid step $1/256$ the bad set consists of
+isolated groups of a few pixels, which have been enlarged in the figure.  Zooms at step $1/512$ reveal Mandelbrot copies there
 (Figure~\ref{fig:halley_plane}, right).  A scan of the upper half
 $[-3,4]\times[0,4.5]$ at step $1/256$ ($2\times2\,067\,329$ grid points)
 finds $118$ bad grid points for $c_-$ in $14$ connected components and
@@ -645,9 +647,10 @@ window of Figure~\ref{fig:newton_plane}.
 \includegraphics[width=0.49\textwidth]{figures/halley_plane_wide.png}\hfill
 \includegraphics[width=0.49\textwidth]{figures/halley_copy_D.png}
 \caption{Halley's method in the CGS parametrisation.  Left: parameter
-plane $[-6,6]^2$ (union of the planes of $c_+$ and $c_-$; colours give the
-root attracting $c_+$, black the bad parameters, visible only as isolated
-pixels at this resolution).  Right: the plane of $c_-$ on
+plane $[-3,4]\times[-3.5,3.5]$ (union of the planes of $c_+$ and $c_-$;
+colours give the root attracting $c_+$; black: bad parameters, drawn as
+discs of radius $5$ pixels, i.e.\ about $0.02$, since otherwise they would
+not be visible).  Right: the plane of $c_-$ on
 $[1.8,2.2]\times[3.1,3.5]$, showing the period-$2$ copy centred at
 $\lambda\approx2.0048+3.2950i$ with its period-$4$ bulb.}
 \label{fig:halley_plane}
@@ -730,15 +733,17 @@ of the order of the discretisation error: unlike Newton's case, $\Pfail$
 is essentially constant on this component.  The components of period
 $\ge3$ found in the scan give $\Pcgs\le0.055\%$ ($n=7$), hence, by
 Remark~\ref{rem:choice}, $\Pfail\le0.055\%$.
-Figure~\ref{fig:halley_dyn} shows the dynamical plane at the real centre.
+Figure~\ref{fig:halley_dyn} shows the dynamical plane of the normalised
+cubic of class III.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.6\textwidth]{figures/halley_dyn_centre.png}
-\caption{Dynamical plane of $H_\lambda$ (CGS representative) at the real
-period-$2$ centre $\lambda\approx1.4989$: basins of the three roots and,
-in black, the basin of the extraneous $2$-cycle through
-$c_-\approx-0.2884$.}
+\caption{Dynamical plane of Halley's method for the normalised cubic of
+class III (representative $\lambda\approx0.7782+0.2482i$, roots of maximal
+modulus $1$, white dots), $[-1.6,1.6]^2$.  Black: basin of the
+extraneous $2$-cycle through the free critical point
+($\Pfail\approx0.18\%$).}
 \label{fig:halley_dyn}
 \end{figure}
 
