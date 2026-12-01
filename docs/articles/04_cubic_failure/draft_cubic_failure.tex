@@ -405,8 +405,9 @@ copy centred at $\lambda_c$ and in its conjugate (they come in conjugate
 pairs, as they must), with values between $1.76\%$ and $1.84\%$.
 Other copies give clearly smaller values; for example at $n=5$ the
 parameters near the centres of the copies at $1.017+0.961i$ and $1.123+0.548i$ give $0.74\%$
-and $0.23\%$, and the real period-$2$ centre $\lambda_R$ gives
-\todo{exp12: value at $n=9$}.
+and $0.23\%$, and the real period-$2$ centre $\lambda_R$ of
+Proposition~\ref{prop:newton_p2} gives $1.0668$, $1.0782$, $1.0718\%$ for
+$n=7,8,9$.
 
 \paragraph{Convergence at the centre.}  Table~\ref{tab:newton_centre}
 shows $\Pfail(\lambda_c)$ as a function of the subdivision level.  The
@@ -578,22 +579,24 @@ centre $\lambda$ & crit. & $n=7$ & $n=8$ & $n=9$ \\
 $1.49889895$ (real)            & $c_-$ & 0.2152\% & 0.2320\% & 0.2310\% \\
 $2.00476216+3.29496527i$      & $c_-$ & 0.2134\% & 0.2128\% & 0.2133\% \\
 $0.77818575+0.24815986i$      & $c_+$ & 0.1872\% & 0.1755\% & 0.1767\% \\
-$0.32084641+0.13294339i$      & $c_+$ & 0.1191\% & 0.1168\% & 0.1184\% \\
+$0.11435098+0.73773480i$      & $c_+$ & 0.1353\% & 0.1481\% & 0.1485\% \\
+$0.32084641+0.13294339i$      & $c_+$ & 0.1191\% & 0.1165\% & 0.1184\% \\
 $-1.97924608+2.68193501i$     & $c_-$ & 0.1063\% & 0.1121\% & 0.1124\% \\
 $-0.76995984+0.83836836i$     & $c_+$ & 0.0979\% & 0.0973\% & 0.0969\% \\
-$0.11435098+0.73773480i$      & $c_+$ & \todo{exp12} & & \\
-$0.26205393+0.02817865i$      & $c_+$ & \todo{exp12} & & \\
+$0.26205393+0.02817865i$      & $c_+$ & 0.0701\% & 0.0697\% & 0.0696\% \\
 \bottomrule
 \end{tabular}
 \caption{Halley: the period-$2$ centres (one representative of each
 conjugate pair) and $\Pfail$ at the centre for subdivision levels
-$n=7,8,9$.}
+$n=7,8,9$.  By Proposition~\ref{prop:halley_p2} the list is complete.}
 \label{tab:halley_p2}
 \end{table}
 
 \subsection{Maximisation}
 
-On the two largest values of Table~\ref{tab:halley_p2} we repeated the
+Table~\ref{tab:halley_p2} covers all period-$2$ components: $\Pfail$ at
+their centres ranges from $0.07\%$ to $0.23\%$, and the largest value
+is attained at the real centre.  On the two largest values we repeated the
 two-dimensional search of Section~\ref{sec:newton} ($11\times11$ grid,
 $n=8$, restricted to bad parameters, then a $5\times5$ refinement with
 $n=9$).  For the real component the maximum is $0.2317\%$ at
