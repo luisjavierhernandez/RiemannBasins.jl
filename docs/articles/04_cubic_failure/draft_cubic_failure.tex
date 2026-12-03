@@ -151,7 +151,7 @@ homothety, and the values of the failure probability differ
 \paragraph{Results.}  We normalise cubics so that the roots have
 barycentre $0$ and maximal modulus $1$, and compute the failure
 probability $\Pfail$ with the spherical measure algorithms of the package
-\texttt{RiemannBasins.jl} \cite{RiemannBasins,PcycleBasins2026}.  Our main
+\texttt{RiemannBasins.jl} \cite{RiemannBasins2026,PcycleBasins2026}.  Our main
 findings are:
 
 \begin{enumerate}[label=(\roman*)]
@@ -178,8 +178,8 @@ findings are:
   the maxima are the same (Section~\ref{sec:discussion}).
 \end{enumerate}
 
-All scripts and data are part of the public repository of
-\texttt{RiemannBasins.jl} (Section~\ref{sec:repro}).
+All scripts and data are archived on Zenodo together with
+\texttt{RiemannBasins.jl} \cite{RiemannBasins2026} (Section~\ref{sec:repro}).
 
 %% ===========================================================================
 \section{Setting}\label{sec:setting}
@@ -443,7 +443,7 @@ show that the conclusions do not depend on the choice.
 %% ===========================================================================
 
 All computations were done in Julia \cite{Julia2017} with
-\texttt{RiemannBasins.jl} \cite{RiemannBasins}, which works with
+\texttt{RiemannBasins.jl} \cite{RiemannBasins2026}, which works with
 homogeneous coordinates on $\Pone$ and is described in detail in
 \cite{PcycleBasins2026}.
 
@@ -855,7 +855,7 @@ normalisation of Definition~\ref{def:pfail} still applies.
 \section{Reproducibility}\label{sec:repro}
 %% ===========================================================================
 
-All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins}, in
+All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins2026}, in
 particular the functions \texttt{parameter\_plane},
 \texttt{bad\_parameter\_area} and \texttt{basin\_measure} (with
 \texttt{stopping=:certified}, i.e.\ trapping-disc stopping).  The scripts,
@@ -887,7 +887,11 @@ one parameter takes about $0.3$, $1.1$ and $4.4$\,s for $n=7,8,9$ with
 Newton's method and $0.2$, $0.7$ and $2.6$\,s with Halley's method
 (Julia~1.13, Apple~M1, $10$ threads); the cost grows linearly with the
 number $6\cdot4^n$ of cells, and Halley's method is faster because of its
-cubic convergence.  \todo{Repository URL, commit hash and Zenodo DOI.}\par}
+cubic convergence.  The version of the package and scripts used in this
+paper is archived on Zenodo as release v1.0.0
+(\href{https://doi.org/10.5281/zenodo.24771941}{doi:10.5281/zenodo.24771941}),
+corresponding to commit \texttt{d3eec21} of
+\url{https://github.com/luisjavierhernandez/RiemannBasins.jl}.\par}
 
 %% ---------------------------------------------------------------------------
 \bibliographystyle{plain}
