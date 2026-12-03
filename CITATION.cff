@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "RiemannBasins.jl: Visualisation of attraction basins of rational maps on the Riemann sphere"
+type: software
+authors:
+  - family-names: "Hernández Paricio"
+    given-names: "Luis Javier"
+    affiliation: "Departamento de Matemáticas y Computación, Universidad de La Rioja"
+    orcid: "https://orcid.org/0000-0003-4528-7781"
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/luisjavierhernandez/RiemannBasins.jl"
+keywords:
+  - Julia
+  - complex dynamics
+  - Riemann sphere
+  - rational maps
+  - basins of attraction
+  - Newton's method
+  - Halley's method

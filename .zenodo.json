@@ -1,0 +1,44 @@
+{
+  "title": "RiemannBasins.jl: Visualisation of attraction basins of rational maps on the Riemann sphere",
+  "upload_type": "software",
+  "description": "<p><code>RiemannBasins.jl</code> is a Julia package for computing and visualising basins of attraction of rational maps on the Riemann sphere P<sup>1</sup>(C), using homogeneous coordinates throughout so that the point at infinity and its basin are always included.</p><p>Features include: critical-orbit analysis and detection of attracting and superattracting p-cycles; basin portraits for p-cycles with perceptually uniform (LCHab) and colour-blind-safe colourings; spherical basin measures by a cubic subdivision of the sphere with exact solid-angle weights; certified stopping by trapping discs; Green functions, equipotentials and external rays; Leau&ndash;Fatou analysis of parabolic points; parameter planes of one-parameter families; and 3-D relief surfaces.</p><p>The repository also contains the scripts and data of the experiments of the accompanying articles, in particular the study of the spherical measure of non-convergent initial points of Newton's and Halley's methods on cubics (<code>scripts/cubic_*.jl</code>, <code>docs/experiments/</code>).</p>",
+  "creators": [
+    {
+      "name": "Hernández Paricio, Luis Javier",
+      "affiliation": "Departamento de Matemáticas y Computación, Universidad de La Rioja, Logroño, Spain",
+      "orcid": "0000-0003-4528-7781"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "Julia",
+    "complex dynamics",
+    "Riemann sphere",
+    "rational maps",
+    "basins of attraction",
+    "periodic cycles",
+    "Newton's method",
+    "Halley's method",
+    "parameter planes",
+    "spherical measure"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.13140/RG.2.2.35066.44486",
+      "relation": "isDerivedFrom",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.1016/j.topol.2023.108578",
+      "relation": "references",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.1007/978-3-319-39228-8_9",
+      "relation": "references",
+      "scheme": "doi"
+    }
+  ],
+  "notes": "This version builds on an earlier version of the package and on joint work with V. Álvarez-Aparicio, J. M. García-Calcines, J. M. Gutiérrez-Jiménez and M. T. Rivas-Rodríguez, as well as on published results such as J. Milnor, Dynamics in One Complex Variable. Development was assisted by Claude (Anthropic).",
+  "language": "eng"
+}

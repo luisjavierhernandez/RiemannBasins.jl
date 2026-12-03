@@ -111,6 +111,15 @@ If you use `RiemannBasins.jl` in your research, please cite:
 
 ---
 
+## Acknowledgements
+
+This version of the package builds on an earlier version and on joint work with
+V. Álvarez-Aparicio, J. M. García-Calcines, J. M. Gutiérrez-Jiménez and
+M. T. Rivas-Rodríguez, and on published results such as J. Milnor,
+*Dynamics in One Complex Variable*. Development was assisted by Claude (Anthropic).
+
+---
+
 ## License
 
 MIT © 2026 Luis Javier Hernández Paricio — see [LICENSE](LICENSE).
