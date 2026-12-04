@@ -523,6 +523,90 @@ barridos CGS del plano de parámetros dan cotas superiores.  Damos también
 $\Prms$ para mostrar que las conclusiones no dependen de la elección.
 \end{remark}
 
+\subsection{Semicontinuidad y existencia de máximo}
+
+Como $\Pfail$ solo depende de la clase afín de la cúbica, es una función
+sobre el conjunto
+\[
+  \mathcal{C}=\bigl\{q(w)=w^3+aw+b:\ \max_j|r_j|=1\bigr\}\big/\,
+  (w\mapsto e^{i\theta}w),
+\]
+donde $r_1,r_2,r_3$ son las raíces de $q$ (de baricentro $0$), o, más
+precisamente, sobre su abierto $\mathcal{C}^\ast$ de cúbicas con raíces
+simples.  El conjunto de coeficientes $(a,b)\in\C^2$ de tales
+cúbicas es cerrado y acotado, de modo que $\mathcal{C}$ es compacto.  Su
+complementario $\mathcal{D}=\mathcal{C}\setminus\mathcal{C}^\ast$ está
+formado por las cúbicas con una raíz doble ($4a^3+27b^2=0$; una raíz
+triple es imposible porque el baricentro es $0$ y el módulo máximo es
+$1$).  Para el método de Halley añadimos también a $\mathcal{D}$ las
+cúbicas $w^3+b$ ($a=0$), en las que el grado de $H_q$ baja
+(Lema~\ref{lem:halley_crit} con $\lambda=1$).
+
+\begin{proposition}\label{prop:usc}
+Para los métodos de Newton y de Halley, $\Pfail$ es semicontinua
+superiormente en $\mathcal{C}\setminus\mathcal{D}$:
+$\limsup_{q\to q_0}\Pfail(q)\le\Pfail(q_0)$ para toda
+$q_0\in\mathcal{C}\setminus\mathcal{D}$.  Esto vale en todas esas
+cúbicas, hiperbólicas o no.
+\end{proposition}
+
+\begin{proof}
+Sea $T_q$ la aplicación del método para $q$ y $B(q)\subset\Pone$ la unión
+de las cuencas de las tres raíces, de modo que
+$\Pfail(q)=1-\operatorname{área}(B(q))/4\pi$.  Cerca de $q_0$ las
+aplicaciones $T_q$ tienen grado constante y coeficientes que dependen
+continuamente de $(a,b)$, así que $T_q\to T_{q_0}$ y $T_q'\to T_{q_0}'$
+uniformemente en compactos de la carta afín alejados de los polos, y
+$T_q\to T_{q_0}$ uniformemente en $\Pone$ en la métrica cordal; las raíces
+$\rho_j(q)$ son simples y dependen continuamente de $q$.  Como cada
+$\rho_j(q_0)$ es un punto fijo superatractor, existe $r>0$ tal que
+$|T_{q_0}(z)-\rho_j(q_0)|\le\tfrac14|z-\rho_j(q_0)|$ para
+$|z-\rho_j(q_0)|\le2r$; por la convergencia uniforme de $T_q$ y $T_q'$
+cerca de las raíces, para $q$ próximo a $q_0$ los discos
+$D_j(q)=\{|z-\rho_j(q)|\le r\}$ cumplen
+$|T_q(z)-\rho_j(q)|\le\tfrac12|z-\rho_j(q)|$ en $D_j(q)$, de modo que son
+discos atrapantes para $T_q$ y toda órbita que entra en ellos converge a
+una raíz.  Sea $K\subset B(q_0)$ compacto.  Cada punto de $K$ tiene un
+iterado en el interior de $\bigcup_jD_j(q_0)$, y como estos discos son
+invariantes hacia delante y la condición es abierta, la compacidad da un
+único $N$ con
+$T_{q_0}^N(K)\subset\bigcup_j\{|z-\rho_j(q_0)|<r/2\}$.  Como
+$T_q^N\to T_{q_0}^N$ uniformemente en $\Pone$ y $\rho_j(q)\to\rho_j(q_0)$,
+para $q$ próximo a $q_0$ se tiene $T_q^N(K)\subset\bigcup_jD_j(q)$, luego
+$K\subset B(q)$ y $\operatorname{área}(B(q))\ge\operatorname{área}(K)$.
+Por la regularidad interior de la medida esférica,
+$\liminf_{q\to q_0}\operatorname{área}(B(q))\ge\operatorname{área}(B(q_0))$,
+que es lo que se quería probar.
+\end{proof}
+
+\begin{remark}[¿Cuándo es el supremo un máximo?]\label{rem:max}
+Las infinitas componentes hiperbólicas no impiden que el supremo se
+alcance.  Supongamos que
+\begin{equation}\label{eq:degenerate}
+  \lim_{q\to\mathcal{D}}\Pfail(q)=0 .
+\end{equation}
+Entonces, extendiendo $\Pfail$ por $0$ en $\mathcal{D}$, la
+Proposición~\ref{prop:usc} la convierte en una función semicontinua
+superiormente en el compacto $\mathcal{C}$, que por tanto alcanza su
+máximo, y el máximo se alcanza en una cúbica con raíces simples salvo que
+$\Pfail\equiv0$.  Si los valores en una sucesión de componentes, por
+pequeñas que sean, se acercaran al supremo, las componentes se
+acumularían en una cúbica en la que $\Pfail$ es al menos el límite.  El
+maximizador podría ser a priori una cúbica no hiperbólica; nuestros
+cálculos lo sitúan dentro de la componente de periodo $2$, donde $\Pfail$
+es continua, porque las cuencas se mueven por un movimiento holomorfo
+cuasiconforme y el conjunto de Julia tiene área nula.  No hemos
+demostrado~\eqref{eq:degenerate}.  En una cúbica con raíz doble el método
+de Newton converge fuera del conjunto de Julia (la raíz doble es un punto
+fijo atractor de multiplicador $1/2$, que atrae al punto crítico
+restante), pero en los parámetros degenerados se acumulan infinitas copias
+de Mandelbrot; heurísticamente, tras normalizar, la dinámica ajena tiene
+lugar en un entorno cada vez más pequeño de las dos raíces casi iguales.
+Los datos apoyan~\eqref{eq:degenerate}: cerca de $\lambda=1/4$ obtenemos
+$\Pfail\le0.07\%$ (Halley, periodo $2$), como mucho $0.007\%$ (Halley,
+periodo $3$) y $0.04\%$ (Newton, periodo $4$).
+\end{remark}
+
 %% ===========================================================================
 \section{Métodos numéricos}\label{sec:methods}
 %% ===========================================================================
@@ -929,6 +1013,10 @@ hiperbólica de periodo $2$.
 \item La desigualdad $\Pfail\le\Pcgs$ usada para descartar otras
   componentes se basa en la monotonía observada de la medida al encoger
   las raíces (Tabla~\ref{tab:scale}), no en una demostración.
+\item Que el supremo sea un máximo se sigue de la
+  Proposición~\ref{prop:usc} solo bajo la hipótesis
+  \eqref{eq:degenerate} sobre las cúbicas que degeneran
+  (Observación~\ref{rem:max}).
 \item Los discos atrapantes se verifican en $512$ puntos de la
   circunferencia frontera y no con aritmética de intervalos, y el error de
   la medida se estima empíricamente; una demostración asistida por

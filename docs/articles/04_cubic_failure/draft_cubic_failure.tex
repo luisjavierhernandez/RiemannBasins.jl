@@ -503,6 +503,86 @@ of the parameter plane give upper bounds.  We report $\Prms$ as well, to
 show that the conclusions do not depend on the choice.
 \end{remark}
 
+\subsection{Semicontinuity and existence of a maximum}
+
+Since $\Pfail$ only depends on the affine class of the cubic, it is a
+function on the set
+\[
+  \mathcal{C}=\bigl\{q(w)=w^3+aw+b:\ \max_j|r_j|=1\bigr\}\big/\,
+  (w\mapsto e^{i\theta}w),
+\]
+where $r_1,r_2,r_3$ are the roots of $q$ (whose barycentre is $0$), or
+more precisely on its open subset $\mathcal{C}^\ast$ of cubics with
+simple roots.  The set of coefficients $(a,b)\in\C^2$ of such cubics is
+closed and bounded, so $\mathcal{C}$ is compact.  Its complement
+$\mathcal{D}=\mathcal{C}\setminus\mathcal{C}^\ast$ consists of the cubics
+with a double root ($4a^3+27b^2=0$; a triple root is impossible because
+the barycentre is $0$ and the maximal modulus is $1$).  For Halley's
+method we also add to $\mathcal{D}$ the cubics $w^3+b$ ($a=0$), at which
+the degree of $H_q$ drops (Lemma~\ref{lem:halley_crit} with $\lambda=1$).
+
+\begin{proposition}\label{prop:usc}
+For Newton's and Halley's methods, $\Pfail$ is upper semicontinuous on
+$\mathcal{C}\setminus\mathcal{D}$:
+$\limsup_{q\to q_0}\Pfail(q)\le\Pfail(q_0)$ for every
+$q_0\in\mathcal{C}\setminus\mathcal{D}$.  This holds at all such cubics,
+hyperbolic or not.
+\end{proposition}
+
+\begin{proof}
+Let $T_q$ denote the root-finding map of $q$ and $B(q)\subset\Pone$ the
+union of the basins of the three roots, so that
+$\Pfail(q)=1-\operatorname{area}(B(q))/4\pi$.  Near $q_0$ the maps $T_q$
+have constant degree and coefficients depending continuously on $(a,b)$,
+so $T_q\to T_{q_0}$ and $T_q'\to T_{q_0}'$ uniformly on compact sets of
+the affine chart away from the poles, and $T_q\to T_{q_0}$ uniformly on
+$\Pone$ in the chordal metric; the roots $\rho_j(q)$ are simple and depend
+continuously on $q$.  Since each $\rho_j(q_0)$ is a superattracting fixed
+point, there is $r>0$ such that
+$|T_{q_0}(z)-\rho_j(q_0)|\le\tfrac14|z-\rho_j(q_0)|$ for
+$|z-\rho_j(q_0)|\le2r$; by uniform convergence of $T_q$ and $T_q'$ near
+the roots, for $q$ close to $q_0$ the discs $D_j(q)=\{|z-\rho_j(q)|\le r\}$
+satisfy $|T_q(z)-\rho_j(q)|\le\tfrac12|z-\rho_j(q)|$ on $D_j(q)$, so they
+are trapping discs for $T_q$ and every orbit entering them converges to a
+root.  Let $K\subset B(q_0)$ be compact.  Every point of $K$ has an
+iterate in the interior of $\bigcup_jD_j(q_0)$, and since these discs are
+forward invariant and the condition is open, compactness gives one $N$
+with $T_{q_0}^N(K)\subset\bigcup_j\{|z-\rho_j(q_0)|<r/2\}$.  As
+$T_q^N\to T_{q_0}^N$ uniformly on $\Pone$ and $\rho_j(q)\to\rho_j(q_0)$,
+for $q$ close to $q_0$ we get $T_q^N(K)\subset\bigcup_jD_j(q)$, hence
+$K\subset B(q)$ and $\operatorname{area}(B(q))\ge\operatorname{area}(K)$.
+By inner regularity of the spherical measure,
+$\liminf_{q\to q_0}\operatorname{area}(B(q))\ge\operatorname{area}(B(q_0))$,
+which is the claim.
+\end{proof}
+
+\begin{remark}[When is the supremum a maximum?]\label{rem:max}
+The infinitely many hyperbolic components do not prevent the supremum
+from being attained.  Suppose that
+\begin{equation}\label{eq:degenerate}
+  \lim_{q\to\mathcal{D}}\Pfail(q)=0 .
+\end{equation}
+Then, extending $\Pfail$ by $0$ on $\mathcal{D}$, Proposition~\ref{prop:usc}
+makes it an upper semicontinuous function on the compact set
+$\mathcal{C}$, which therefore attains its maximum, and the maximum is
+attained at a cubic with simple roots unless $\Pfail\equiv0$.  If the
+values on a sequence of components, however small, approached the
+supremum, the components would accumulate at a cubic where $\Pfail$ is at
+least the limit.  The maximiser could a priori be a non-hyperbolic cubic;
+our computations place it inside the period-$2$ component, where $\Pfail$
+is continuous, because the basins move under a quasiconformal holomorphic
+motion and the Julia set has zero area.  We have not proved
+\eqref{eq:degenerate}.  At a cubic with a double root Newton's method
+converges everywhere outside the Julia set (the double root is an
+attracting fixed point with multiplier $1/2$, which attracts the remaining
+critical point), but infinitely many Mandelbrot copies accumulate at the
+degenerate parameters; heuristically, after normalisation the extraneous
+dynamics takes place in a shrinking neighbourhood of the two nearly equal
+roots.  The data support \eqref{eq:degenerate}: near $\lambda=1/4$ we find
+$\Pfail\le0.07\%$ (Halley, period $2$), at most $0.007\%$ (Halley,
+period $3$) and $0.04\%$ (Newton, period $4$).
+\end{remark}
+
 %% ===========================================================================
 \section{Numerical methods}\label{sec:methods}
 %% ===========================================================================
@@ -901,6 +981,9 @@ component of period $2$.
 \item The inequality $\Pfail\le\Pcgs$ used to discard other components
   rests on the observed monotonicity of the measure under shrinking of the
   roots (Table~\ref{tab:scale}), not on a proof.
+\item That the supremum is a maximum follows from
+  Proposition~\ref{prop:usc} only under the hypothesis
+  \eqref{eq:degenerate} on degenerating cubics (Remark~\ref{rem:max}).
 \item The trapping discs are verified on $512$ points of the boundary
   circle rather than with interval arithmetic, and the error of the
   measure is estimated empirically; a computer-assisted proof of upper
