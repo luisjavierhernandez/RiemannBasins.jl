@@ -209,9 +209,28 @@ Every cubic polynomial with simple roots is affinely equivalent to one of
 \end{equation}
 whose roots $r_1=1$ and $r_{2,3}=(-1\pm\sqrt{1-4\lambda})/2$ have barycentre
 $0$ \cite{CurryGarnettSullivan1983}.  For $\lambda=-2$ and $\lambda=1/4$ the
-polynomial has a double root.  We call $p_\lambda$ the \emph{CGS
-parametrisation}; we use $\lambda$ as a coordinate on parameter planes,
-but not to define the failure probability.  Complex conjugation
+polynomial has a double root.
+
+The reduction to~\eqref{eq:family} is elementary.  Let $q$ be a cubic
+with simple roots $a_1,a_2,a_3$ and barycentre $\beta=(a_1+a_2+a_3)/3$.
+The translation $z\mapsto z+\beta$ moves the barycentre to $0$, which
+removes the quadratic term (as in the classical reduction of a cubic to
+depressed form).  The roots $a_j-\beta$ have sum $0$ and are distinct, so
+at most one of them vanishes; choosing one that does not, say
+$a_1-\beta$, the homothety $z\mapsto(a_1-\beta)z$ sends it to $1$, and
+dividing by the leading coefficient gives a monic cubic with roots $1$,
+$r_2$, $r_3$ and $r_2+r_3=-1$, i.e.\ $(z-1)(z^2+z+\lambda)$ with
+$\lambda=r_2r_3$.  By~\eqref{eq:affine} the root-finding maps of $q$ and
+of $p_\lambda$ are conjugate by the composite affine map.  This
+normalisation, with one root at $1$, was introduced by Curry, Garnett and
+Sullivan in their computer study of Newton's method for cubics
+\cite{CurryGarnettSullivan1983}, and we call $p_\lambda$ the \emph{CGS
+parametrisation}, after their initials; it is also used in
+\cite{TanLei1997,RoeschWangYin2017}.  Choosing a different root to send
+to $1$ gives another value of $\lambda$ for the same cubic, a point that
+will matter in Section~\ref{sec:normalisation}.  We use $\lambda$ as a
+coordinate on parameter planes, but not to define the failure
+probability.  Complex conjugation
 $\lambda\mapsto\bar\lambda$ conjugates all the maps below by $z\mapsto\bar
 z$, which preserves spherical measure, so every quantity we compute is
 symmetric under $\lambda\mapsto\bar\lambda$.
@@ -855,11 +874,11 @@ normalisation of Definition~\ref{def:pfail} still applies.
 \section{Reproducibility}\label{sec:repro}
 %% ===========================================================================
 
-All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins2026}, in
+{\sloppy All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins2026}, in
 particular the functions \texttt{parameter\_plane},
 \texttt{bad\_parameter\_area} and \texttt{basin\_measure} (with
 \texttt{stopping=:certified}, i.e.\ trapping-disc stopping).  The scripts,
-in the directory \texttt{scripts/} of the repository, are:
+in the directory \texttt{scripts/} of the repository, are:\par}
 \begin{center}
 \small
 \begin{tabular}{@{}ll@{}}

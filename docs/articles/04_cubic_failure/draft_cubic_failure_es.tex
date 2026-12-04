@@ -223,9 +223,28 @@ Todo polinomio cúbico con raíces simples es afínmente equivalente a uno de
 \end{equation}
 cuyas raíces $r_1=1$ y $r_{2,3}=(-1\pm\sqrt{1-4\lambda})/2$ tienen
 baricentro $0$ \cite{CurryGarnettSullivan1983}.  Para $\lambda=-2$ y
-$\lambda=1/4$ el polinomio tiene una raíz doble.  Llamamos a $p_\lambda$ la
-\emph{parametrización CGS}; usamos $\lambda$ como coordenada en los planos
-de parámetros, pero no para definir la probabilidad de fallo.  La
+$\lambda=1/4$ el polinomio tiene una raíz doble.
+
+La reducción a~\eqref{eq:family} es elemental.  Sea $q$ una cúbica con
+raíces simples $a_1,a_2,a_3$ y baricentro $\beta=(a_1+a_2+a_3)/3$.  La
+traslación $z\mapsto z+\beta$ lleva el baricentro a $0$, lo que elimina el
+término cuadrático (como en la reducción clásica de una cúbica a su forma
+reducida).  Las raíces $a_j-\beta$ suman $0$ y son distintas, de modo que
+a lo sumo una de ellas se anula; eligiendo una que no se anule, por
+ejemplo $a_1-\beta$, la homotecia $z\mapsto(a_1-\beta)z$ la envía a $1$,
+y dividiendo por el coeficiente principal se obtiene una cúbica mónica con
+raíces $1$, $r_2$, $r_3$ y $r_2+r_3=-1$, es decir,
+$(z-1)(z^2+z+\lambda)$ con $\lambda=r_2r_3$.  Por~\eqref{eq:affine}, los
+métodos de búsqueda de raíces de $q$ y de $p_\lambda$ son conjugados por
+la aplicación afín compuesta.  Esta normalización, con una raíz en $1$, la
+introdujeron Curry, Garnett y Sullivan en su estudio por ordenador del
+método de Newton para cúbicas \cite{CurryGarnettSullivan1983}, y por sus
+iniciales llamamos a $p_\lambda$ la \emph{parametrización CGS}; también se
+usa en \cite{TanLei1997,RoeschWangYin2017}.  Elegir otra raíz para
+enviarla a $1$ da otro valor de $\lambda$ para la misma cúbica, algo que
+será importante en la Sección~\ref{sec:normalisation}.  Usamos $\lambda$
+como coordenada en los planos de parámetros, pero no para definir la
+probabilidad de fallo.  La
 conjugación compleja $\lambda\mapsto\bar\lambda$ conjuga todas las
 aplicaciones que siguen mediante $z\mapsto\bar z$, que conserva la medida
 esférica, de modo que todas las cantidades que calculamos son simétricas
