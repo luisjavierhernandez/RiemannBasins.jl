@@ -255,7 +255,17 @@ For $p_\lambda$ a direct computation gives
   H_\lambda(z)=\frac{3z^5-(\lambda-1)z^3+6\lambda z^2+\lambda(\lambda-1)}
                     {6z^4+3(\lambda-1)z^2+3\lambda z+(\lambda-1)^2}.
 \end{equation}
-The resultant of numerator and denominator is
+Recall that the resultant $\operatorname{Res}(F,G)$ of two polynomials
+$F(z)=\sum_{i=0}^m f_iz^i$ and $G(z)=\sum_{j=0}^n g_jz^j$ is the
+determinant of their $(m+n)\times(m+n)$ Sylvester matrix, built from
+shifted copies of the coefficient vectors; it is a polynomial in the
+coefficients and, if $f_m\neq0$, it vanishes if and only if $F$ and $G$
+have a common root \cite[Ch.~3, \S6]{CoxLittleOShea2015}.  Hence a
+quotient $F/G$ with $\deg F=5>\deg G$ is a rational map of degree exactly
+$5$ if and only if $\operatorname{Res}(F,G)\neq0$; otherwise a common
+factor cancels and the degree drops.  For~\eqref{eq:halley} the leading
+coefficient of the numerator is $3$, and the resultant of numerator and
+denominator is
 $9(\lambda-1)(\lambda+2)^6(4\lambda-1)^3$, so $H_\lambda$ has degree $5$
 except at $\lambda\in\{1,-2,1/4\}$; for $\lambda=1$, i.e.\ $p=z^3-1$, the
 degree drops to $4$.

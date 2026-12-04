@@ -270,7 +270,17 @@ Para $p_\lambda$ un cálculo directo da
   H_\lambda(z)=\frac{3z^5-(\lambda-1)z^3+6\lambda z^2+\lambda(\lambda-1)}
                     {6z^4+3(\lambda-1)z^2+3\lambda z+(\lambda-1)^2}.
 \end{equation}
-La resultante del numerador y el denominador es
+Recordemos que la resultante $\operatorname{Res}(F,G)$ de dos polinomios
+$F(z)=\sum_{i=0}^m f_iz^i$ y $G(z)=\sum_{j=0}^n g_jz^j$ es el determinante
+de su matriz de Sylvester, de tamaño $(m+n)\times(m+n)$, formada por
+copias desplazadas de los vectores de coeficientes; es un polinomio en los
+coeficientes y, si $f_m\neq0$, se anula si y solo si $F$ y $G$ tienen una
+raíz común \cite[cap.~3, \S6]{CoxLittleOShea2015}.  Por tanto, un cociente
+$F/G$ con $\deg F=5>\deg G$ es una aplicación racional de grado
+exactamente $5$ si y solo si $\operatorname{Res}(F,G)\neq0$; en caso
+contrario se simplifica un factor común y el grado baja.
+Para~\eqref{eq:halley} el coeficiente principal del numerador es $3$, y la
+resultante del numerador y el denominador es
 $9(\lambda-1)(\lambda+2)^6(4\lambda-1)^3$, de modo que $H_\lambda$ tiene
 grado $5$ salvo para $\lambda\in\{1,-2,1/4\}$; para $\lambda=1$, es decir,
 $p=z^3-1$, el grado baja a $4$.
