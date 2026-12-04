@@ -366,11 +366,22 @@ con el área esférica (área total $4\pi$).  Por la observación anterior y
 por~\eqref{eq:affine}, $\Pfail(p)$ solo depende de la clase afín de $p$.
 \end{definition}
 
-Si el método es hiperbólico en $p$ y $p$ no es malo, el conjunto que no
-converge es el conjunto de Julia, que tiene medida nula, de modo que
-$\Pfail(p)=0$.  Si $p$ es malo y el método es hiperbólico en $p$,
-$\Pfail(p)$ es el área esférica normalizada de la cuenca (o cuencas) del
-ciclo (o ciclos) ajeno.  Para parámetros no hiperbólicos, el conjunto de
+Recordemos que una aplicación racional es \emph{hiperbólica} si la órbita
+de cada punto crítico converge a un ciclo atractor (o superatractor);
+equivalentemente, la aplicación es expansiva en su conjunto de Julia, y en
+ese caso el conjunto de Julia tiene área nula \cite[\S19]{Milnor2006}.
+Decimos que el método es hiperbólico en $p$ si $T_{\hat p}$ (o,
+equivalentemente, por~\eqref{eq:affine}, $T_p$) es hiperbólica.  Como las
+raíces son puntos fijos superatractores que absorben sus propios puntos
+críticos, esto significa que cada punto crítico libre converge a una raíz
+o a un ciclo atractor ajeno, y no, por ejemplo, a un ciclo parabólico o
+dentro del conjunto de Julia.  Como en la Sección~\ref{sec:setting},
+decimos que $p$ es \emph{mala} si un punto crítico libre es atraído por un
+ciclo distinto de las raíces.  Si el método es hiperbólico en $p$ y $p$ no
+es mala, el conjunto que no converge es el conjunto de Julia, que tiene
+medida nula, de modo que $\Pfail(p)=0$.  Si $p$ es mala y el método es
+hiperbólico en $p$, $\Pfail(p)$ es el área esférica normalizada de la
+cuenca (o cuencas) del ciclo (o ciclos) ajeno.  Para parámetros no hiperbólicos, el conjunto de
 Julia de la restricción de tipo cuadrático puede tener área positiva
 \cite{BuffCheritat2012}; esto no afecta a ninguno de nuestros cálculos,
 que se hacen en parámetros hiperbólicos.  Nuestro objeto de estudio es
