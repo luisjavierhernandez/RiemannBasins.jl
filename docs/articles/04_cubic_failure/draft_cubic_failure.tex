@@ -366,8 +366,40 @@ critical point is attracted to a cycle different from the roots.  If the
 method is hyperbolic at $p$ and $p$ is not bad, the non-convergent set is
 the Julia set, which has measure zero, so $\Pfail(p)=0$.  If $p$ is bad
 and the method is hyperbolic at $p$, $\Pfail(p)$ is the normalised
-spherical area of the basin(s) of the extraneous cycle(s).  For non-hyperbolic parameters the non-convergent set may also contain
-part of the Julia set with positive area.  The reason is the
+spherical area of the basin(s) of the extraneous cycle(s).  When the method is not hyperbolic at $p$, some free critical point does
+not converge to an attracting cycle.  Consider first Newton's method.
+By Sullivan's theorem there are no wandering domains
+\cite{Sullivan1985}, and Newton maps of polynomials have connected Julia
+sets \cite{Shishikura2009}, so they have no Herman rings (a Herman ring
+would disconnect the Julia set).  Hence, besides the basins of the roots,
+the Fatou set of $N_p$ can contain at most the basin of a
+parabolic cycle or a cycle of Siegel discs together with their preimages,
+and the non-convergent set consists of these components and the Julia
+set.  There are three cases.  (i) \emph{Parabolic}: the free critical
+point lies in the basin of a parabolic cycle, as at the cusps and
+bifurcation points on the boundaries of hyperbolic components; then the
+parabolic basin is a non-convergent open set, the Julia set has zero
+area, and $\Pfail(p)>0$.  (ii) \emph{Siegel}: there is a cycle of Siegel
+discs, as at boundary points of components with Brjuno rotation number;
+orbits in these discs and their preimages rotate without converging, and
+again $\Pfail(p)>0$.  (iii) \emph{Critical point in the Julia set}
+(Misiurewicz parameters, Cremer points, infinitely renormalisable
+parameters, at the tips and on the boundaries of the Mandelbrot copies):
+the Fatou set consists of the basins of the roots only, so
+$\Pfail(p)=\operatorname{area}(J)/4\pi$, which is $0$ in most cases.  In
+particular $\Pfail$ jumps at the boundary of a hyperbolic component: it
+is $0$ just outside the copy and positive inside and, in cases (i)--(ii),
+on the boundary, as allowed by the upper semicontinuity proved below.
+Non-hyperbolic parameters lie in the bifurcation locus and are never hit
+exactly by our grids; near them the convergence of the free critical
+point is very slow, which is why we compute at centres and on grids
+inside the components.  For Halley's method the same three cases occur
+for each of the two free critical points, so there may be up to two
+non-convergent cycles of components; we know of no result excluding
+Herman rings for Halley maps of cubics (they would also give
+$\Pfail(p)>0$), and none appear in our computations.
+
+In case (iii) the Julia set may have positive area.  The reason is the
 renormalisation behind the small Mandelbrot copies of
 Section~\ref{sec:newton}: for $\lambda$ in such a copy of period $q$ there
 are discs $U'\Subset U$ around the free critical point such that

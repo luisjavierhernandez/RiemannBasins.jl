@@ -383,8 +383,42 @@ ciclo distinto de las raíces.  Si el método es hiperbólico en $p$ y $p$ no
 es mala, el conjunto que no converge es el conjunto de Julia, que tiene
 medida nula, de modo que $\Pfail(p)=0$.  Si $p$ es mala y el método es
 hiperbólico en $p$, $\Pfail(p)$ es el área esférica normalizada de la
-cuenca (o cuencas) del ciclo (o ciclos) ajeno.  Para parámetros no hiperbólicos, el conjunto que no converge puede
-contener además una parte del conjunto de Julia de área positiva.  La razón
+cuenca (o cuencas) del ciclo (o ciclos) ajeno.  Cuando el método no es hiperbólico en $p$, algún punto crítico libre no
+converge a un ciclo atractor.  Consideremos primero el método de Newton.
+Por el teorema de Sullivan no hay dominios errantes \cite{Sullivan1985}, y
+las aplicaciones de Newton de polinomios tienen conjunto de Julia conexo
+\cite{Shishikura2009}, de modo que no tienen anillos de Herman (un anillo
+de Herman desconectaría el conjunto de Julia).  Por tanto, además de las
+cuencas de las raíces, el conjunto de Fatou de $N_p$ puede contener a lo sumo la cuenca de un ciclo parabólico o un ciclo
+de discos de Siegel junto con sus preimágenes, y el conjunto que no
+converge está formado por estas componentes y el conjunto de Julia.  Hay
+tres casos.  (i) \emph{Parabólico}: el punto crítico libre está en la
+cuenca de un ciclo parabólico, como en las cúspides y puntos de
+bifurcación del borde de las componentes hiperbólicas; entonces la cuenca
+parabólica es un abierto que no converge, el conjunto de Julia tiene área
+nula y $\Pfail(p)>0$.  (ii) \emph{Siegel}: hay un ciclo de discos de
+Siegel, como en puntos del borde de las componentes con número de rotación
+de tipo Brjuno; las órbitas en esos discos y en sus preimágenes giran sin
+converger, y de nuevo $\Pfail(p)>0$.  (iii) \emph{Punto crítico en el
+conjunto de Julia} (parámetros de Misiurewicz, puntos de Cremer,
+parámetros infinitamente renormalizables, en las puntas y el borde de las
+copias de Mandelbrot): el conjunto de Fatou consta solo de las cuencas de
+las raíces, de modo que $\Pfail(p)=\operatorname{área}(J)/4\pi$, que vale
+$0$ en la mayoría de los casos.  En particular, $\Pfail$ salta en el borde
+de una componente hiperbólica: vale $0$ justo fuera de la copia y es
+positiva dentro y, en los casos (i)--(ii), en el borde, como permite la
+semicontinuidad superior que probamos más abajo.  Los parámetros no
+hiperbólicos están en el lugar de bifurcación y nuestras mallas nunca los
+alcanzan exactamente; cerca de ellos la convergencia del punto crítico
+libre es muy lenta, y por eso calculamos en centros y en mallas dentro de
+las componentes.  Para el método de Halley los mismos tres casos pueden
+darse para cada uno de los dos puntos críticos libres, de modo que puede
+haber hasta dos ciclos de componentes que no convergen; no conocemos
+ningún resultado que excluya anillos de Herman para las aplicaciones de
+Halley de cúbicas (también darían $\Pfail(p)>0$), y no aparecen en
+nuestros cálculos.
+
+En el caso (iii) el conjunto de Julia puede tener área positiva.  La razón
 es la renormalización que explica las pequeñas copias del conjunto de
 Mandelbrot de la Sección~\ref{sec:newton}: para $\lambda$ en una copia de
 periodo $q$ hay discos $U'\Subset U$ alrededor del punto crítico libre
