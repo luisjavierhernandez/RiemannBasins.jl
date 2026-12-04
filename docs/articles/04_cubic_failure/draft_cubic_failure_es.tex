@@ -383,10 +383,25 @@ ciclo distinto de las raíces.  Si el método es hiperbólico en $p$ y $p$ no
 es mala, el conjunto que no converge es el conjunto de Julia, que tiene
 medida nula, de modo que $\Pfail(p)=0$.  Si $p$ es mala y el método es
 hiperbólico en $p$, $\Pfail(p)$ es el área esférica normalizada de la
-cuenca (o cuencas) del ciclo (o ciclos) ajeno.  Para parámetros no hiperbólicos, el conjunto de
-Julia de la restricción de tipo cuadrático puede tener área positiva
-\cite{BuffCheritat2012}; esto no afecta a ninguno de nuestros cálculos,
-que se hacen en parámetros hiperbólicos.  Nuestro objeto de estudio es
+cuenca (o cuencas) del ciclo (o ciclos) ajeno.  Para parámetros no hiperbólicos, el conjunto que no converge puede
+contener además una parte del conjunto de Julia de área positiva.  La razón
+es la renormalización que explica las pequeñas copias del conjunto de
+Mandelbrot de la Sección~\ref{sec:newton}: para $\lambda$ en una copia de
+periodo $q$ hay discos $U'\Subset U$ alrededor del punto crítico libre
+tales que $T_\lambda^q\colon U'\to U$ es una aplicación propia de
+grado~$2$, es decir, una \emph{aplicación de tipo cuadrático} en el sentido
+de Douady y Hubbard \cite{DouadyHubbard1985}.  Una aplicación así es
+cuasiconformemente conjugada, cerca de su conjunto de Julia lleno, a un
+polinomio cuadrático $z^2+c$ con $c$ en el conjunto de Mandelbrot, y su
+conjunto de Julia es una pequeña copia cuasiconforme del conjunto de Julia
+de $z^2+c$, contenida en el conjunto de Julia de $T_\lambda$.  Buff y
+Chéritat \cite{BuffCheritat2012} demostraron que para algunos parámetros
+no hiperbólicos $c$ el conjunto de Julia de $z^2+c$ tiene área positiva, y
+las aplicaciones cuasiconformes conservan los conjuntos de área nula; así,
+los parámetros $\lambda$ correspondientes pueden dar un conjunto de Julia
+de área positiva.  Esto no afecta a ninguno de nuestros cálculos, que se
+hacen en parámetros hiperbólicos (de hecho, en centros de componentes
+hiperbólicas y en mallas dentro de ellas).  Nuestro objeto de estudio es
 $\sup_p\Pfail(p)$ para los métodos de Newton y de Halley.
 
 Para la familia~\eqref{eq:family} el baricentro ya es $0$, y

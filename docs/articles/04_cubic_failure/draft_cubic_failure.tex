@@ -366,10 +366,23 @@ critical point is attracted to a cycle different from the roots.  If the
 method is hyperbolic at $p$ and $p$ is not bad, the non-convergent set is
 the Julia set, which has measure zero, so $\Pfail(p)=0$.  If $p$ is bad
 and the method is hyperbolic at $p$, $\Pfail(p)$ is the normalised
-spherical area of the basin(s) of the extraneous cycle(s).  For
-non-hyperbolic parameters the Julia set of the quadratic-like restriction
-may have positive area \cite{BuffCheritat2012}; this does not affect any
-of our computations, which are done at hyperbolic parameters.  Our object
+spherical area of the basin(s) of the extraneous cycle(s).  For non-hyperbolic parameters the non-convergent set may also contain
+part of the Julia set with positive area.  The reason is the
+renormalisation behind the small Mandelbrot copies of
+Section~\ref{sec:newton}: for $\lambda$ in such a copy of period $q$ there
+are discs $U'\Subset U$ around the free critical point such that
+$T_\lambda^q\colon U'\to U$ is a proper map of degree~$2$, i.e.\ a
+\emph{quadratic-like map} in the sense of Douady and Hubbard
+\cite{DouadyHubbard1985}.  Such a map is quasiconformally conjugate, near
+its filled Julia set, to a quadratic polynomial $z^2+c$ with $c$ in the
+Mandelbrot set, and its Julia set is a small quasiconformal copy of the
+Julia set of $z^2+c$, contained in the Julia set of $T_\lambda$.  Buff and
+Chéritat \cite{BuffCheritat2012} proved that for some non-hyperbolic
+parameters $c$ the Julia set of $z^2+c$ has positive area, and
+quasiconformal maps preserve sets of zero area; so the corresponding
+parameters $\lambda$ may give a Julia set of positive area.  This does not
+affect any of our computations, which are done at hyperbolic parameters
+(in fact, at centres of hyperbolic components and on grids inside them).  Our object
 of study is $\sup_p\Pfail(p)$ for Newton's and Halley's methods.
 
 For the family~\eqref{eq:family} the barycentre is already $0$, and
