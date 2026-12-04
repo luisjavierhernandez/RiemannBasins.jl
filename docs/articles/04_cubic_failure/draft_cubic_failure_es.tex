@@ -1,0 +1,925 @@
+%% draft_cubic_failure_es.tex
+%% Versión en castellano del artículo 04 (draft_cubic_failure.tex) — diciembre de 2026
+%% Autores: V. Álvarez-Aparicio, J.M. Gutiérrez-Jiménez,
+%%          L.J. Hernández-Paricio, M.T. Rivas-Rodríguez
+%%
+%% Compilar: pdflatex draft_cubic_failure_es.tex (dos veces)
+%%           bibtex  draft_cubic_failure_es
+%%           pdflatex draft_cubic_failure_es.tex (dos veces más)
+%% Usa la misma bibliografía (draft_cubic_failure.bib) y las mismas figuras.
+%% Si está instalado babel-spanish se usa para la división silábica; los nombres
+%% de los elementos (Resumen, Figura, Tabla, ...) se fijan a mano en cualquier caso.
+%% Se mantiene el punto decimal (convención internacional).
+
+\documentclass[12pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\IfFileExists{spanish.ldf}%
+  {\usepackage[spanish,es-noshorthands,es-tabla,es-nodecimaldot]{babel}}{}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+\usepackage{geometry}
+\geometry{a4paper, margin=2.5cm}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+
+%% ---- Entornos de tipo teorema ---------------------------------------------
+\newtheorem{theorem}{Teorema}[section]
+\newtheorem{proposition}[theorem]{Proposición}
+\newtheorem{lemma}[theorem]{Lema}
+\newtheorem{conjecture}[theorem]{Conjetura}
+\newtheorem{expresult}{Resultado experimental}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definición}
+\newtheorem{remark}[theorem]{Observación}
+
+%% ---- Macros ---------------------------------------------------------------
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Pone}{\mathbf{P}^1(\C)}
+\newcommand{\Pfail}{P_{\mathrm{fallo}}}
+\newcommand{\Pcgs}{P_{\mathrm{fallo}}^{\mathrm{CGS}}}
+\newcommand{\Prms}{P_{\mathrm{fallo}}^{\mathrm{cm}}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+%% ---------------------------------------------------------------------------
+\title{\textbf{¿Con qué frecuencia fallan los métodos de Newton y de Halley\\
+        en una cúbica? Un estudio experimental de la medida esférica\\
+        de los puntos iniciales que no convergen}\\[6pt]
+       {\large (Borrador de trabajo --- diciembre de 2026)}}
+
+\author{V.~\'Alvarez-Aparicio\thanks{Departamento de Matem\'aticas y
+Computaci\'on, Universidad de La Rioja, Logro\~no, España.} \and
+J.\,M.~Guti\'errez-Jim\'enez\footnotemark[1] \and
+L.\,J.~Hern\'andez-Paricio\footnotemark[1] \and
+M.\,T.~Rivas-Rodr\'iguez\footnotemark[1]}
+
+\date{Diciembre de 2026}
+
+\begin{document}
+
+%% nombres en castellano (se fijan aquí para que valgan con o sin babel)
+\renewcommand{\abstractname}{Resumen}
+\renewcommand{\refname}{Referencias}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\proofname}{Demostración}
+
+\maketitle
+
+%% ---------------------------------------------------------------------------
+\begin{abstract}
+Para un polinomio cúbico con raíces simples, el conjunto de puntos
+iniciales de la esfera de Riemann desde los que el método de Newton no
+converge a una raíz tiene medida positiva cuando el punto crítico libre de
+la aplicación de Newton es capturado por un ciclo atractor distinto de las
+raíces.  Nos preguntamos cuán grande puede ser ese conjunto.  La medida
+esférica es invariante por rotaciones pero no por cambios afines de
+variable, de modo que la pregunta solo tiene sentido para una cúbica
+normalizada: situamos el baricentro de las raíces en $0$ y escalamos la
+raíz mayor a módulo $1$, una normalización única salvo rotación.
+Mostramos que la parametrización clásica
+$p_\lambda(z)=(z-1)(z^2+z+\lambda)$ de Curry, Garnett y Sullivan no tiene
+esta propiedad: los tres centros de periodo $2$ de la familia de Newton son
+la misma cúbica, aunque en esa parametrización sus medidas de fallo son
+$1.80\%$ y $1.07\%$.  Calculando la probabilidad de fallo normalizada
+$\Pfail$ mediante una subdivisión cúbica de la esfera con pesos exactos de
+ángulo sólido y parada por discos atrapantes, obtenemos
+$\sup\Pfail\approx1.09\%$ para el método de Newton, alcanzado en la
+componente hiperbólica de periodo $2$, ligeramente fuera de su centro
+($1.075\%$).  Para el método de Halley, cuyas aplicaciones tienen grado $5$
+y dos puntos críticos libres, los centros de periodo $2$ son las raíces de
+un polinomio explícito de grado $15$; forman tres cúbicas, y
+$\sup\Pfail\approx0.18\%$, unas seis veces menor.  Damos también los
+valores para una normalización de media cuadrática ($1.41\%$ y $0.19\%$) y
+la dependencia respecto de la escala.
+\end{abstract}
+
+\noindent\textbf{Palabras clave:} método de Newton; método de Halley;
+polinomios cúbicos; plano de parámetros; cuencas de atracción; medida
+esférica; matemática experimental.
+
+\noindent\textbf{MSC 2020:} 37F10, 37F46, 65H05, 37M99.
+
+%% ===========================================================================
+\section{Introducción}\label{sec:intro}
+%% ===========================================================================
+
+El método de Newton para un polinomio $p$ de grado $d\ge 2$ es la iteración
+de la aplicación racional $N_p(z)=z-p(z)/p'(z)$ de la esfera de Riemann
+$\Pone$.  Para un polinomio real con todas sus raíces reales, el conjunto
+de puntos iniciales reales para los que el método no converge a una raíz
+es un conjunto de Cantor de medida de Lebesgue nula
+\cite{Barna1967,SaariUrenko1984,Urenko1986}, y Hurley probó lo mismo para
+un método de tercer orden de la familia de Halley \cite{Hurley1988}.  En el
+plano complejo la situación es distinta.  Curry, Garnett y Sullivan
+\cite{CurryGarnettSullivan1983} mostraron experimentalmente que, para un
+conjunto abierto de polinomios cúbicos, la aplicación de Newton tiene un
+ciclo periódico atractor distinto de las raíces, de modo que un conjunto
+abierto de puntos iniciales ---y por tanto un conjunto de medida
+positiva--- no converge.  Los parámetros para los que esto ocurre forman
+pequeñas copias del conjunto de Mandelbrot, fenómeno que explica la teoría
+de las aplicaciones de tipo polinómico \cite{DouadyHubbard1985}; la
+estructura del espacio de parámetros de las aplicaciones de Newton cúbicas
+es hoy bien conocida \cite{TanLei1997,RoeschWangYin2017}.  McMullen
+\cite{McMullen1987} demostró que ningún algoritmo puramente iterativo es
+generalmente convergente para polinomios de grado $\ge4$, y que para
+cúbicas existe un algoritmo generalmente convergente, pero ni el método de
+Newton ni el de Halley lo son.
+
+El análisis probabilístico del método de Newton se remonta al programa de
+Smale \cite{Smale1985} y al trabajo de Shub y Smale \cite{ShubSmale1985}
+sobre la probabilidad de alcanzar un cero aproximado, promediada sobre
+polinomios y puntos iniciales.  Aquí planteamos una pregunta
+complementaria: \emph{para una cúbica concreta, ¿qué probabilidad hay de
+fallar con un punto inicial elegido uniformemente en la esfera, y cuán
+grande puede ser esa probabilidad sobre todas las cúbicas?}  Se han
+dibujado los planos de parámetros de las cúbicas malas para los métodos de
+Newton y de Halley \cite{CurryGarnettSullivan1983,RobertsHorganKobelski2004}
+y para métodos con varios puntos críticos libres \cite{CamposEtAl2024}, y
+se han estimado medidas de cuencas de ciclos atractores para el método de
+Newton relajado \cite{Gutierrez2016Measures}; pero no conocemos ningún
+cálculo de la medida máxima del conjunto que no converge.
+
+Una primera observación es que la pregunta requiere cuidado.  La medida
+esférica se conserva por rotaciones de la esfera pero no por cambios
+afines de variable, y conjugar por $z\mapsto a(z-z_0)$, con $z_0$ en la
+cuenca de un ciclo ajeno y $|a|\to\infty$, hace que esa cuenca llene casi
+toda la esfera.  Así pues, la probabilidad de fallo solo tiene sentido para
+cúbicas en una normalización fija, y hace falta una normalización única
+salvo rotación para que sea una función de la cúbica.  La familia habitual
+$p_\lambda(z)=(z-1)(z^2+z+\lambda)$ no es de este tipo: cada cúbica aparece
+para hasta tres valores de $\lambda$, que difieren en una homotecia, y los
+valores de la probabilidad de fallo son distintos
+(Sección~\ref{sec:normalisation}).
+
+\paragraph{Resultados.}  Normalizamos las cúbicas de modo que las raíces
+tengan baricentro $0$ y módulo máximo $1$, y calculamos la probabilidad de
+fallo $\Pfail$ con los algoritmos de medida esférica del paquete
+\texttt{RiemannBasins.jl} \cite{RiemannBasins2026,PcycleBasins2026}.  Los
+resultados principales son:
+
+\begin{enumerate}[label=(\roman*)]
+\item \textbf{Normalización} (Sección~\ref{sec:normalisation}).  Los tres
+  centros de periodo $2$ de la familia de Newton, raíces de
+  $\lambda^3-\lambda^2+3\lambda-1$, son una misma cúbica, dos de cuyas
+  raíces están en una circunferencia centrada en el baricentro y la tercera
+  en una circunferencia de radio $1.664$ veces mayor
+  (Proposición~\ref{prop:newton_p2}).  En la parametrización $p_\lambda$ su
+  probabilidad de fallo aparece como $1.80\%$ o $1.07\%$ según el
+  representante.
+\item \textbf{Newton} (Sección~\ref{sec:newton},
+  Resultado experimental~\ref{res:newton}).
+  $\sup\Pfail\approx1.09\%$, alcanzado en la componente hiperbólica de
+  periodo $2$, cerca de su centro pero no en él, donde
+  $\Pfail\approx1.075\%$.
+\item \textbf{Halley} (Sección~\ref{sec:halley},
+  Resultado experimental~\ref{res:halley}).  Los centros de periodo $2$ son
+  las raíces de un polinomio explícito de grado $15$
+  (Proposición~\ref{prop:halley_p2}) y corresponden a tres cúbicas.
+  $\sup\Pfail\approx0.18\%$, unas seis veces menor que para Newton, y
+  $\Pfail$ es prácticamente constante en la componente maximizadora.
+\item En ambos métodos los valores mayores aparecen en componentes de
+  periodo $2$.  Con una normalización de media cuadrática los máximos son
+  $1.41\%$ y $0.19\%$; el orden de los métodos y la localización de los
+  máximos no cambian (Sección~\ref{sec:discussion}).
+\end{enumerate}
+
+Todos los scripts y datos están archivados en Zenodo junto con
+\texttt{RiemannBasins.jl} \cite{RiemannBasins2026}
+(Sección~\ref{sec:repro}).
+
+%% ===========================================================================
+\section{Marco}\label{sec:setting}
+%% ===========================================================================
+
+\subsection{Métodos de búsqueda de raíces y cambios afines de variable}
+
+Para un polinomio $p$, el método de Newton es la iteración de
+$N_p(z)=z-p/p'$ y el método de Halley \cite{Halley1694} la iteración de
+$H_p(z)=z-2pp'/(2p'^2-pp'')$.  Ambos son naturales respecto de las
+aplicaciones afines: si $A(z)=az+b$ con $a\neq0$ y $q=c\,(p\circ A)$ con
+$c\neq0$, entonces
+\begin{equation}\label{eq:affine}
+  N_q=A^{-1}\circ N_p\circ A,\qquad H_q=A^{-1}\circ H_p\circ A,
+\end{equation}
+como se sigue de la regla de la cadena.  Por tanto, la dinámica de un
+método de búsqueda de raíces solo depende de la clase afín de $p$, pero su
+imagen sobre la esfera ---y en particular el área esférica de una
+cuenca--- depende del representante.
+
+\subsection{La familia de cúbicas}
+
+Todo polinomio cúbico con raíces simples es afínmente equivalente a uno de
+\begin{equation}\label{eq:family}
+  p_\lambda(z)=(z-1)(z^2+z+\lambda)=z^3+(\lambda-1)z-\lambda,
+  \qquad \lambda\in\C\setminus\{-2,\tfrac14\},
+\end{equation}
+cuyas raíces $r_1=1$ y $r_{2,3}=(-1\pm\sqrt{1-4\lambda})/2$ tienen
+baricentro $0$ \cite{CurryGarnettSullivan1983}.  Para $\lambda=-2$ y
+$\lambda=1/4$ el polinomio tiene una raíz doble.  Llamamos a $p_\lambda$ la
+\emph{parametrización CGS}; usamos $\lambda$ como coordenada en los planos
+de parámetros, pero no para definir la probabilidad de fallo.  La
+conjugación compleja $\lambda\mapsto\bar\lambda$ conjuga todas las
+aplicaciones que siguen mediante $z\mapsto\bar z$, que conserva la medida
+esférica, de modo que todas las cantidades que calculamos son simétricas
+respecto de $\lambda\mapsto\bar\lambda$.
+
+\subsection{El método de Newton}
+
+La aplicación de Newton de $p_\lambda$ es
+\begin{equation}\label{eq:newton}
+  N_\lambda(z)=\frac{2z^3+\lambda}{3z^2+\lambda-1},
+\end{equation}
+una aplicación racional de grado $3$.  Como
+$N_\lambda'=p_\lambda p_\lambda''/(p_\lambda')^2$, sus cuatro puntos
+críticos son las tres raíces, que son puntos críticos simples y puntos
+fijos superatractores, y el único cero $z=0$ de $p_\lambda''$ (el punto de
+inflexión de $p_\lambda$), el \emph{punto crítico libre}.  El punto fijo
+restante, $\infty$, es repulsor con multiplicador $3/2$.
+
+\subsection{El método de Halley}
+
+Para $p_\lambda$ un cálculo directo da
+\begin{equation}\label{eq:halley}
+  H_\lambda(z)=\frac{3z^5-(\lambda-1)z^3+6\lambda z^2+\lambda(\lambda-1)}
+                    {6z^4+3(\lambda-1)z^2+3\lambda z+(\lambda-1)^2}.
+\end{equation}
+La resultante del numerador y el denominador es
+$9(\lambda-1)(\lambda+2)^6(4\lambda-1)^3$, de modo que $H_\lambda$ tiene
+grado $5$ salvo para $\lambda\in\{1,-2,1/4\}$; para $\lambda=1$, es decir,
+$p=z^3-1$, el grado baja a $4$.
+
+\begin{lemma}\label{lem:halley_crit}
+Para $\lambda\notin\{1,-2,1/4\}$:
+\begin{enumerate}[label=(\alph*)]
+\item los puntos fijos de $H_\lambda$ son las tres raíces de $p_\lambda$,
+  que son superatractoras, los dos ceros de $p_\lambda'$, con
+  multiplicador $3$, e $\infty$, con multiplicador $2$;
+\item la derivada se factoriza como
+  \[
+    H_\lambda'(z)=\frac{3\,(z-1)^2(z^2+z+\lambda)^2\,\bigl(6z^2-(\lambda-1)\bigr)}
+                       {\bigl(6z^4+3(\lambda-1)z^2+3\lambda z+(\lambda-1)^2\bigr)^2},
+  \]
+  de modo que cada raíz es un punto crítico de multiplicidad $2$
+  (convergencia cúbica) y los dos puntos críticos restantes son
+  $c_\pm(\lambda)=\pm\sqrt{(\lambda-1)/6}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(b) es un cálculo directo, que hemos comprobado con un sistema de álgebra
+computacional.  Para (a), $H_\lambda(z)-z=-2pp'/(2p'^2-pp'')$ se anula
+exactamente en los ceros de $p$ y de $p'$, que son distintos porque las
+raíces son simples; el recuento $3+2+1=6=\deg H_\lambda+1$ muestra que no
+hay otros puntos fijos.  En un cero $\xi$ de $p'$, derivando
+$H_\lambda(z)-z=-2p\,p'/(2p'^2-pp'')$ y usando $p'(\xi)=0$, $p(\xi)\neq0$,
+se obtiene $H_\lambda'(\xi)-1=-2p(\xi)p''(\xi)/(-p(\xi)p''(\xi))=2$; el
+multiplicador en $\infty$ se sigue de $H_\lambda(z)\sim z/2$.
+\end{proof}
+
+Con la rama principal de la raíz cuadrada, $c_+$ y $c_-$ se intercambian
+cuando $\lambda$ cruza la semirrecta $(-\infty,1)$, de modo que los planos
+de parámetros de $c_+$ y de $c_-$ por separado tienen una costura ahí,
+mientras que su unión no la tiene.
+
+\subsection{Parámetros malos}
+
+Por el teorema de Fatou, todo ciclo atractor atrae a un punto crítico
+\cite{Milnor2006}.  Como las raíces son puntos fijos superatractores que
+absorben sus propios puntos críticos, un ciclo atractor distinto de las
+raíces debe atraer a un punto crítico libre.  Por tanto, el método de
+Newton tiene a lo sumo uno de tales ciclos y el de Halley a lo sumo dos.
+Un parámetro es \emph{malo} para un método si un punto crítico libre es
+atraído por un ciclo distinto de las raíces.  Ser malo es una propiedad de
+la clase afín de la cúbica, por~\eqref{eq:affine}.
+
+%% ===========================================================================
+\section{Normalización y probabilidad de fallo}\label{sec:normalisation}
+%% ===========================================================================
+
+\subsection{Definición}
+
+Sea $p$ una cúbica con raíces simples $r_1,r_2,r_3$, baricentro
+$\beta=(r_1+r_2+r_3)/3$ y $\rho(p)=\max_j|r_j-\beta|$.  Sean
+$A(w)=\rho(p)\,w+\beta$ y $\hat p=\rho(p)^{-3}\,p\circ A$, la cúbica mónica
+de raíces $(r_j-\beta)/\rho(p)$: baricentro $0$ y módulo máximo $1$.
+Cualquier otra aplicación afín con esta propiedad difiere de $A$ en una
+rotación $w\mapsto e^{i\theta}w$, que es una isometría de la métrica
+esférica.
+
+\begin{definition}\label{def:pfail}
+Para un método de búsqueda de raíces $T$ ($T=N$ o $T=H$) y una cúbica $p$
+con raíces simples, la \emph{probabilidad de fallo} es
+\[
+  \Pfail(p)=\frac{1}{4\pi}\,
+  \operatorname{área}\bigl\{w\in\Pone:\ T_{\hat p}^n(w)\not\to
+  \text{una raíz de }\hat p\bigr\},
+\]
+con el área esférica (área total $4\pi$).  Por la observación anterior y
+por~\eqref{eq:affine}, $\Pfail(p)$ solo depende de la clase afín de $p$.
+\end{definition}
+
+Si el método es hiperbólico en $p$ y $p$ no es malo, el conjunto que no
+converge es el conjunto de Julia, que tiene medida nula, de modo que
+$\Pfail(p)=0$.  Si $p$ es malo y el método es hiperbólico en $p$,
+$\Pfail(p)$ es el área esférica normalizada de la cuenca (o cuencas) del
+ciclo (o ciclos) ajeno.  Para parámetros no hiperbólicos, el conjunto de
+Julia de la restricción de tipo cuadrático puede tener área positiva
+\cite{BuffCheritat2012}; esto no afecta a ninguno de nuestros cálculos,
+que se hacen en parámetros hiperbólicos.  Nuestro objeto de estudio es
+$\sup_p\Pfail(p)$ para los métodos de Newton y de Halley.
+
+Para la familia~\eqref{eq:family} el baricentro ya es $0$, y
+$\Pfail(p_\lambda)$ es la medida calculada para la cúbica conjugada
+\begin{equation}\label{eq:scaled}
+  q_\lambda(w)=R^{-3}p_\lambda(Rw)=w^3+\frac{\lambda-1}{R^2}\,w-\frac{\lambda}{R^3},
+  \qquad R=R(\lambda)=\max(1,|r_2|,|r_3|).
+\end{equation}
+Escribimos $\Pcgs(\lambda)$ para la medida calculada directamente para
+$p_\lambda$ (es decir, con $R=1$), y $\Prms$ para la medida calculada con
+$R=\bigl(\tfrac13\sum_j|r_j|^2\bigr)^{1/2}$, la normalización de media
+cuadrática, que también es única salvo rotación.
+
+\subsection{La parametrización CGS es tres a uno}
+
+La familia~\eqref{eq:family} fija una raíz en $1$.  Enviando en su lugar
+$r_2$ o $r_3$ a $1$ mediante $z\mapsto z/r_j$ (una rotación seguida de una
+homotecia) se obtiene la misma cúbica en los parámetros
+\begin{equation}\label{eq:reps}
+  \lambda'=\frac{r_3}{r_2^{\,2}},\qquad \lambda''=\frac{r_2}{r_3^{\,2}},
+\end{equation}
+ya que el parámetro es el producto de las dos raíces distintas de $1$.
+Así, $\Pfail(p_\lambda)=\Pfail(p_{\lambda'})=\Pfail(p_{\lambda''})$,
+mientras que $\Pcgs$ toma en general tres valores distintos.  Los planos de
+parámetros de los métodos contienen tres copias de cada componente
+hiperbólica, relacionadas por~\eqref{eq:reps} (y sus conjugadas
+complejas).  De los tres representantes, aquel cuya raíz $1$ tiene módulo
+máximo cumple $R=1$, y en él $\Pcgs=\Pfail$.
+
+\begin{proposition}\label{prop:newton_p2}
+\begin{enumerate}[label=(\alph*)]
+\item Los centros de las componentes hiperbólicas de periodo $2$ de la
+  familia de Newton $N_\lambda$ son las raíces de
+  $\lambda^3-\lambda^2+3\lambda-1$:
+  \[
+    \lambda_R\approx0.36110308,\qquad
+    \lambda_c,\ \bar\lambda_c\approx0.31944846\pm1.63317024\,i.
+  \]
+\item En $\lambda_c$ las raíces de $p_{\lambda_c}$ son $1$, $\zeta$ y
+  $\lambda_c/\zeta$, donde $|\zeta|=1$ y
+  $\zeta+\zeta^{-1}=w_0\approx0.7693$, la raíz real de $w^3+3w^2+w-3$
+  (numéricamente $\zeta\approx0.3846-0.9231i$); en particular, dos raíces
+  tienen módulo $1$ y la tercera tiene módulo $|\lambda_c|\approx1.6641$.
+\item Los tres centros son la misma cúbica: las
+  aplicaciones~\eqref{eq:reps} envían $\lambda_c$ a $\bar\lambda_c$ y a
+  $\lambda_R$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) $N_\lambda(0)=\lambda/(\lambda-1)$ y $N_\lambda(w)=0$ si y solo si
+$2w^3+\lambda=0$.  Sustituyendo $w=\lambda/(\lambda-1)$ y quitando
+denominadores se obtiene $\lambda\bigl((\lambda-1)^3+2\lambda^2\bigr)=0$,
+es decir, $\lambda(\lambda^3-\lambda^2+3\lambda-1)=0$; se excluye
+$\lambda=0$ porque entonces $0$ es raíz de $p_0$ y por tanto punto fijo, y
+$\lambda=1$ no es raíz de la cúbica.
+
+(b) Sea $r$ una raíz de $z^2+z+\lambda$, de modo que $\lambda=-r-r^2$.
+Sustituyendo en $\lambda^3-\lambda^2+3\lambda-1$ se obtiene
+$-(r^6+3r^5+4r^4+3r^3+4r^2+3r+1)$, un polinomio autorrecíproco; con
+$w=r+1/r$ queda $-r^3(w^3+3w^2+w-3)$.  La cúbica $w^3+3w^2+w-3$ tiene una
+única raíz real $w_0\approx0.7693\in(-2,2)$, que da las dos raíces
+$r=\zeta,\bar\zeta$ de $r^2-w_0r+1$, ambas de módulo $1$; corresponden a
+$\lambda_c$ y $\bar\lambda_c$ (ninguna raíz de módulo $1$ puede dar el
+centro real, cuyas raíces $r$ tienen módulo $\sqrt{\lambda_R}<1$).  La otra
+raíz de $z^2+z+\lambda$ es $\lambda/r$, de módulo $|\lambda|$.
+
+(c) Como $0$ es el baricentro de las raíces, la propiedad $N^2(0)=0$ es
+invariante por conjugación afín, de modo que las
+aplicaciones~\eqref{eq:reps} permutan los tres centros.  Por (b), enviar
+$\zeta$ a $1$ es una rotación, que da un centro con los mismos módulos de
+raíces $1,1,|\lambda_c|$, luego no el real, cuyas raíces complejas tienen
+módulo $\sqrt{\lambda_R}\approx0.6009$; como es distinto de $\lambda_c$ (la
+rotación mueve la raíz $1$), es $\bar\lambda_c$.  Enviar a $1$ la raíz de
+módulo $|\lambda_c|$ da raíces de módulos
+$1/|\lambda_c|,1/|\lambda_c|,1$, es decir, el centro real $\lambda_R$, y en
+efecto $\sqrt{\lambda_R}=1/|\lambda_c|$.
+\end{proof}
+
+En particular, $\Pfail(p_{\lambda_c})=\Pcgs(\lambda_R)$, y el valor
+$\Pcgs(\lambda_c)\approx1.80\%$ obtenido en la parametrización CGS es el
+de la misma cúbica con sus raíces escaladas por $|\lambda_c|\approx1.66$
+(Tabla~\ref{tab:newton_reps}).
+
+\subsection{Dependencia de la escala}
+
+Para ilustrar cuánto depende la medida de la normalización, conjugamos el
+centro de periodo $2$ de Newton de modo que las raíces tengan módulo
+máximo $1/s$.  La probabilidad de fallo decrece monótonamente con $s$
+(Tabla~\ref{tab:scale}): cuando las raíces son grandes, la esfera ve sobre
+todo un entorno del baricentro, que está en la cuenca inmediata del ciclo
+ajeno; cuando son pequeñas, ve sobre todo las cuencas de las raíces cerca
+de $\infty$.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+$s$ & 0.25 & 0.35 & 0.5 & 0.7 & 1 & 1.4 & 2 & 2.8 & 4 & 8\\
+\midrule
+$\Pfail$ (\%) & 6.55 & 3.76 & 2.26 & 1.51 & 1.07 & 0.82 & 0.66 & 0.58 &
+0.52 & 0.48\\
+\bottomrule
+\end{tabular}
+\caption{Newton, centro de periodo $2$: probabilidad de fallo cuando las
+raíces se escalan a módulo máximo $1/s$ ($n=8$; $s=1$ es la normalización
+de la Definición~\ref{def:pfail}).}
+\label{tab:scale}
+\end{table}
+
+\begin{remark}[Elección de la normalización]\label{rem:choice}
+Cualquier elección de escala es una convención.  La normalización de la
+Definición~\ref{def:pfail} ---todas las raíces en el disco unidad cerrado,
+una en su borde--- es la natural para buscar raíces, y tiene una ventaja
+práctica: como $R(\lambda)\ge1$ en~\eqref{eq:scaled}, pasar de la
+parametrización CGS a ella solo encoge las raíces, lo que en todas
+nuestras pruebas disminuye la medida; así, $\Pfail\le\Pcgs$, y los
+barridos CGS del plano de parámetros dan cotas superiores.  Damos también
+$\Prms$ para mostrar que las conclusiones no dependen de la elección.
+\end{remark}
+
+%% ===========================================================================
+\section{Métodos numéricos}\label{sec:methods}
+%% ===========================================================================
+
+Todos los cálculos se han hecho en Julia \cite{Julia2017} con
+\texttt{RiemannBasins.jl} \cite{RiemannBasins2026}, que trabaja con
+coordenadas homogéneas en $\Pone$ y se describe en detalle en
+\cite{PcycleBasins2026}.
+
+\paragraph{Planos de parámetros.}  Para cada $\lambda$ de una malla, se
+itera la órbita del punto crítico libre (hasta $400$--$600$ pasos).  Se
+asigna a una raíz cuando entra en un \emph{disco atrapante} de esa raíz, es
+decir, un disco $D$ alrededor de la raíz con $T(D)$ estrictamente contenido
+en $D$.  Por el principio del módulo máximo, tal disco garantiza la
+convergencia; en la implementación actual la desigualdad que lo define se
+comprueba en $512$ puntos de la circunferencia frontera (véase la sección
+sobre discos atrapantes de \cite{PcycleBasins2026}).  En otro caso se busca
+un ciclo periódico (de periodo $\le30$) en el tramo final de la órbita; si
+se encuentra, el parámetro se etiqueta como malo y se registra el periodo.
+Los parámetros degenerados (dos raíces a distancia cordal menor que
+$10^{-8}$) se etiquetan aparte.
+
+\paragraph{Centros de componentes hiperbólicas.}  El centro de una
+componente de periodo $q$ es un parámetro en el que el punto crítico libre
+$c(\lambda)$ es periódico, $T_\lambda^q(c(\lambda))=c(\lambda)$.  Partiendo
+de puntos malos de la malla, resolvemos esta ecuación por el método de
+Newton en $\lambda$ (derivada numérica, tolerancia $10^{-13}$).  Para
+periodo $2$ los centros se obtienen también algebraicamente
+(Proposiciones~\ref{prop:newton_p2} y~\ref{prop:halley_p2}).
+
+\paragraph{Probabilidad de fallo.}  $\Pfail$ se calcula para la cúbica
+conjugada~\eqref{eq:scaled} con una subdivisión cúbica de la esfera: cada
+una de las seis caras de un cubo inscrito se divide en $4^n$ cuadrados,
+cuyos centros se proyectan radialmente sobre la esfera ($6\cdot4^n$
+celdas; $n=9$: $1\,572\,864$ celdas).  Cada celda se pondera con su ángulo
+sólido exacto
+\[
+  \omega=\Phi(x_2,y_2)-\Phi(x_1,y_2)-\Phi(x_2,y_1)+\Phi(x_1,y_1),\qquad
+  \Phi(x,y)=\arctan\frac{xy}{\sqrt{1+x^2+y^2}},
+\]
+para el cuadrado $[x_1,x_2]\times[y_1,y_2]$ de una cara; con pesos iguales
+se introduciría un sesgo que no desaparece cuando $n\to\infty$
+\cite{PcycleBasins2026}.  El centro de cada celda se itera a lo sumo $400$
+veces y se asigna a una raíz en cuanto su órbita entra en el disco
+atrapante de esa raíz.  $\Pfail$ es el peso total de las celdas no
+asignadas dividido por $4\pi$.
+
+\paragraph{Precisión.}  El estimador es determinista y su error procede de
+las celdas que cortan la frontera de la cuenca.  Lo estimamos de dos
+maneras.  (a) \emph{Rotaciones.}  Los tres representantes~\eqref{eq:reps}
+de una cúbica dan, tras normalizar, la misma cúbica salvo una rotación, que
+cambia la posición de la subdivisión respecto de las cuencas.  Con $n=9$,
+los valores de los tres representantes difieren como mucho en $0.004$
+puntos porcentuales para Newton y $0.002$ para Halley
+(Tablas~\ref{tab:newton_reps} y~\ref{tab:halley_p2}).  (b)
+\emph{Refinamiento.}  Los valores cambian hasta $0.02$ puntos porcentuales
+entre $n=7$ y $n=8$, y como mucho $0.007$ entre $n=8$ y $n=9$
+(Tabla~\ref{tab:newton_centre}).  Por ello damos los resultados con $n=9$
+con una incertidumbre de unos $\pm0.005$ puntos porcentuales.  Aumentar el
+número máximo de iteraciones de $400$ a $1000$ no cambió ningún valor, de
+modo que ese límite no es fuente de error.
+
+%% ===========================================================================
+\section{El método de Newton}\label{sec:newton}
+%% ===========================================================================
+
+\subsection{El plano de parámetros}
+
+La Figura~\ref{fig:newton_plane} muestra el destino del punto crítico
+libre $0$ de $N_\lambda$ para $\lambda\in[-2,3]\times[-2.5,2.5]$.  El
+conjunto malo (en negro) está formado por pequeñas copias del conjunto de
+Mandelbrot.  Su área en esta ventana es $0.00977$, $0.00879$ y $0.00833$
+con pasos de malla $1/64$, $1/128$ y $1/256$.  Con paso $1/256$, los
+ciclos ajenos encontrados tienen periodos $2$ ($373$ de los $546$ puntos
+malos de la malla), $3$ ($72$), $4$ ($45$), $6$ ($20$) y, con menos
+frecuencia, $5,8,9,10,12,15,16,18,20$.
+
+Por la Proposición~\ref{prop:newton_p2}, las copias de periodo $2$
+centradas en $\lambda_c$, $\bar\lambda_c$ y $\lambda_R$ son tres imágenes de
+la misma componente hiperbólica.  Las copias en $\lambda_c$ y
+$\bar\lambda_c$ son las mayores del plano; la copia en $\lambda_R$ es su
+imagen por~\eqref{eq:reps}.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/newton_plane_full.png}\hfill
+\includegraphics[width=0.49\textwidth]{figures/newton_plane_zoom.png}
+\caption{Método de Newton en la parametrización CGS.  Izquierda: plano de
+parámetros $[-2,3]\times[-2.5,2.5]$; los colores indican la raíz a la que
+converge el punto crítico libre $0$, en negro los parámetros malos.
+Derecha: la copia de periodo $2$ centrada en
+$\lambda_c\approx0.3194+1.6332i$ (ventana de semiancho $0.06$); el borde
+gris oscuro está formado por parámetros indeterminados, en los que la
+órbita de $0$ converge demasiado despacio para clasificarla (cerca de la
+frontera parabólica de la componente).}
+\label{fig:newton_plane}
+\end{figure}
+
+\subsection{La componente de periodo $2$}
+
+La Tabla~\ref{tab:newton_reps} da la probabilidad de fallo en los tres
+representantes del centro de periodo $2$ con las tres normalizaciones.
+$\Pfail$ y $\Prms$ coinciden dentro del error de discretización, como
+debe ser, mientras que $\Pcgs$ no.  La Tabla~\ref{tab:newton_centre}
+muestra la convergencia en $n$ de $\Pfail$ en el centro (calculada en
+$\lambda_R$, donde $R=1$).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lcrrr@{}}
+\toprule
+representante & módulos de las raíces & $\Pcgs$ & $\Pfail$ & $\Prms$\\
+\midrule
+$\lambda_c=0.319448+1.633170i$       & $1,\ 1,\ 1.6641$      & 1.7971\% & 1.0752\% & 1.3950\%\\
+$\bar\lambda_c=0.319448-1.633170i$  & $1,\ 1,\ 1.6641$      & 1.7971\% & 1.0752\% & 1.3950\%\\
+$\lambda_R=0.361103$                & $0.6009,\ 0.6009,\ 1$ & 1.0718\% & 1.0718\% & 1.3941\%\\
+\bottomrule
+\end{tabular}
+\caption{Newton: los tres representantes del centro de periodo $2$
+($n=9$).}
+\label{tab:newton_reps}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}rrr@{}}
+\toprule
+$n$ & celdas & $\Pfail$ \\
+\midrule
+7 & 98\,304     & 1.0668\% \\
+8 & 393\,216    & 1.0782\% \\
+9 & 1\,572\,864 & 1.0718\% \\
+\bottomrule
+\end{tabular}
+\caption{Newton: convergencia de $\Pfail$ en el centro de periodo $2$
+(calculada en $\lambda_R$).}
+\label{tab:newton_centre}
+\end{table}
+
+\paragraph{Maximización bidimensional.}  Hemos calculado $\Pfail$ en una
+malla de $11\times11$ puntos con paso $0.0032$ que cubre la copia centrada
+en $\lambda_c$ ($n=8$; los $121$ puntos son malos), seguida de un
+refinamiento de $5\times5$ puntos con paso $0.0008$ alrededor del mejor
+punto ($n=9$).  El máximo es $\Pfail=1.090\%$ en
+$\lambda\approx0.3274+1.6300i$ (coordenadas CGS), entre el centro y la
+cúspide $\lambda\approx0.3347+1.6264i$ de la componente, frente a
+$1.075\%$ en el centro.  El maximizador está en el borde de la caja de
+refinamiento y los valores cercanos difieren en cantidades comparables al
+error de discretización, de modo que no está bien localizado: el máximo
+se alcanza en una región plana más que en un pico agudo.  Para $\Prms$ la
+misma búsqueda da $1.415\%$ en $\lambda\approx0.3242+1.6292i$, frente a
+$1.395\%$ en el centro.
+
+\paragraph{Otras componentes.}  En la parametrización CGS hemos calculado
+$\Pcgs$ ($n=5$) en los $146$ puntos malos de la malla de paso $1/128$ de
+la ventana de la Figura~\ref{fig:newton_plane}.  Los diez valores mayores
+están en las copias de $\lambda_c$ y $\bar\lambda_c$; los mayores en otras
+copias son inferiores a $0.9\%$ (por ejemplo, $0.89\%$ y $0.41\%$ en las
+copias cercanas a $1.017+0.961i$ y $1.123+0.548i$).  Con $n=5$ el error es
+de unos $0.1$ puntos porcentuales, pero la diferencia es mayor.  Por la
+Observación~\ref{rem:choice}, $\Pfail\le\Pcgs<0.9\%$ en esas copias, por
+debajo del valor $1.07\%$ de la componente de periodo $2$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/newton_dyn_centre.png}
+\caption{Plano dinámico del método de Newton para la cúbica normalizada
+del centro de periodo $2$ (representante $\lambda_R$, raíces de módulo
+máximo $1$, puntos blancos), $[-1.6,1.6]^2$.  Colores: cuencas de las
+tres raíces; negro: cuenca del $2$-ciclo ajeno superatractor
+($\Pfail\approx1.07\%$ de la esfera).}
+\label{fig:newton_dyn}
+\end{figure}
+
+\begin{expresult}[Newton]\label{res:newton}
+Para el método de Newton sobre cúbicas normalizadas con baricentro $0$ y
+módulo máximo de las raíces igual a $1$,
+\[
+  \sup_p\Pfail(p)\approx1.09\%.
+\]
+El supremo se alcanza en la componente hiperbólica de periodo $2$, cerca
+de su centro pero no en él, donde $\Pfail\approx1.075\%$; el maximizador
+está entre el centro y la cúspide de la componente, en una región plana.
+Con la normalización de media cuadrática los valores correspondientes son
+$1.415\%$ y $1.395\%$.
+\end{expresult}
+
+%% ===========================================================================
+\section{El método de Halley}\label{sec:halley}
+%% ===========================================================================
+
+\subsection{Planos de parámetros}
+
+Las aplicaciones de Halley tienen dos puntos críticos libres, de modo que
+el espacio de parámetros se describe con dos planos, uno para $c_+$ y otro
+para $c_-$ (Lema~\ref{lem:halley_crit}).  La Figura~\ref{fig:halley_plane}
+muestra su unión en $[-3,4]\times[-3.5,3.5]$: un parámetro es malo si al
+menos uno de los $c_\pm$ es capturado por un ciclo ajeno.  A diferencia del
+plano de Newton, no hay ninguna copia grande del conjunto de Mandelbrot:
+con paso de malla $1/256$, el conjunto malo consiste en grupos aislados de
+unos pocos píxeles, que se han engrosado en la figura.  Las ampliaciones
+con paso $1/512$ revelan ahí copias del conjunto de Mandelbrot
+(Figura~\ref{fig:halley_plane}, derecha).  Un barrido de la mitad superior
+$[-3,4]\times[0,4.5]$ con paso $1/256$ ($2\times2\,067\,329$ puntos)
+encuentra $118$ puntos malos para $c_-$ en $14$ componentes conexas y $12$
+para $c_+$ en $6$ componentes; el área mala total, duplicada por simetría,
+es de unos $0.004$, frente a $0.0083$ para Newton en la ventana de la
+Figura~\ref{fig:newton_plane}.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/halley_plane_wide.png}\hfill
+\includegraphics[width=0.49\textwidth]{figures/halley_copy_D.png}
+\caption{Método de Halley en la parametrización CGS.  Izquierda: plano de
+parámetros $[-3,4]\times[-3.5,3.5]$ (unión de los planos de $c_+$ y $c_-$;
+los colores indican la raíz que atrae a $c_+$; en negro los parámetros
+malos, dibujados como discos de radio $5$ píxeles, unos $0.02$, porque si
+no serían invisibles).  Derecha: el plano de $c_-$ en
+$[1.8,2.2]\times[3.1,3.5]$, con la copia de periodo $2$ centrada en
+$\lambda\approx2.0048+3.2950i$ y su bulbo de periodo $4$.}
+\label{fig:halley_plane}
+\end{figure}
+
+\subsection{Centros de periodo $2$}
+
+\begin{proposition}\label{prop:halley_p2}
+Escribamos el punto crítico libre como $c$, de modo que $\lambda=1+6c^2$.
+Entonces $H_\lambda^2(c)=c$ si y solo si
+\[
+  c\,(c-1)\,(7c^2+c+1)\,Q(c)=0,
+\]
+donde
+\begin{multline*}
+  Q(c)=1830821c^{15}+2328150c^{14}+3317076c^{13}+2467025c^{12}
+  +2086764c^{11}+1117260c^{10}\\
+  +746189c^{9}+238050c^{8}+163512c^{7}+31225c^{6}+18168c^{5}
+  +3600c^{4}+757c^{3}+300c^{2}+10.
+\end{multline*}
+Los factores $c$, $c-1$ y $7c^2+c+1$ corresponden al parámetro degenerado
+$\lambda=1$ y a que $c$ sea raíz de $p_\lambda$.  $Q$ tiene $15$ raíces
+simples, ninguna de las cuales da $\lambda\in\{-2,1/4\}$; dan un parámetro
+real y siete pares de conjugados complejos.  Bajo las
+aplicaciones~\eqref{eq:reps} y la conjugación compleja, estos $15$
+parámetros forman tres clases, es decir, tres cúbicas salvo conjugación
+compleja (Tabla~\ref{tab:halley_p2}).
+\end{proposition}
+
+\begin{proof}
+Se sustituye $\lambda=1+6c^2$ en~\eqref{eq:halley}, se compone y se
+factoriza el numerador de $H_\lambda^2(c)-c$ (álgebra computacional).  Para
+$c=1$, $\lambda=7$ y $c$ es la raíz $1$; los ceros de $7c^2+c+1$ son
+exactamente los $c$ con $c^2+c+\lambda=0$.  El discriminante de $Q$ y las
+resultantes de $Q$ con $c^2+1/2$ y con $c^2+1/8$ son no nulos.  Las clases
+se obtienen evaluando~\eqref{eq:reps} en las $15$ raíces.
+\end{proof}
+
+Como $c$ y $-c$ dan el mismo $\lambda$, una raíz de $Q$ es un centro para
+$c_+$ o para $c_-$ según la rama, como se indica en la
+Tabla~\ref{tab:halley_p2}.  Son los centros de todas las componentes de
+periodo $2$, siempre que cada una contenga un centro; esto se cumple si el
+multiplicador del ciclo ajeno es una aplicación propia de la componente
+sobre el disco unidad, lo que no hemos verificado cerca de los parámetros
+degenerados.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}clcrrr@{}}
+\toprule
+clase & centro $\lambda$ & crít. & $\Pcgs$ & $\Pfail$ & $\Prms$ \\
+\midrule
+I   & $-1.97924608+2.68193501i$ & $c_-$ & 0.1124\% & 0.0692\% & 0.0867\% \\
+    & $-0.76995984+0.83836836i$ & $c_+$ & 0.0969\% & 0.0698\% & 0.0870\% \\
+    & $\phantom{-}0.26205393+0.02817865i$ & $c_+$ & 0.0696\% & 0.0696\% & 0.0878\% \\
+\midrule
+II  & $\phantom{-}0.11435098+0.73773480i$ & $c_+$ & 0.1485\% & 0.1195\% & 0.1478\% \\
+    & $\phantom{-}0.32084641+0.13294339i$ & $c_+$ & 0.1184\% & 0.1184\% & 0.1475\% \\
+    & $\phantom{-}2.00476216+3.29496527i$ & $c_-$ & 0.2133\% & 0.1173\% & 0.1467\% \\
+\midrule
+III & $\phantom{-}0.77818575+0.24815986i$ & $c_+$ & 0.1767\% & 0.1767\% & 0.1895\% \\
+    & $\phantom{-}1.49889895$ (real)       & $c_-$ & 0.2310\% & 0.1751\% & 0.1898\% \\
+\bottomrule
+\end{tabular}
+\caption{Halley: los centros de periodo $2$ (un representante de cada par
+de conjugados), agrupados en las tres cúbicas que representan, con la
+probabilidad de fallo en las tres normalizaciones ($n=9$).}
+\label{tab:halley_p2}
+\end{table}
+
+\subsection{Maximización}
+
+La clase III da el mayor valor en el centro.  En su copia mayor, centrada
+en el parámetro real $1.4989$, una malla de $11\times11$ puntos con paso
+$0.002$ ($n=8$, restringida a parámetros malos) y un refinamiento de
+$5\times5$ puntos ($n=9$) dan el máximo $\Pfail=0.1765\%$, frente a
+$0.1751\%$ en el centro; para $\Prms$, $0.1927\%$ frente a $0.1898\%$.  Las
+diferencias son del orden del error de discretización: a diferencia del
+caso de Newton, $\Pfail$ es prácticamente constante en esta componente.
+Las componentes de periodo $\ge3$ halladas en el barrido dan
+$\Pcgs\le0.055\%$ ($n=7$), y por tanto, por la
+Observación~\ref{rem:choice}, $\Pfail\le0.055\%$.  La
+Figura~\ref{fig:halley_dyn} muestra el plano dinámico de la cúbica
+normalizada de la clase III.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.6\textwidth]{figures/halley_dyn_centre.png}
+\caption{Plano dinámico del método de Halley para la cúbica normalizada de
+la clase III (representante $\lambda\approx0.7782+0.2482i$, raíces de
+módulo máximo $1$, puntos blancos), $[-1.6,1.6]^2$.  Negro: cuenca del
+$2$-ciclo ajeno que pasa por el punto crítico libre
+($\Pfail\approx0.18\%$).}
+\label{fig:halley_dyn}
+\end{figure}
+
+\begin{expresult}[Halley]\label{res:halley}
+Para el método de Halley sobre cúbicas normalizadas con baricentro $0$ y
+módulo máximo de las raíces igual a $1$,
+\[
+  \sup_p\Pfail(p)\approx0.18\%,
+\]
+alcanzado en la componente hiperbólica de periodo $2$ de la clase III, en
+la que $\Pfail$ es constante dentro de la precisión numérica
+($0.175$--$0.177\%$).  Con la normalización de media cuadrática el máximo
+es $0.19\%$.
+\end{expresult}
+
+%% ===========================================================================
+\section{Discusión}\label{sec:discussion}
+%% ===========================================================================
+
+\paragraph{Newton frente a Halley.}  El método de Halley tiene dos puntos
+críticos libres y, en principio, podría fallar más a menudo.  Los
+experimentos muestran lo contrario: su conjunto malo es menor y las
+cuencas de sus ciclos ajenos son mucho más pequeñas.  El cociente entre
+las probabilidades de fallo máximas es de unos $6.2$ con la normalización
+de la Definición~\ref{def:pfail} y de $7.3$ con la de media cuadrática.  El
+tamaño de una componente en el plano de parámetros no predice bien
+$\Pfail$: en la parametrización CGS la componente de Halley centrada en
+$2.0048+3.2950i$ es la mayor, pero representa a la clase II, cuya
+probabilidad de fallo es menor que la de la clase III.
+
+\paragraph{El papel de la normalización.}  La Tabla~\ref{tab:scale}
+muestra que la probabilidad de fallo de una cúbica fija puede variar en un
+orden de magnitud al reescalar, y la Tabla~\ref{tab:newton_reps} que la
+parametrización CGS oculta esa dependencia al mezclar tres escalas
+distintas.  Por tanto, los valores calculados en esa parametrización no
+deben compararse entre parámetros.  Las comparaciones anteriores ---qué
+método falla más, qué componente maximiza $\Pfail$--- son las mismas con
+las dos normalizaciones intrínsecas que hemos usado.
+
+\paragraph{El papel del periodo.}  Para comprobar si las componentes de
+periodo $2$ son las peores, hemos calculado algebraicamente los centros de
+periodo $3$ y $4$.  Para el método de Newton, tras quitar los factores de
+los periodos divisores, $N_\lambda^q(0)=0$ da polinomios en $\lambda$ de
+grado $12$ ($q=3$) y $36$ ($q=4$), cuyas raíces forman $3$ y $8$ cúbicas
+bajo~\eqref{eq:reps} y la conjugación compleja.  Para el método de Halley,
+con $\lambda=1+6c^2$, la ecuación $H_\lambda^3(c)=c$ da, tras quitar el
+factor de periodo $1$, un polinomio en $c$ de grado $90$ con raíces
+simples, que forman $16$ cúbicas; la mayoría están muy cerca del parámetro
+degenerado $\lambda=1/4$.  Para $q=4$ el polinomio correspondiente tiene
+grado cercano a $470$, y en su lugar hemos usado los dos centros de periodo
+$4$ hallados en el barrido.  En los centros de estas componentes ($n=9$)
+los valores mayores son los de la Tabla~\ref{tab:periods}: en ambos
+métodos, y con ambas normalizaciones, $\Pfail$ decrece con el periodo.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{$\max\Pfail$ en los centros} &
+   \multicolumn{3}{c}{$\max\Prms$ en los centros}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+periodo & 2 & 3 & 4 & 2 & 3 & 4\\
+\midrule
+Newton & 1.075\% & 0.588\% & 0.427\% & 1.395\% & 0.723\% & 0.557\%\\
+Halley & 0.177\% & 0.062\% & 0.051\%$^{*}$ & 0.190\% & 0.068\% & 0.064\%$^{*}$\\
+\bottomrule
+\end{tabular}
+\caption{Mayor probabilidad de fallo en los centros de las componentes de
+periodo $2$, $3$ y $4$ ($n=9$).  Se incluyen todos los centros de periodos
+$2$--$4$ (Newton) y $2$--$3$ (Halley); ${}^{*}$Halley, periodo $4$: solo los
+dos centros hallados en el barrido de la Sección~\ref{sec:halley}.}
+\label{tab:periods}
+\end{table}
+
+Estos cálculos apoyan la siguiente conjetura.
+
+\begin{conjecture}\label{conj:period2}
+Para los métodos de Newton y de Halley sobre cúbicas normalizadas como en
+la Definición~\ref{def:pfail}, $\sup\Pfail$ se alcanza en una componente
+hiperbólica de periodo $2$.
+\end{conjecture}
+
+\paragraph{Limitaciones.}
+\begin{enumerate}[label=(\arabic*)]
+\item La búsqueda es numérica.  No podemos excluir una componente
+  demasiado pequeña para detectarla con nuestros pasos de malla y con una
+  $\Pfail$ mayor.  Las listas de centros son completas para los periodos
+  $2$--$4$ (Newton) y $2$--$3$ (Halley), salvo la hipótesis de propiedad
+  indicada tras la Proposición~\ref{prop:halley_p2}; comparamos valores en
+  los centros, y solo para periodo $2$ hemos explorado la componente
+  entera.
+\item La desigualdad $\Pfail\le\Pcgs$ usada para descartar otras
+  componentes se basa en la monotonía observada de la medida al encoger
+  las raíces (Tabla~\ref{tab:scale}), no en una demostración.
+\item Los discos atrapantes se verifican en $512$ puntos de la
+  circunferencia frontera y no con aritmética de intervalos, y el error de
+  la medida se estima empíricamente; una demostración asistida por
+  ordenador de cotas superiores exigiría hacer rigurosas ambas cosas.
+\item Los resultados se refieren a parámetros hiperbólicos; véase la
+  observación que sigue a la Definición~\ref{def:pfail}.
+\end{enumerate}
+
+\paragraph{Trabajo futuro.}  La misma pregunta puede plantearse para el
+método de Chebyshev (grado $7$, seis puntos críticos libres, cuyos planos
+de parámetros se han calculado en \cite{CamposEtAl2024}), para el método
+de Newton relajado \cite{Gutierrez2016Measures} y para polinomios de grado
+mayor, en los que interactúan varios puntos críticos libres y en los que
+la normalización de la Definición~\ref{def:pfail} sigue siendo aplicable.
+
+%% ===========================================================================
+\section{Reproducibilidad}\label{sec:repro}
+%% ===========================================================================
+
+{\sloppy Todos los cálculos usan \texttt{RiemannBasins.jl} \cite{RiemannBasins2026},
+en particular las funciones \texttt{parameter\_plane},
+\texttt{bad\_parameter\_area} y \texttt{basin\_measure} (con
+\texttt{stopping=:certified}, es decir, parada por discos atrapantes).  Los
+scripts, en el directorio \texttt{scripts/} del repositorio, son:\par}
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+script & contenido \\
+\midrule
+\texttt{cubic\_newton.jl}               & plano de parámetros de Newton, área mala \\
+\texttt{cubic\_newton\_refine.jl}       & barrido global (CGS) \\
+\texttt{cubic\_halley.jl}               & planos de parámetros de Halley \\
+\texttt{cubic\_halley\_copies.jl}       & ventanas finas y centros \\
+\texttt{cubic\_halley\_scan.jl}         & barrido con paso $1/256$ \\
+\texttt{cubic\_period2\_centres.jl}     & $\Pcgs$ en todos los centros de periodo $2$ \\
+\texttt{cubic\_normalisation.jl}        & normalizaciones, escala, máximos 2D \\
+\texttt{cubic\_centres\_algebraic.py}    & centros de periodo 2--4 (SymPy) \\
+\texttt{cubic\_period34\_centres.jl}     & $\Pfail$ en centros de periodo 3 y 4 \\
+\texttt{cubic\_timing.jl}               & tiempos de cálculo \\
+\bottomrule
+\end{tabular}
+\end{center}
+{\sloppy Sus resultados (tablas en Markdown y figuras) están en
+\texttt{docs/experiments/cubic\_newton/},
+\texttt{docs/experiments/cubic\_halley/} y
+\texttt{docs/experiments/cubic\_normalisation/}.  Calcular $\Pfail$ en un
+parámetro lleva unos $0.3$, $1.1$ y $4.4$\,s para $n=7,8,9$ con el método
+de Newton y $0.2$, $0.7$ y $2.6$\,s con el de Halley (Julia~1.13,
+Apple~M1, $10$ hilos); el coste crece linealmente con el número
+$6\cdot4^n$ de celdas, y el método de Halley es más rápido por su
+convergencia cúbica.  La versión del paquete y de los scripts usada en
+este trabajo está archivada en Zenodo como versión v1.0.0
+(\href{https://doi.org/10.5281/zenodo.24771941}{doi:10.5281/zenodo.24771941}),
+que corresponde al commit \texttt{d3eec21} de
+\url{https://github.com/luisjavierhernandez/RiemannBasins.jl}.\par}
+
+%% ---------------------------------------------------------------------------
+\bibliographystyle{plain}
+\bibliography{draft_cubic_failure}
+
+\end{document}
