@@ -699,16 +699,50 @@ unassigned cells divided by $4\pi$.
 
 \paragraph{Accuracy.}  The estimator is deterministic and its error
 comes from the cells meeting the boundary of the basin.  We estimate it
-in two ways.  (a) \emph{Rotations.}  The three representatives
-\eqref{eq:reps} of a cubic give, after normalisation, the same cubic up to
-a rotation, which changes the position of the subdivision relative to
-the basins.  At $n=9$ the values for the three representatives differ by
-at most $0.004$ percentage points for Newton and $0.002$ for Halley
-(Tables~\ref{tab:newton_reps} and~\ref{tab:halley_p2}).  (b)
-\emph{Refinement.}  The values change by up to $0.02$ percentage points
-between $n=7$ and $n=8$, and by at most $0.007$ between $n=8$ and $n=9$
-(Table~\ref{tab:newton_centre}).  We therefore quote the results at $n=9$
-with an uncertainty of about $\pm0.005$ percentage points.  Increasing
+in three ways.  (a) \emph{Random rotations.}  A rotation $U$ of the sphere
+is an isometry, so $U^{-1}\circ T\circ U$ has a non-convergent set of the
+same area as that of $T$, placed differently with respect to the
+subdivision.  We conjugated the maps by ten rotations drawn from the Haar
+measure on $SU(2)$ at the centres and at the two-dimensional maxima of
+Sections~\ref{sec:newton} and~\ref{sec:halley}
+(Table~\ref{tab:rotations}).  At $n=9$ the standard deviation is at most
+$0.003$ percentage points for Newton and $0.001$ for Halley, and all
+values lie within $0.005$ and $0.0016$ percentage points of the mean,
+respectively.  (b) \emph{Representatives.}  The three
+representatives~\eqref{eq:reps} of a cubic give, after normalisation, the
+same cubic up to a rotation; at $n=9$ their values differ by at most
+$0.004$ percentage points for Newton and $0.002$ for Halley
+(Tables~\ref{tab:newton_reps} and~\ref{tab:halley_p2}), in agreement
+with (a).  (c) \emph{Refinement.}  The values change by up to $0.02$
+percentage points between $n=7$ and $n=8$, and by at most $0.007$ between
+$n=8$ and $n=9$ (Table~\ref{tab:newton_centre}); the means over rotations
+change by at most $0.001$ percentage points (Table~\ref{tab:rotations}).
+We therefore quote the results at $n=9$ with an uncertainty of about
+$\pm0.005$ percentage points.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}llcrrr@{}}
+\toprule
+ & $\lambda$ (CGS) & $n$ & unrotated & mean $\pm$ s.d. & range\\
+\midrule
+Newton, centre  & $0.3194+1.6332i$ & 8 & 1.0685 & $1.0762\pm0.0033$ & 1.0708--1.0809\\
+                &                  & 9 & 1.0752 & $1.0755\pm0.0028$ & 1.0715--1.0803\\
+Newton, maximum & $0.3274+1.6300i$ & 8 & 1.0866 & $1.0876\pm0.0037$ & 1.0828--1.0945\\
+                &                  & 9 & 1.0904 & $1.0878\pm0.0018$ & 1.0849--1.0909\\
+\midrule
+Halley, centre  & $1.4989$         & 8 & 0.1731 & $0.1766\pm0.0015$ & 0.1749--0.1803\\
+                &                  & 9 & 0.1751 & $0.1766\pm0.0008$ & 0.1754--0.1781\\
+Halley, maximum & $1.5009-0.0005i$ & 8 & 0.1745 & $0.1764\pm0.0015$ & 0.1734--0.1788\\
+                &                  & 9 & 0.1765 & $0.1762\pm0.0009$ & 0.1747--0.1778\\
+\bottomrule
+\end{tabular}
+\caption{$\Pfail$ (\%) under ten random rotations of the sphere (Haar
+measure on $SU(2)$, the same rotations in all rows), in the normalisation
+of Definition~\ref{def:pfail}.}
+\label{tab:rotations}
+\end{table}  Increasing
 the iteration budget from $400$ to $1000$ changed no value, so the budget
 is not a source of error.
 
@@ -796,9 +830,12 @@ between the centre and the cusp $\lambda\approx0.3347+1.6264i$ of the
 component, against $1.075\%$ at the centre.  The maximiser lies at the
 edge of the refinement box and the values near it differ by amounts
 comparable to the discretisation error, so it is not well localised: the
-maximum is attained on a flat region rather than at a sharp peak.  For
-$\Prms$ the same search gives $1.415\%$ at $\lambda\approx0.3242+1.6292i$,
-against $1.395\%$ at the centre.
+maximum is attained on a flat region rather than at a sharp peak.  The
+excess over the centre is, however, real: averaged over ten random
+rotations ($n=9$, Table~\ref{tab:rotations}) the two values are
+$1.088\pm0.002\%$ and $1.076\pm0.003\%$.  For $\Prms$ the same search
+gives $1.415\%$ at $\lambda\approx0.3242+1.6292i$, against $1.395\%$ at
+the centre.
 
 \paragraph{Other components.}  We computed $\Pfail$, $\Prms$ and $\Pcgs$
 ($n=5$) at all $146$ bad grid points of step $1/128$ in the window of
@@ -945,9 +982,11 @@ Class III gives the largest value at the centre.  On its largest copy,
 centred at the real parameter $1.4989$, an $11\times11$ grid of step
 $0.002$ ($n=8$, restricted to bad parameters) and a $5\times5$ refinement
 ($n=9$) give the maximum $\Pfail=0.1765\%$, against $0.1751\%$ at the
-centre; for $\Prms$, $0.1927\%$ against $0.1898\%$.  The differences are
-of the order of the discretisation error: unlike Newton's case, $\Pfail$
-is essentially constant on this component.  The components of period
+centre; for $\Prms$, $0.1927\%$ against $0.1898\%$.  Averaged over ten
+random rotations ($n=9$, Table~\ref{tab:rotations}) the two values of
+$\Pfail$ are $0.1762\pm0.0009\%$ and $0.1766\pm0.0008\%$, so the apparent
+excess comes from the position of the subdivision: unlike Newton's case,
+$\Pfail$ is essentially constant on this component.  The components of period
 $\ge3$ found in the scan give $\Pfail\le0.050\%$ ($n=7$, computed
 directly at their twelve centres; $\Prms\le0.056\%$).
 Figure~\ref{fig:halley_dyn} shows the dynamical plane of the normalised
@@ -1091,6 +1130,7 @@ script & content \\
 \texttt{cubic\_period2\_centres.jl}     & $\Pcgs$ at all period-$2$ centres \\
 \texttt{cubic\_normalisation.jl}        & normalisations, scale, 2D maxima \\
 \texttt{cubic\_other\_components.jl}    & $\Pfail$ in the other components \\
+\texttt{cubic\_rotations.jl}            & random rotations (accuracy) \\
 \texttt{cubic\_centres\_algebraic.py}    & centres of period 2--4 (SymPy) \\
 \texttt{cubic\_period34\_centres.jl}     & $\Pfail$ at centres of period 3, 4 \\
 \texttt{cubic\_timing.jl}               & computing times \\

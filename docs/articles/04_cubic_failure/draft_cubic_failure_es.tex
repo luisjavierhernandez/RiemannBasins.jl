@@ -724,17 +724,52 @@ atrapante de esa raíz.  $\Pfail$ es el peso total de las celdas no
 asignadas dividido por $4\pi$.
 
 \paragraph{Precisión.}  El estimador es determinista y su error procede de
-las celdas que cortan la frontera de la cuenca.  Lo estimamos de dos
-maneras.  (a) \emph{Rotaciones.}  Los tres representantes~\eqref{eq:reps}
-de una cúbica dan, tras normalizar, la misma cúbica salvo una rotación, que
-cambia la posición de la subdivisión respecto de las cuencas.  Con $n=9$,
-los valores de los tres representantes difieren como mucho en $0.004$
-puntos porcentuales para Newton y $0.002$ para Halley
-(Tablas~\ref{tab:newton_reps} y~\ref{tab:halley_p2}).  (b)
+las celdas que cortan la frontera de la cuenca.  Lo estimamos de tres
+maneras.  (a) \emph{Rotaciones aleatorias.}  Una rotación $U$ de la esfera
+es una isometría, así que $U^{-1}\circ T\circ U$ tiene un conjunto de no
+convergencia de la misma área que el de $T$, colocado de otra forma
+respecto de la subdivisión.  Hemos conjugado los mapas por diez
+rotaciones tomadas con la medida de Haar de $SU(2)$ en los centros y en
+los máximos bidimensionales de las Secciones~\ref{sec:newton}
+y~\ref{sec:halley} (Tabla~\ref{tab:rotations}).  Con $n=9$ la desviación
+típica es como mucho $0.003$ puntos porcentuales para Newton y $0.001$
+para Halley, y todos los valores están a menos de $0.005$ y $0.0016$
+puntos porcentuales de la media, respectivamente.  (b)
+\emph{Representantes.}  Los tres representantes~\eqref{eq:reps} de una
+cúbica dan, tras normalizar, la misma cúbica salvo una rotación; con
+$n=9$ sus valores difieren como mucho en $0.004$ puntos porcentuales para
+Newton y $0.002$ para Halley (Tablas~\ref{tab:newton_reps}
+y~\ref{tab:halley_p2}), de acuerdo con (a).  (c)
 \emph{Refinamiento.}  Los valores cambian hasta $0.02$ puntos porcentuales
 entre $n=7$ y $n=8$, y como mucho $0.007$ entre $n=8$ y $n=9$
-(Tabla~\ref{tab:newton_centre}).  Por ello damos los resultados con $n=9$
-con una incertidumbre de unos $\pm0.005$ puntos porcentuales.  Aumentar el
+(Tabla~\ref{tab:newton_centre}); las medias sobre rotaciones cambian como
+mucho $0.001$ puntos porcentuales (Tabla~\ref{tab:rotations}).  Por ello
+damos los resultados con $n=9$ con una incertidumbre de unos $\pm0.005$
+puntos porcentuales.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}llcrrr@{}}
+\toprule
+ & $\lambda$ (CGS) & $n$ & sin rotar & media $\pm$ desv.\ típ. & rango\\
+\midrule
+Newton, centro & $0.3194+1.6332i$ & 8 & 1.0685 & $1.0762\pm0.0033$ & 1.0708--1.0809\\
+               &                  & 9 & 1.0752 & $1.0755\pm0.0028$ & 1.0715--1.0803\\
+Newton, máximo & $0.3274+1.6300i$ & 8 & 1.0866 & $1.0876\pm0.0037$ & 1.0828--1.0945\\
+               &                  & 9 & 1.0904 & $1.0878\pm0.0018$ & 1.0849--1.0909\\
+\midrule
+Halley, centro & $1.4989$         & 8 & 0.1731 & $0.1766\pm0.0015$ & 0.1749--0.1803\\
+               &                  & 9 & 0.1751 & $0.1766\pm0.0008$ & 0.1754--0.1781\\
+Halley, máximo & $1.5009-0.0005i$ & 8 & 0.1745 & $0.1764\pm0.0015$ & 0.1734--0.1788\\
+               &                  & 9 & 0.1765 & $0.1762\pm0.0009$ & 0.1747--0.1778\\
+\bottomrule
+\end{tabular}
+\caption{$\Pfail$ (\%) bajo diez rotaciones aleatorias de la esfera
+(medida de Haar en $SU(2)$, las mismas rotaciones en todas las filas), con
+la normalización de la Definición~\ref{def:pfail}.}
+\label{tab:rotations}
+\end{table}  Aumentar el
 número máximo de iteraciones de $400$ a $1000$ no cambió ningún valor, de
 modo que ese límite no es fuente de error.
 
@@ -825,9 +860,11 @@ cúspide $\lambda\approx0.3347+1.6264i$ de la componente, frente a
 $1.075\%$ en el centro.  El maximizador está en el borde de la caja de
 refinamiento y los valores cercanos difieren en cantidades comparables al
 error de discretización, de modo que no está bien localizado: el máximo
-se alcanza en una región plana más que en un pico agudo.  Para $\Prms$ la
-misma búsqueda da $1.415\%$ en $\lambda\approx0.3242+1.6292i$, frente a
-$1.395\%$ en el centro.
+se alcanza en una región plana más que en un pico agudo.  El exceso sobre
+el centro sí es real: promediando sobre diez rotaciones aleatorias
+($n=9$, Tabla~\ref{tab:rotations}) los dos valores son $1.088\pm0.002\%$
+y $1.076\pm0.003\%$.  Para $\Prms$ la misma búsqueda da $1.415\%$ en
+$\lambda\approx0.3242+1.6292i$, frente a $1.395\%$ en el centro.
 
 \paragraph{Otras componentes.}  Hemos calculado $\Pfail$, $\Prms$ y
 $\Pcgs$ ($n=5$) en los $146$ puntos malos de la malla de paso $1/128$ de
@@ -977,9 +1014,12 @@ La clase III da el mayor valor en el centro.  En su copia mayor, centrada
 en el parámetro real $1.4989$, una malla de $11\times11$ puntos con paso
 $0.002$ ($n=8$, restringida a parámetros malos) y un refinamiento de
 $5\times5$ puntos ($n=9$) dan el máximo $\Pfail=0.1765\%$, frente a
-$0.1751\%$ en el centro; para $\Prms$, $0.1927\%$ frente a $0.1898\%$.  Las
-diferencias son del orden del error de discretización: a diferencia del
-caso de Newton, $\Pfail$ es prácticamente constante en esta componente.
+$0.1751\%$ en el centro; para $\Prms$, $0.1927\%$ frente a $0.1898\%$.
+Promediando sobre diez rotaciones aleatorias ($n=9$,
+Tabla~\ref{tab:rotations}) los dos valores de $\Pfail$ son
+$0.1762\pm0.0009\%$ y $0.1766\pm0.0008\%$, de modo que el exceso aparente
+se debe a la posición de la subdivisión: a diferencia del caso de Newton,
+$\Pfail$ es prácticamente constante en esta componente.
 Las componentes de periodo $\ge3$ halladas en el barrido dan
 $\Pfail\le0.050\%$ ($n=7$, calculado directamente en sus doce
 centros; $\Prms\le0.056\%$).  La
@@ -1127,6 +1167,7 @@ script & contenido \\
 \texttt{cubic\_period2\_centres.jl}     & $\Pcgs$ en todos los centros de periodo $2$ \\
 \texttt{cubic\_normalisation.jl}        & normalizaciones, escala, máximos 2D \\
 \texttt{cubic\_other\_components.jl}    & $\Pfail$ en las demás componentes \\
+\texttt{cubic\_rotations.jl}            & rotaciones aleatorias (precisión) \\
 \texttt{cubic\_centres\_algebraic.py}    & centros de periodo 2--4 (SymPy) \\
 \texttt{cubic\_period34\_centres.jl}     & $\Pfail$ en centros de periodo 3 y 4 \\
 \texttt{cubic\_timing.jl}               & tiempos de cálculo \\
