@@ -59,3 +59,6 @@ archive/
 # las figuras en PDF dentro de figures/ no se ven afectadas
 docs/articles/*/*.pdf
 animations/*.pdf
+
+# Ficheros auxiliares de las sesiones con Claude (parches, capturas)
+/Claude outputs/
