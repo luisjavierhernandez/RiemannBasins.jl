@@ -103,7 +103,8 @@ experimental mathematics.
 %% ===========================================================================
 
 Newton's method for a polynomial $p$ of degree $d\ge 2$ is the iteration
-of the rational map $N_p(z)=z-p(z)/p'(z)$ of the Riemann sphere $\Pone$.
+of the rational map $N_p(z)=z-p(z)/p'(z)$ of the Riemann sphere
+$\Pone \cong \hat{\mathbb{C}} = \mathbb{C}\cup\{\infty\}$.
 For a real polynomial with only real roots the set of real initial points
 for which the method does not converge to a root is a Cantor set of
 Lebesgue measure zero \cite{Barna1967,SaariUrenko1984,Urenko1986}, and
@@ -351,6 +352,32 @@ with spherical area (total area $4\pi$).  By the remark above and
 \eqref{eq:affine}, $\Pfail(p)$ depends only on the affine class of $p$.
 \end{definition}
 
+\paragraph{How the measure changes under affine maps.}  Write $\mu$ for
+spherical area, $d\mu=4\,dx\,dy/(1+|z|^2)^2$.  A M\"obius map $A$ given in
+homogeneous coordinates $v=(x,y)$ by a matrix $M\in GL_2(\C)$ has
+spherical derivative
+\begin{equation}\label{eq:sph_der}
+  A^\#(z)=\frac{|A'(z)|\,(1+|z|^2)}{1+|A(z)|^2}
+  =\frac{|\det M|\,\|v\|^2}{\|Mv\|^2},\qquad z=[v],
+\end{equation}
+which does not depend on the representatives of $z$ and of $M$, and for
+every measurable $B\subset\Pone$
+\begin{equation}\label{eq:jacobian}
+  \mu\bigl(A(B)\bigr)=\int_B A^\#(z)^2\,d\mu(z).
+\end{equation}
+Two consequences.  First, $A^\#\equiv1$ if and only if
+$M^*M=|\det M|\,I$, that is, $A$ is a rotation of the sphere; the only
+affine rotations are $w\mapsto e^{i\theta}w$.  Second, if $s_1\ge s_2$ are
+the singular values of $M$, then $s_2/s_1\le A^\#\le s_1/s_2$, so
+$(s_2/s_1)^2\mu(B)\le\mu(A(B))\le(s_1/s_2)^2\mu(B)$.  By
+\eqref{eq:affine}, if $q=c\,(p\circ A)$ then $A$ maps the set of initial
+points for which $T_q$ does not converge to a root onto the corresponding
+set for $T_p$, and \eqref{eq:jacobian} relates the two measures.  For a
+homothety $A(w)=Rw$ with $R>1$, $A^\#(w)=R(1+|w|^2)/(1+R^2|w|^2)$
+decreases from $R$ at $w=0$ to $1/R$ at $\infty$: the homothety expands
+spherical area near the origin and contracts it near $\infty$, so whether
+the measure of a given set grows or shrinks depends on where the set lies.
+
 Recall that a rational map is \emph{hyperbolic} if the orbit of every
 critical point converges to an attracting (or superattracting) cycle;
 equivalently, the map is expanding on its Julia set
@@ -530,9 +557,17 @@ Definition~\ref{def:pfail} --- all roots in the closed unit disc, one on
 its boundary --- is the natural one for root finding, and it has a
 practical advantage: since $R(\lambda)\ge1$ in~\eqref{eq:scaled}, passing
 from the CGS parametrisation to it only shrinks the roots, which in all
-our tests decreases the measure; so $\Pfail\le\Pcgs$, and the CGS scans
-of the parameter plane give upper bounds.  We report $\Prms$ as well, to
-show that the conclusions do not depend on the choice.
+our tests decreases the measure (Table~\ref{tab:scale}), so that in
+practice $\Pfail\le\Pcgs$.  This is not a consequence
+of~\eqref{eq:jacobian}: applied to $A(w)=R(\lambda)\,w$ it only gives
+\[
+  R(\lambda)^{-2}\,\Pcgs(\lambda)\;\le\;\Pfail(p_\lambda)\;\le\;
+  R(\lambda)^{2}\,\Pcgs(\lambda).
+\]
+We therefore use the CGS scans only to locate bad parameters, and we
+compute $\Pfail$ itself wherever a component is discarded
+(Sections~\ref{sec:newton} and~\ref{sec:halley}).  We report $\Prms$ as
+well, to show that the conclusions do not depend on the choice.
 \end{remark}
 
 \subsection{Semicontinuity and existence of a maximum}
@@ -765,15 +800,20 @@ maximum is attained on a flat region rather than at a sharp peak.  For
 $\Prms$ the same search gives $1.415\%$ at $\lambda\approx0.3242+1.6292i$,
 against $1.395\%$ at the centre.
 
-\paragraph{Other components.}  In the CGS parametrisation we computed
-$\Pcgs$ ($n=5$) at all $146$ bad grid points of step $1/128$ in the window
-of Figure~\ref{fig:newton_plane}.  The ten largest values lie in the
-copies at $\lambda_c$ and $\bar\lambda_c$; the largest values in other
-copies are below $0.9\%$ (e.g.\ $0.89\%$ and $0.41\%$ in the copies near
-$1.017+0.961i$ and $1.123+0.548i$).  At $n=5$ the error is about $0.1$
-percentage points, but the gap is larger than that.  By
-Remark~\ref{rem:choice}, $\Pfail\le\Pcgs<0.9\%$ on these copies, below the
-value $1.07\%$ of the period-$2$ component.
+\paragraph{Other components.}  We computed $\Pfail$, $\Prms$ and $\Pcgs$
+($n=5$) at all $146$ bad grid points of step $1/128$ in the window of
+Figure~\ref{fig:newton_plane}.  Of these, $99$ have an extraneous cycle of
+period $2$; since $\lambda_R$, $\lambda_c$ and $\bar\lambda_c$ are the
+only period-$2$ centres (Proposition~\ref{prop:newton_p2}), they lie in
+the period-$2$ component.  At the other $47$ points $\Pfail\le0.66\%$ and
+$\Prms\le0.94\%$.  The largest values occur in small components of
+periods $10$ and $4$ adjacent to the copy at $\lambda_c$ ($\Pfail=0.66\%$
+at $\lambda\approx0.3047+1.6641i$ and $\lambda\approx0.2813+1.6484i$), and
+in the period-$3$ copy near $1.016+0.953i$ ($0.57\%$).  At $n=5$ the
+error is about $0.1$ percentage points, well below the gap to the value
+$1.07\%$ of the period-$2$ component.  At $144$ of the $146$ points
+$\Pfail\le\Pcgs$; at the other two the excess is $0.006$ percentage
+points, below the discretisation error.
 
 \begin{figure}[ht]
 \centering
@@ -908,8 +948,8 @@ $0.002$ ($n=8$, restricted to bad parameters) and a $5\times5$ refinement
 centre; for $\Prms$, $0.1927\%$ against $0.1898\%$.  The differences are
 of the order of the discretisation error: unlike Newton's case, $\Pfail$
 is essentially constant on this component.  The components of period
-$\ge3$ found in the scan give $\Pcgs\le0.055\%$ ($n=7$), hence, by
-Remark~\ref{rem:choice}, $\Pfail\le0.055\%$.
+$\ge3$ found in the scan give $\Pfail\le0.050\%$ ($n=7$, computed
+directly at their twelve centres; $\Prms\le0.056\%$).
 Figure~\ref{fig:halley_dyn} shows the dynamical plane of the normalised
 cubic of class III.
 
@@ -1010,9 +1050,6 @@ component of period $2$.
   (Halley), up to the properness assumption stated after
   Proposition~\ref{prop:halley_p2}; we compare values at centres, and
   only for period $2$ did we search the whole component.
-\item The inequality $\Pfail\le\Pcgs$ used to discard other components
-  rests on the observed monotonicity of the measure under shrinking of the
-  roots (Table~\ref{tab:scale}), not on a proof.
 \item That the supremum is a maximum follows from
   Proposition~\ref{prop:usc} only under the hypothesis
   \eqref{eq:degenerate} on degenerating cubics (Remark~\ref{rem:max}).
@@ -1053,6 +1090,7 @@ script & content \\
 \texttt{cubic\_halley\_scan.jl}         & scan at step $1/256$ \\
 \texttt{cubic\_period2\_centres.jl}     & $\Pcgs$ at all period-$2$ centres \\
 \texttt{cubic\_normalisation.jl}        & normalisations, scale, 2D maxima \\
+\texttt{cubic\_other\_components.jl}    & $\Pfail$ in the other components \\
 \texttt{cubic\_centres\_algebraic.py}    & centres of period 2--4 (SymPy) \\
 \texttt{cubic\_period34\_centres.jl}     & $\Pfail$ at centres of period 3, 4 \\
 \texttt{cubic\_timing.jl}               & computing times \\

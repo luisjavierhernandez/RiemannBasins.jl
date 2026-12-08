@@ -366,6 +366,33 @@ con el área esférica (área total $4\pi$).  Por la observación anterior y
 por~\eqref{eq:affine}, $\Pfail(p)$ solo depende de la clase afín de $p$.
 \end{definition}
 
+\paragraph{Cómo cambia la medida por aplicaciones afines.}  Denotamos por
+$\mu$ el área esférica, $d\mu=4\,dx\,dy/(1+|z|^2)^2$.  Una aplicación de
+M\"obius $A$ dada en coordenadas homogéneas $v=(x,y)$ por una matriz
+$M\in GL_2(\C)$ tiene derivada esférica
+\begin{equation}\label{eq:sph_der}
+  A^\#(z)=\frac{|A'(z)|\,(1+|z|^2)}{1+|A(z)|^2}
+  =\frac{|\det M|\,\|v\|^2}{\|Mv\|^2},\qquad z=[v],
+\end{equation}
+que no depende de los representantes de $z$ ni de $M$, y para todo
+conjunto medible $B\subset\Pone$
+\begin{equation}\label{eq:jacobian}
+  \mu\bigl(A(B)\bigr)=\int_B A^\#(z)^2\,d\mu(z).
+\end{equation}
+Dos consecuencias.  Primera: $A^\#\equiv1$ si y solo si
+$M^*M=|\det M|\,I$, es decir, $A$ es una rotación de la esfera; las únicas
+rotaciones afines son $w\mapsto e^{i\theta}w$.  Segunda: si $s_1\ge s_2$
+son los valores singulares de $M$, entonces $s_2/s_1\le A^\#\le s_1/s_2$,
+luego $(s_2/s_1)^2\mu(B)\le\mu(A(B))\le(s_1/s_2)^2\mu(B)$.
+Por~\eqref{eq:affine}, si $q=c\,(p\circ A)$, $A$ lleva el conjunto de
+puntos iniciales desde los que $T_q$ no converge a una raíz sobre el
+conjunto correspondiente para $T_p$, y~\eqref{eq:jacobian} relaciona las
+dos medidas.  Para una homotecia $A(w)=Rw$ con $R>1$,
+$A^\#(w)=R(1+|w|^2)/(1+R^2|w|^2)$ decrece de $R$ en $w=0$ a $1/R$ en
+$\infty$: la homotecia amplía el área esférica cerca del origen y la
+contrae cerca de $\infty$, de modo que el que la medida de un conjunto
+aumente o disminuya depende de dónde esté el conjunto.
+
 Recordemos que una aplicación racional es \emph{hiperbólica} si la órbita
 de cada punto crítico converge a un ciclo atractor (o superatractor);
 equivalentemente, la aplicación es expansiva en su conjunto de Julia
@@ -552,9 +579,17 @@ Definición~\ref{def:pfail} ---todas las raíces en el disco unidad cerrado,
 una en su borde--- es la natural para buscar raíces, y tiene una ventaja
 práctica: como $R(\lambda)\ge1$ en~\eqref{eq:scaled}, pasar de la
 parametrización CGS a ella solo encoge las raíces, lo que en todas
-nuestras pruebas disminuye la medida; así, $\Pfail\le\Pcgs$, y los
-barridos CGS del plano de parámetros dan cotas superiores.  Damos también
-$\Prms$ para mostrar que las conclusiones no dependen de la elección.
+nuestras pruebas disminuye la medida (Tabla~\ref{tab:scale}), de modo que
+en la práctica $\Pfail\le\Pcgs$.  Esto no es consecuencia
+de~\eqref{eq:jacobian}: aplicada a $A(w)=R(\lambda)\,w$ solo da
+\[
+  R(\lambda)^{-2}\,\Pcgs(\lambda)\;\le\;\Pfail(p_\lambda)\;\le\;
+  R(\lambda)^{2}\,\Pcgs(\lambda).
+\]
+Por eso usamos los barridos CGS solo para localizar los parámetros malos,
+y calculamos el propio $\Pfail$ allí donde se descarta una componente
+(Secciones~\ref{sec:newton} y~\ref{sec:halley}).  Damos también $\Prms$
+para mostrar que las conclusiones no dependen de la elección.
 \end{remark}
 
 \subsection{Semicontinuidad y existencia de máximo}
@@ -794,15 +829,21 @@ se alcanza en una región plana más que en un pico agudo.  Para $\Prms$ la
 misma búsqueda da $1.415\%$ en $\lambda\approx0.3242+1.6292i$, frente a
 $1.395\%$ en el centro.
 
-\paragraph{Otras componentes.}  En la parametrización CGS hemos calculado
+\paragraph{Otras componentes.}  Hemos calculado $\Pfail$, $\Prms$ y
 $\Pcgs$ ($n=5$) en los $146$ puntos malos de la malla de paso $1/128$ de
-la ventana de la Figura~\ref{fig:newton_plane}.  Los diez valores mayores
-están en las copias de $\lambda_c$ y $\bar\lambda_c$; los mayores en otras
-copias son inferiores a $0.9\%$ (por ejemplo, $0.89\%$ y $0.41\%$ en las
-copias cercanas a $1.017+0.961i$ y $1.123+0.548i$).  Con $n=5$ el error es
-de unos $0.1$ puntos porcentuales, pero la diferencia es mayor.  Por la
-Observación~\ref{rem:choice}, $\Pfail\le\Pcgs<0.9\%$ en esas copias, por
-debajo del valor $1.07\%$ de la componente de periodo $2$.
+la ventana de la Figura~\ref{fig:newton_plane}.  De ellos, $99$ tienen un
+ciclo extraño de periodo $2$; como $\lambda_R$, $\lambda_c$ y
+$\bar\lambda_c$ son los únicos centros de periodo $2$
+(Proposición~\ref{prop:newton_p2}), están en la componente de periodo $2$.
+En los otros $47$ puntos, $\Pfail\le0.66\%$ y $\Prms\le0.94\%$.  Los
+valores mayores aparecen en componentes pequeñas de periodos $10$ y $4$
+adyacentes a la copia de $\lambda_c$ ($\Pfail=0.66\%$ en
+$\lambda\approx0.3047+1.6641i$ y $\lambda\approx0.2813+1.6484i$), y en la
+copia de periodo $3$ cercana a $1.016+0.953i$ ($0.57\%$).  Con $n=5$ el
+error es de unos $0.1$ puntos porcentuales, muy inferior a la distancia al
+valor $1.07\%$ de la componente de periodo $2$.  En $144$ de los $146$
+puntos se cumple $\Pfail\le\Pcgs$; en los otros dos el exceso es de
+$0.006$ puntos porcentuales, menor que el error de discretización.
 
 \begin{figure}[ht]
 \centering
@@ -940,8 +981,8 @@ $0.1751\%$ en el centro; para $\Prms$, $0.1927\%$ frente a $0.1898\%$.  Las
 diferencias son del orden del error de discretización: a diferencia del
 caso de Newton, $\Pfail$ es prácticamente constante en esta componente.
 Las componentes de periodo $\ge3$ halladas en el barrido dan
-$\Pcgs\le0.055\%$ ($n=7$), y por tanto, por la
-Observación~\ref{rem:choice}, $\Pfail\le0.055\%$.  La
+$\Pfail\le0.050\%$ ($n=7$, calculado directamente en sus doce
+centros; $\Prms\le0.056\%$).  La
 Figura~\ref{fig:halley_dyn} muestra el plano dinámico de la cúbica
 normalizada de la clase III.
 
@@ -1044,9 +1085,6 @@ hiperbólica de periodo $2$.
   indicada tras la Proposición~\ref{prop:halley_p2}; comparamos valores en
   los centros, y solo para periodo $2$ hemos explorado la componente
   entera.
-\item La desigualdad $\Pfail\le\Pcgs$ usada para descartar otras
-  componentes se basa en la monotonía observada de la medida al encoger
-  las raíces (Tabla~\ref{tab:scale}), no en una demostración.
 \item Que el supremo sea un máximo se sigue de la
   Proposición~\ref{prop:usc} solo bajo la hipótesis
   \eqref{eq:degenerate} sobre las cúbicas que degeneran
@@ -1088,6 +1126,7 @@ script & contenido \\
 \texttt{cubic\_halley\_scan.jl}         & barrido con paso $1/256$ \\
 \texttt{cubic\_period2\_centres.jl}     & $\Pcgs$ en todos los centros de periodo $2$ \\
 \texttt{cubic\_normalisation.jl}        & normalizaciones, escala, máximos 2D \\
+\texttt{cubic\_other\_components.jl}    & $\Pfail$ en las demás componentes \\
 \texttt{cubic\_centres\_algebraic.py}    & centros de periodo 2--4 (SymPy) \\
 \texttt{cubic\_period34\_centres.jl}     & $\Pfail$ en centros de periodo 3 y 4 \\
 \texttt{cubic\_timing.jl}               & tiempos de cálculo \\
