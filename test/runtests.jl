@@ -882,10 +882,17 @@ using Colors
         # orbit has settled on α (q = 1) → reported as converged, n = maxiter
         m = (n_u + n_c) ÷ 2
         @test cls(m, true) == (1, m, 0)
-        # Too-early stop: the orbit is still at distance ≈ 1.5e-3 from α but
-        # its steps are already < 1e-5, so it is taken for an extraneous
-        # attracting fixed point.  Known misclassification, see notes.
-        @test_broken cls(500, true)[1] != -1
+        # Too-early stop: the orbit is still at distance ≈ 1.5e-3 from α (> near)
+        # but its steps are already < 1e-5.  It must not be taken for an
+        # extraneous attracting fixed point: the nearest true fixed point is α.
+        @test cls(500, true) == (1, 500, 0)
+        @test all(m -> cls(m, true)[1] != -1, 300:50:1000)
+        # A genuine extraneous attracting fixed point / 2-cycle is still −1
+        n2, d2 = ComplexF64[0.2, 0, 1], ComplexF64[1, 0, 0]
+        @test RB._classify_parameter(n2, d2, 0.0 + 0im, [5.0 + 0im];
+                  maxiter = 300, max_period = 30, certify = true) == (-1, 300, 1)
+        @test RB._classify_parameter(ComplexF64[-1, 0, 1], d2, 0.0 + 0im, [5.0 + 0im];
+                  maxiter = 300, max_period = 30, certify = true) == (-1, 300, 2)
 
         # Label 0 (undetermined): Newton on z³ − 1 (λ = 1 in the §20 family);
         # the critical point 0 is a pole, its orbit sits on the repelling ∞

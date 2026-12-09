@@ -4047,6 +4047,15 @@ struct ParameterPlaneData
     period      :: Matrix{Int}            # period of the extraneous cycle (label −1)
 end
 
+# Fixed point of f (∞ included) closest to `y` in the chordal metric.
+function _nearest_fixed_point(cn, cd, y)
+    _, infixed, finitelist = fixed_points(cn, cd)
+    cands = copy(finitelist)
+    infixed && push!(cands, (1.0 + 0im, 0.0 + 0im))
+    isempty(cands) && return y
+    return cands[argmin([chordal_metric(y, c) for c in cands])]
+end
+
 function _classify_parameter(num, den, crit, atts;
                              maxiter::Int, max_period::Int, certify::Bool,
                              near::Float64 = 1e-3)
@@ -4073,8 +4082,12 @@ function _classify_parameter(num, den, crit, atts;
     # not captured by a known attractor: look for another attracting cycle
     q, y = _detect_period_orbit(hpair, pt, 0, 1e-12, max_period)
     if q == 1
-        # converged to a fixed point: if it is one of the expected
-        # attractors (trap not certified, e.g. slow convergence), report it
+        # The orbit has settled (step < 1e-5), but under slow convergence
+        # (multiplier close to 1) it may still be far from the fixed point it
+        # approaches: replace y by the nearest true fixed point of f before
+        # comparing with the expected attractors (trap not certified, e.g.
+        # slow convergence) or declaring an extraneous attracting fixed point.
+        y = _nearest_fixed_point(cn, cd, y)
         for (k, a) in enumerate(A)
             chordal_metric(y, a) < near && return (k, maxiter, 0)
         end
