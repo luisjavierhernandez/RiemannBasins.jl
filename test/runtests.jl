@@ -785,5 +785,114 @@ using Colors
                                   show_plot=false) !== nothing
     end
 
+    # ── grayscale_palette ────────────────────────────────────────────────────
+    @testset "grayscale_palette" begin
+        Lstar(c) = convert(Lab{Float64}, c).l
+        isgray(c) = isapprox(red(c), green(c); atol = 1e-12) &&
+                    isapprox(green(c), blue(c); atol = 1e-12)
+        # default range [40, 85]: n evenly spaced pure grays, black not included
+        g = grayscale_palette(4)
+        @test length(g) == 4
+        @test g isa Vector{RGB{Float64}}
+        @test all(isgray, g)
+        @test [Lstar(c) for c in g] ≈ [40.0, 55.0, 70.0, 85.0] atol = 1e-6
+        @test issorted([Lstar(c) for c in g])
+        @test all(c -> 0.0 ≤ red(c) ≤ 1.0, g)
+        # n = 1: midpoint of the range
+        @test Lstar(only(grayscale_palette(1))) ≈ 62.5 atol = 1e-6
+        # custom range
+        @test [Lstar(c) for c in grayscale_palette(3; L_min = 20.0, L_max = 60.0)] ≈
+              [20.0, 40.0, 60.0] atol = 1e-6
+        # clear gap above the black Julia-set entry (L* = 0)
+        @test minimum(Lstar, grayscale_palette(8)) ≥ 40.0 - 1e-6
+        @test_throws AssertionError grayscale_palette(0)
+    end
+
+    # ── §14 Birkhoff averages and Aitken acceleration (parabolic detection) ──
+    @testset "§14 Birkhoff averages + Aitken – internals" begin
+        RB  = RiemannBasins
+        cps = [100, 200, 400, 800]
+        birk(cn, cd, z0) = RB._birkhoff_partial_averages(
+            RB._pair_of_functions(cn, cd), cn, cd, 2,
+            RB._homogeneous_normalize((complex(z0), 1.0 + 0im)), cps)
+        marg(cn, cd, z0) = RB._classify_marginal(
+            RB._pair_of_functions(cn, cd), cn, cd, 2,
+            RB._homogeneous_normalize((complex(z0), 1.0 + 0im)),
+            1, [(0.0 + 0im, 1.0 + 0im)], 0.99995)
+
+        # Aitken Δ² is exact on L + a ρⁿ; short sequences are returned unchanged
+        @test RB._aitken_accelerate([2 + 3 * 0.5^n for n in 1:5]) ≈ fill(2.0, 3)
+        @test RB._aitken_accelerate([1.0, 2.0]) == [1.0, 2.0]
+        @test isempty(RB._aitken_accelerate(Float64[]))
+
+        # f(z) = z + z²: parabolic fixed point 0 (λ = 1), start in its basin.
+        # B_N → 0⁻ like log(N)/N: negative, increasing, sub-geometric rate
+        pn, pd = ComplexF64[0, 1, 1], ComplexF64[1, 0, 0]
+        B = birk(pn, pd, -0.1 + 0.05im)
+        @test length(B) == length(cps)
+        @test all(<(0), B)
+        @test issorted(B)
+        @test abs(B[2]) / abs(B[end]) > 1.3
+        @test marg(pn, pd, -0.1 + 0.05im) == (:parabolic, 1.0)
+
+        # f(z) = z/2 + z²: attracting fixed point 0, λ = 1/2.
+        # Geometric regime: ratio ≈ 1 and Aitken recovers log λ
+        an, ad = ComplexF64[0, 0.5, 1], ComplexF64[1, 0, 0]
+        B = birk(an, ad, -0.1 + 0.05im)
+        @test abs(B[2]) / abs(B[end]) < 1.1
+        @test RB._aitken_accelerate(B)[end] ≈ log(0.5) atol = 1e-8
+        lab, c = marg(an, ad, -0.1 + 0.05im)
+        @test lab == :attracting
+        @test c ≈ 0.5 atol = 1e-8
+
+        # checkpoints are sorted internally: output follows increasing N
+        zn, zd = ComplexF64[0, 0, 1], ComplexF64[1, 0, 0]
+        hp = RB._pair_of_functions(zn, zd)
+        Bu = RB._birkhoff_partial_averages(hp, zn, zd, 2, (0.3 + 0im, 1.0 + 0im), [40, 10, 20])
+        Bs = RB._birkhoff_partial_averages(hp, zn, zd, 2, (0.3 + 0im, 1.0 + 0im), [10, 20, 40])
+        @test Bu == Bs
+        @test isempty(RB._birkhoff_partial_averages(hp, zn, zd, 2, (0.3 + 0im, 1.0 + 0im), Int[]))
+    end
+
+    @testset "§14 critical_orbit_analysis – z + z² parabolic via Birkhoff" begin
+        res = critical_orbit_analysis(ComplexF64[0, 1, 1], ComplexF64[1, 0, 0];
+                                      detect_parabolic = true, N_birkhoff = 800)
+        crit = Dict(round(r.critical_point[1] / r.critical_point[2]; digits = 8) => r
+                    for r in res if abs(r.critical_point[2]) > 0)
+        @test crit[-0.5 + 0im].label == :parabolic          # free critical point −1/2
+        @test any(r -> abs(r.critical_point[2]) < 1e-12 &&  # ∞ is superattracting
+                       r.label == :superattracting, res)
+    end
+
+    # ── §20 _classify_parameter: uncertified convergence and undetermined ────
+    @testset "§20 _classify_parameter – uncertified convergence, label 0" begin
+        RB = RiemannBasins
+        # z² + c with an attracting fixed point α of multiplier 0.999: the orbit
+        # of 0 converges very slowly and the certified trapping disc of α
+        # (radius ≈ 5e-4) is smaller than the proximity threshold `near` = 1e-3.
+        α = 0.4995; c = α - α^2
+        num, den = ComplexF64[c, 0, 1], ComplexF64[1, 0, 0]
+        cls(m, cert) = RB._classify_parameter(num, den, 0.0 + 0im, [complex(α)];
+                                              maxiter = m, max_period = 30, certify = cert)
+        lab_u, n_u, _ = cls(20_000, false)     # first time within `near`
+        lab_c, n_c, _ = cls(20_000, true)      # first time inside the trap
+        @test lab_u == 1 && lab_c == 1
+        @test n_u < n_c < 20_000
+        # maxiter between both times: no certificate inside the loop, but the
+        # orbit has settled on α (q = 1) → reported as converged, n = maxiter
+        m = (n_u + n_c) ÷ 2
+        @test cls(m, true) == (1, m, 0)
+        # Too-early stop: the orbit is still at distance ≈ 1.5e-3 from α but
+        # its steps are already < 1e-5, so it is taken for an extraneous
+        # attracting fixed point.  Known misclassification, see notes.
+        @test_broken cls(500, true)[1] != -1
+
+        # Label 0 (undetermined): Newton on z³ − 1 (λ = 1 in the §20 family);
+        # the critical point 0 is a pole, its orbit sits on the repelling ∞
+        mk(λ)     = (ComplexF64[λ, 0, 0, 2], ComplexF64[λ - 1, 0, 3, 0])
+        roots3(λ) = (s = sqrt(complex(1 - 4λ)); [1.0 + 0im, (-1 + s) / 2, (-1 - s) / 2])
+        @test RB._classify_parameter(mk(1.0 + 0im)..., 0.0 + 0im, roots3(1.0 + 0im);
+                  maxiter = 300, max_period = 30, certify = true) == (0, 300, 0)
+    end
 
 end
