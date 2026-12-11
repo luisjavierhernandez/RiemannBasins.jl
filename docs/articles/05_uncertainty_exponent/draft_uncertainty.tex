@@ -17,6 +17,7 @@
 \usepackage{enumitem}
 \usepackage{microtype}
 \usepackage{xcolor}
+\usepackage{graphicx}
 
 %% ---- Theorem environments ------------------------------------------------
 \newtheorem{theorem}{Theorem}[section]
@@ -71,8 +72,11 @@ subdivision of level $s$ is bounded by the area of the cells that meet the
 Julia set, and therefore decays like $2^{-s\alpha}$, where $\alpha$ is the
 uncertainty exponent.  For hyperbolic maps we relate $\alpha$ to the
 topological pressure and to the decay of the area of points not yet
-captured by an attractor after $n$ iterations.  \todo{experiments:
-Newton and Halley on cubics; parameter planes.}
+captured by an attractor after $n$ iterations.  For Newton's method on
+$z^3-1$ we obtain $\dimB J\approx1.442$ and $\alpha\approx0.556$ on the
+whole sphere from two independent counts, and we observe that the
+centre-classification estimate converges much faster than the certified
+gap.
 \end{abstract}
 
 \tableofcontents
@@ -119,7 +123,8 @@ sphere already used for basin measures in \texttt{RiemannBasins.jl}
   bounds whose gap has the same order;
 \item for hyperbolic maps, the relation between $\alpha$, the topological
   pressure and the escape rate (Section~\ref{sec:hyperbolic});
-\item \todo{numerical experiments}.
+\item numerical experiments on Newton's method for $z^3-1$ and for a
+  bad cubic (Section~\ref{sec:experiments}).
 \end{enumerate}
 
 %% ===========================================================================
@@ -541,11 +546,20 @@ exponents $\alpha(\lambda_0,r)$ on parameter discs; numerical study.}
 \todo{To be written together with the implementation (package section
 \S21).}
 \begin{enumerate}[label=(A\arabic*)]
-\item \emph{Adaptive cell counting.}  Quadtree refinement on the six faces
-  of the cube, refining only cells that are not certified to lie in the
-  Fatou set; lower count from cells whose sample points lie in different
-  basins, upper count from non-certified cells.  Output: $N_s(J)$, $A_s$,
-  estimates of $\dimB J$ and $\alpha$.
+\item \emph{Adaptive cell counting} (implemented: \texttt{cubical\_tower},
+  \texttt{tower\_summary} in \S21 of \cite{RiemannBasins2026}).
+  Quadtree refinement on the six faces of the cube, refining only cells
+  that are not certified to lie in the Fatou set.  A cell is certified for
+  an attractor when each of its $m\times m$ samples (corners included),
+  with a chordal neighbourhood of radius $\rho_0$ chosen so that these
+  neighbourhoods cover the cell, is mapped into the trapping disc of that
+  attractor with a margin.  The radius of the image of the neighbourhood is
+  propagated by an upper estimate of the spherical derivative on the
+  current ball, and trusted only while it stays below a cap; the
+  certificate is numerical (no interval arithmetic).  Lower count from cells
+  whose samples lie in different basins, upper count from non-certified
+  cells.  Output: $N^{\mathrm{mix}}_s\le N_s(J)\le N_s$, $A_s$, certified
+  basin bounds, estimates of $\dimB J$ and $\alpha$.
 \item \emph{Uncertainty fraction by random pairs on the sphere.}  Points
   $x$ uniform for the Haar measure, $x'$ at chordal distance $\varepsilon$
   in a uniformly random direction; fraction of pairs in different basins,
@@ -564,19 +578,114 @@ exponents $\alpha(\lambda_0,r)$ on parameter discs; numerical study.}
 \section{Experiments}
 \label{sec:experiments}
 
-\todo{Planned:}
-\begin{enumerate}
-\item Newton on $z^3-1$: $\dimB J$ on the whole sphere versus the planar
-  values $\approx1.42$--$1.44$ of
-  \cite{EpureanuGreenside1998,WagemakersSrivastavaSanjuan2026}.
-\item Quadratic polynomials with published Hausdorff dimensions
-  (e.g.\ Douady's rabbit, \cite{McMullen1998}) as validation of (A1)--(A3).
-\item Convergence of the basin measures of \S15 of the package and of
-  $\Pfail$ for the cubic Newton and Halley families: observed decay of the
-  error versus the predicted $2^{-s\alpha}$.
-\item Parameter planes: local uncertainty exponents near centres and near
-  parabolic parameters (Remark~\ref{rem:parameters}).
-\end{enumerate}
+All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins2026}
+(\S21 for the towers, \S15 for the centre estimates) and the script
+\texttt{scripts/uncertainty\_experiments.jl}; the data are in
+\texttt{docs/articles/05\_uncertainty\_exponent/data/}.  The tower is built
+with the default numerical certificate ($3\times3$ samples per cell,
+margin $2$, $r_{\mathrm{cap}}=0.05$; Section~\ref{sec:algorithms}).  We
+write $N_s$ for the number of cells of $K_s$, $N^{\mathrm{mix}}_s$ for the
+number of cells with samples in two different basins (these certainly meet
+$J$, so $N^{\mathrm{mix}}_s\le N_s(J)\le N_s$), and $A_s=\area(K_s)$, which
+is exactly the gap between the certified lower and upper bounds for the
+area of any basin.
+
+\subsection{E1: Newton's method on $z^3-1$}
+
+The Newton map commutes with the rotation $z\mapsto e^{2\pi i/3}z$, an
+isometry of the sphere, and $J$ has zero area; hence each of the three
+basins has area exactly $4\pi/3$.  We built the tower up to level $11$
+($N_{11}=1\,380\,354$ cells) and the centre estimates $\mu_s$ up to level
+$9$ ($6\cdot4^9\approx1.6\cdot10^6$ cells).
+
+\begin{itemize}
+\item \emph{Dimension and exponent.}  The local slopes
+  $\log_2(N^{\mathrm{mix}}_{s+1}/N^{\mathrm{mix}}_s)$ are $1.442$, $1.443$,
+  $1.439$, $1.444$, $1.442$ for $s=6,\dots,10$; a least-squares fit over
+  $s=7,\dots,11$ gives $\dimB J\approx1.442$, so $2-\dimB J\approx0.558$.
+  Independently, the local slopes $\log_2(A_s/A_{s+1})$ are between $0.538$
+  and $0.557$ for $s\ge6$, and the fit over $s=7,\dots,11$ gives
+  $\alpha\approx0.556$.  The two estimates agree to $0.002$, as
+  Proposition~\ref{prop:minkowski} and Lemma~\ref{lem:cells} predict, and
+  agree with the planar values $d\approx1.42$--$1.44$ and $\alpha_u=0.571$
+  of \cite{EpureanuGreenside1998,WagemakersSrivastavaSanjuan2026}, here
+  for the whole sphere, $\infty$ included.
+\item \emph{Certified bounds.}  At $s=11$ every basin is certified to have
+  area in $[3.954,\,4.658]$ (gap $A_{11}=0.704$), which contains $4\pi/3\approx4.189$.
+\item \emph{Centre estimates.}  The error
+  $\max_k|\mu_s(\mathcal{A}_k)-4\pi/3|$ decreases from $0.202$ ($s=3$) to
+  $6.6\cdot10^{-4}$ ($s=9$); it is below $A_s$ at every level, as
+  Theorem~\ref{thm:error} requires, but by a large factor (at most
+  $0.016\,A_s$), it is not monotone ($2.6\cdot10^{-3}$ at $s=8$), and its
+  fitted slope over $s=3,\dots,9$ is about $1.42$, much steeper than
+  $\alpha$.
+\end{itemize}
+
+The last observation qualifies Theorem~\ref{thm:error}: the rate
+$2^{-s\alpha}$ governs the \emph{certified} gap and the worst case, but
+the centre estimate profits from cancellation, because the misclassified
+part of a cell meeting $J$ is as likely to belong to one basin as to the
+other.  If the signed errors of the $\asymp2^{sd}$ cells meeting $J$, each
+of area $\asymp4^{-s}$, behaved like independent random signs, the error
+would be of order $2^{sd/2}4^{-s}=2^{-s(2-d/2)}$, i.e.\ exponent
+$2-d/2\approx1.28$ for $d=1.44$.  \todo{This is only a heuristic; the
+observed slope ($\approx1.42$ over a short and noisy range) is of that
+order.  Test it at more levels and for other maps.}
+
+\subsection{E2: a bad cubic, the centre of the period-2 copy}
+
+For the Curry--Garnett--Sullivan family $p_\lambda(z)=(z-1)(z^2+z+\lambda)$
+\cite{CurryGarnettSullivan1983} we take the centre
+$\lambda_c\approx0.31944846+1.63317024\,i$ of the period-2 copy of the
+Mandelbrot set, where the free critical point of the Newton map $N_\lambda$
+is periodic of period $2$.  The tower is built for $g=N_{\lambda_c}^2$,
+whose attracting fixed points are the three roots and the two points of
+the cycle; $\Pfail$ is the normalised area of the basin of the cycle
+(in the CGS coordinates, not in the normalisation of article~04).
+
+\begin{itemize}
+\item \emph{Dimension and exponent.}  The local slopes of
+  $N^{\mathrm{mix}}_s$ are $1.383$--$1.390$ for $s=6,\dots,10$; the fits over
+  $s=7,\dots,11$ give $\dimB J\approx1.387$ and $\alpha\approx0.609$
+  ($2-\dimB J\approx0.613$).  The Julia set of this bad map is thinner
+  than that of $z^3-1$.
+\item \emph{$\Pfail$.}  The centre estimates are $1.69\%$, $1.81\%$,
+  $1.81\%$, $1.79\%$ for $s=5,\dots,8$, while the certified bounds at
+  $s=11$ are $1.66\%\le\Pfail\le5.68\%$
+  (Figure~\ref{fig:convergence}b).
+\end{itemize}
+
+The certified upper bound converges slowly, and E2 shows why this is
+unavoidable with uniform refinement and the present certificate: the gap
+$A_s$ shrinks by a factor $2^{\alpha}\approx1.53$ per level while the
+number of cells grows by $2^{\dimB J}\approx2.6$.  Reducing the gap from
+$4\%$ to $0.1\%$ would need about nine more levels and some $10^{4}$ times
+more cells.  Two remedies are visible in the data.  First, $K_s$ is about
+three times thicker than necessary: $N_{11}/N^{\mathrm{mix}}_{11}\approx3.3$ in
+both experiments, so a sharper certificate near $J$ (the gap $O(A_s)$
+question of Section~\ref{sec:error}) would lower the constant.  Second,
+the exponent cannot be improved: it is a property of $J$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_uncertainty_convergence.png}
+\caption{Convergence of basin measures on the cubic subdivision.
+(a)~Newton on $z^3-1$: certified gap $A_s=\area(K_s)$ (filled circles,
+levels $2$--$11$) and error of the centre estimate,
+$\max_k|\mu_s(\mathcal{A}_k)-4\pi/3|$ (open squares, levels $3$--$9$); the
+dashed guide has the slope $\alpha=0.56$ fitted to $A_s$ over
+$s=7$--$11$, drawn at one quarter of $A_s$.  (b)~Newton on
+$p_{\lambda_c}$, centre of the period-2 copy: certified lower and upper
+bounds for $\Pfail$ (shaded band; upper bounds above $12\%$, at
+$s\le8$, are off the axis) and centre estimates (open squares, levels
+$5$--$8$).}
+\label{fig:convergence}
+\end{figure}
+
+\todo{Planned: quadratic examples with published Hausdorff dimensions
+(e.g.\ Douady's rabbit \cite{McMullen1998}) as validation; Halley's method
+on the same cubic; local exponents in parameter planes
+(Remark~\ref{rem:parameters}).}
 
 %% ---------------------------------------------------------------------------
 \bibliographystyle{plain}
