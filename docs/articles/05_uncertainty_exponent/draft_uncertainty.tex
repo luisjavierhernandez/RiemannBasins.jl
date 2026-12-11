@@ -1,0 +1,585 @@
+%% draft_uncertainty.tex
+%% Article 05 --- theory draft (December 2026)
+%% Uncertainty exponents of rational maps on the Riemann sphere and the
+%% accuracy of basin measures.
+%%
+%% Compile: pdflatex, bibtex, pdflatex x2  (or: latexmk -pdf draft_uncertainty)
+
+\documentclass[12pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+\usepackage{geometry}
+\geometry{a4paper, margin=2.5cm}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+
+%% ---- Theorem environments ------------------------------------------------
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+%% ---- Macros ---------------------------------------------------------------
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Pone}{\mathbf{P}^1(\C)}
+\newcommand{\Sph}{\mathbb{S}^2}
+\newcommand{\Pfail}{P_{\mathrm{fail}}}
+\newcommand{\area}{m}
+\newcommand{\dimB}{\dim_{B}}
+\newcommand{\udimB}{\overline{\dim}_{B}}
+\newcommand{\ldimB}{\underline{\dim}_{B}}
+\newcommand{\dimH}{\dim_{H}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+%% ---------------------------------------------------------------------------
+\title{\textbf{Uncertainty Exponents of Rational Maps on the Riemann Sphere\\
+        and the Accuracy of Basin Measures}\\[6pt]
+       {\large (Theory draft --- December 2026)}}
+
+\author{L.\,J.~Hern\'andez-Paricio\thanks{Departamento de Matem\'aticas y
+Computaci\'on, Universidad de La Rioja, Logro\~no, Spain.}
+\todo{coauthors to be decided}}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+For a rational map $f$ of degree $d\ge2$ we study the uncertainty
+exponent of its basins of attraction on the Riemann sphere, measured with
+the chordal metric and the spherical area.  On the sphere the exponent is
+independent of charts, invariant under M\"obius conjugacy and sees the
+whole Julia set, including the point at infinity.  We show that the cells
+of the cubic subdivision of the sphere are uniformly comparable to chordal
+balls, with explicit constants, so that counting cells computes the box
+dimension of the Julia set, and that the uncertainty exponent equals
+$2-\dimB J(f)$.  The main point of the paper is a consequence for
+computation: the error of the basin measures obtained from a cubic
+subdivision of level $s$ is bounded by the area of the cells that meet the
+Julia set, and therefore decays like $2^{-s\alpha}$, where $\alpha$ is the
+uncertainty exponent.  For hyperbolic maps we relate $\alpha$ to the
+topological pressure and to the decay of the area of points not yet
+captured by an attractor after $n$ iterations.  \todo{experiments:
+Newton and Halley on cubics; parameter planes.}
+\end{abstract}
+
+\tableofcontents
+
+%% ===========================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Grebogi, McDonald, Ott and Yorke \cite{GMOY1983,MGOY1985} introduced the
+\emph{uncertainty exponent} to quantify final state sensitivity: if an
+initial condition is known only up to an error $\varepsilon$, the
+fraction of initial conditions whose final state cannot be predicted
+scales like $\varepsilon^{\alpha}$, and $\alpha=D-d$, where $D$ is the
+dimension of phase space and $d$ the box dimension of the basin boundary.
+For Newton's method on $z^3-1$ the exponent has been estimated on planar
+grids several times; see \cite{EpureanuGreenside1998} and, very recently,
+\cite{WagemakersSrivastavaSanjuan2026}, where values $d\approx1.42$--$1.44$
+are reported.
+
+Planar computations have two drawbacks for rational maps.  First, the
+Julia set is a subset of the Riemann sphere and, for Newton's method, it
+contains $\infty$; a bounded planar window misses a neighbourhood of
+$\infty$ and its result depends on the window.  Second, the planar area is
+not the natural measure for questions such as ``what is the probability
+that the method fails for a random initial point'', which in previous
+work \cite{Gutierrez2016Measures} and in article~04 of this series is
+measured with the normalised spherical area.
+
+In this paper we work intrinsically on $\Pone\cong\Sph$ with the chordal
+metric and the spherical area, and with the cubic subdivision of the
+sphere already used for basin measures in \texttt{RiemannBasins.jl}
+\cite{RiemannBasins2026}.  The contributions are:
+\begin{enumerate}[label=(\roman*)]
+\item a \emph{cubic-mesh lemma} with explicit constants
+  (Lemma~\ref{lem:cells}), which shows that counting cells of the cubic
+  subdivision computes box dimensions on the sphere
+  (Proposition~\ref{prop:counting});
+\item the identification of the GMOY uncertainty fraction with the area
+  of a chordal neighbourhood of $J(f)$ when the Fatou set is a union of at
+  least two basins (Proposition~\ref{prop:gmoy});
+\item an \emph{a priori error bound} for basin measures computed on a
+  cubic subdivision (Theorem~\ref{thm:error}): the error at level $s$ is
+  $O(2^{-s(\alpha-\eta)})$ for every $\eta>0$, and certified two-sided
+  bounds whose gap has the same order;
+\item for hyperbolic maps, the relation between $\alpha$, the topological
+  pressure and the escape rate (Section~\ref{sec:hyperbolic});
+\item \todo{numerical experiments}.
+\end{enumerate}
+
+%% ===========================================================================
+\section{Box dimension on the Riemann sphere}
+\label{sec:boxdim}
+
+\subsection{Setting}
+
+We identify $\Pone$ with the unit sphere $\Sph\subset\R^3$ by inverse
+stereographic projection.  The \emph{chordal metric} $\sigma$ is the
+Euclidean distance in $\R^3$; in an affine chart,
+\[
+  \sigma(z,w)=\frac{2|z-w|}{\sqrt{(1+|z|^2)(1+|w|^2)}},\qquad
+  \sigma(z,\infty)=\frac{2}{\sqrt{1+|z|^2}} .
+\]
+Let $d_{\Sph}$ be the geodesic (great-circle) distance; then
+$\sigma=2\sin(d_{\Sph}/2)$ and
+\begin{equation}\label{eq:chord-geo}
+  \tfrac{2}{\pi}\,d_{\Sph}\le\sigma\le d_{\Sph}\qquad(d_{\Sph}\le\pi).
+\end{equation}
+We write $\area$ for the spherical area, $\area(\Sph)=4\pi$, and
+$B(x,\rho)=\{y:\sigma(x,y)<\rho\}$ for chordal balls.  A chordal ball is a
+spherical cap and, by Archimedes' theorem,
+\begin{equation}\label{eq:archimedes}
+  \area\bigl(B(x,\rho)\bigr)=\pi\rho^2\qquad(0<\rho\le2).
+\end{equation}
+
+For a nonempty compact $K\subset\Sph$ and $\rho>0$ let $M_K(\rho)$ be the
+least number of chordal balls of radius $\rho$ that cover $K$.  The
+\emph{upper and lower box dimensions} of $K$ are
+\[
+  \udimB K=\limsup_{\rho\to0}\frac{\log M_K(\rho)}{-\log\rho},\qquad
+  \ldimB K=\liminf_{\rho\to0}\frac{\log M_K(\rho)}{-\log\rho},
+\]
+and $\dimB K$ denotes their common value when they agree.  As in
+$\R^n$ \cite[Ch.~3]{Falconer2014}, one may replace balls by any sets of
+diameter comparable to $\rho$ and restrict $\rho$ to a geometric sequence.
+
+\begin{proposition}[Invariance]\label{prop:invariance}
+Let $\Psi\colon\Sph\to\Sph$ be bi-Lipschitz for $\sigma$.  Then
+$\udimB\Psi(K)=\udimB K$ and $\ldimB\Psi(K)=\ldimB K$.  In particular box
+dimensions on $\Sph$ are invariant under rotations and M\"obius
+transformations, and for $K\subset\C$ compact they coincide with the
+Euclidean box dimensions of $K$.
+\end{proposition}
+
+\begin{proof}
+If $L^{-1}\sigma(x,y)\le\sigma(\Psi x,\Psi y)\le L\sigma(x,y)$, a cover
+of $K$ by balls of radius $\rho$ is mapped to a cover of $\Psi(K)$ by sets
+of diameter $\le2L\rho$, and conversely; hence
+$M_{\Psi K}(2L\rho)\lesssim M_K(\rho)\lesssim M_{\Psi K}(\rho/(2L))$ up to
+a bounded factor, and the limits agree.  M\"obius maps are smooth
+diffeomorphisms of the compact manifold $\Sph$, hence bi-Lipschitz.
+Inverse stereographic projection is bi-Lipschitz from a compact subset of
+$\C$ (Euclidean metric) onto its image.
+\end{proof}
+
+\subsection{The cubic subdivision}
+
+Let $Q=[-1,1]^2$ and consider the face $\{x_3=1\}$ of the cube
+$[-1,1]^3$.  Radial projection onto the sphere gives the \emph{gnomonic
+chart}
+\[
+  \Phi(u,v)=\frac{(u,v,1)}{\sqrt{1+u^2+v^2}},\qquad (u,v)\in Q,
+\]
+and similarly for the other five faces.  For $s\ge0$ let
+$h_s=2^{1-s}$ and divide $Q$ into $4^s$ closed squares of side $h_s$.  The
+images of these squares under the six gnomonic charts are the
+$6\cdot4^s$ \emph{cells of level $s$}; their interiors are pairwise
+disjoint and they cover $\Sph$.  The centre of a cell is the image of the
+centre of its square.  This is the subdivision used by
+\texttt{basin\_sphere\_data} in \cite{RiemannBasins2026}, with the exact
+solid angle of each cell as its weight.
+
+\begin{lemma}[Gnomonic chart]\label{lem:gnomonic}
+For $p,q\in Q$,
+\[
+  \tfrac13\,|p-q|\;\le\;d_{\Sph}\bigl(\Phi(p),\Phi(q)\bigr)\;\le\;|p-q|,
+  \qquad
+  \tfrac{2}{3\pi}\,|p-q|\;\le\;\sigma\bigl(\Phi(p),\Phi(q)\bigr)\;\le\;|p-q| .
+\]
+\end{lemma}
+
+\begin{proof}
+The pull-back of the round metric by $\Phi$ is, with $r^2=u^2+v^2$,
+\[
+  \Phi^*g=\frac{(1+r^2)(du^2+dv^2)-(u\,du+v\,dv)^2}{(1+r^2)^2},
+\]
+whose eigenvalues relative to $du^2+dv^2$ are $(1+r^2)^{-2}$ (radial
+direction) and $(1+r^2)^{-1}$ (tangential direction).  Since
+$0\le r^2\le2$ on $Q$, the singular values of $d\Phi$ lie in
+$[\tfrac13,1]$, so $\Phi$ multiplies lengths of curves in $Q$ by a factor
+in $[\tfrac13,1]$.  The gnomonic projection maps the segment $[p,q]$ onto
+an arc of the great circle through $\Phi(p)$ and $\Phi(q)$ (the
+intersection of $\Sph$ with the plane spanned by $(p,1)$ and $(q,1)$);
+this arc lies in the open hemisphere $\{x_3>0\}$, hence has length $<\pi$
+and is the minimising geodesic.  Therefore
+$d_{\Sph}(\Phi p,\Phi q)$ is the length of $\Phi([p,q])$, which gives the
+first pair of inequalities; the second follows from \eqref{eq:chord-geo}.
+\end{proof}
+
+\begin{lemma}[Cubic-mesh lemma]\label{lem:cells}
+Let $C$ be a cell of level $s$ with centre $x_C$, and put
+\[
+  r_s=\frac{h_s}{3\pi},\qquad R_s=\frac{h_s}{\sqrt2}.
+\]
+Then $B(x_C,r_s)\subset C\subset\overline{B}(x_C,R_s)$.  Consequently
+$\operatorname{diam}_\sigma C\le\sqrt2\,h_s$ and
+$\pi r_s^2\le\area(C)\le\pi R_s^2$.
+\end{lemma}
+
+\begin{proof}
+Let $C=\Phi(S)$, where $S\subset Q$ is a square of side $h_s$ and centre
+$c$, and $x_C=\Phi(c)$.  The upper inclusion follows from
+Lemma~\ref{lem:gnomonic}, since $|p-c|\le h_s/\sqrt2$ for $p\in S$.  For
+the lower inclusion let $y\in\Sph$ with $\sigma(x_C,y)<r_s$.  If
+$y=\Phi(p)$ with $p\in Q$, Lemma~\ref{lem:gnomonic} gives
+$|p-c|\le\frac{3\pi}{2}\sigma(x_C,y)<h_s/2$, so $p\in S$ and $y\in C$.  If
+$y\notin\Phi(Q)$, the minimising geodesic from $x_C$ to $y$ leaves
+$\Phi(Q)$ through a point $b=\Phi(p_b)$ with $p_b\in\partial Q$; since $c$
+is at Euclidean distance at least $h_s/2$ from $\partial Q$,
+\[
+  \sigma(x_C,y)\ge\sigma(x_C,b)\ge\tfrac{2}{3\pi}\,|c-p_b|
+  \ge\tfrac{2}{3\pi}\cdot\tfrac{h_s}{2}=r_s,
+\]
+a contradiction.  The area bounds follow from \eqref{eq:archimedes}.
+\end{proof}
+
+\begin{remark}
+The constants are not optimal (numerically, $\sigma(\Phi p,\Phi q)/|p-q|$
+ranges over $[0.38,1]$ rather than $[0.21,1]$).  The area element of
+$\Phi$ is $(1+r^2)^{-3/2}\,du\,dv$, so as $s\to\infty$ the ratio of the
+largest to the smallest cell area at a fixed level tends to
+$3\sqrt3\approx5.196$ (centre versus corner of a face).
+Only the existence of uniform
+constants matters for dimensions; the explicit values are used in the
+error bounds of Section~\ref{sec:error}.
+\end{remark}
+
+\begin{proposition}[Counting cells]\label{prop:counting}
+Let $K\subset\Sph$ be compact and let $N_s(K)$ be the number of cells of
+level $s$ that meet $K$.  Then
+\[
+  M_K(R_s)\le N_s(K)\le c_0\,M_K(h_s),\qquad
+  c_0=9\pi^2(1+\sqrt2)^2,
+\]
+and therefore
+\[
+  \udimB K=\limsup_{s\to\infty}\frac{\log_2 N_s(K)}{s},\qquad
+  \ldimB K=\liminf_{s\to\infty}\frac{\log_2 N_s(K)}{s}.
+\]
+\end{proposition}
+
+\begin{proof}
+The cells meeting $K$ cover $K$, and each lies in a ball of radius $R_s$
+by Lemma~\ref{lem:cells}; this gives the first inequality.  For the
+second, fix a ball $B(x,h_s)$.  Every cell meeting it lies in
+$B(x,h_s+2R_s)$, and the cells have disjoint interiors, each containing a
+ball of radius $r_s$.  By \eqref{eq:archimedes} (and
+$\area(B(x,t))\le\pi t^2$ for all $t>0$) the number of such cells is at
+most $(h_s+2R_s)^2/r_s^2=c_0$.  Covering $K$ by $M_K(h_s)$ balls of radius
+$h_s$ gives $N_s(K)\le c_0M_K(h_s)$.  Since $h_s$ and $R_s$ are constant
+multiples of $2^{-s}$, the formulas for the dimensions follow.
+\end{proof}
+
+%% ===========================================================================
+\section{The uncertainty exponent on the sphere}
+\label{sec:uncertainty}
+
+\begin{definition}
+For a compact $K\subset\Sph$ and $\varepsilon>0$ let
+$K_\varepsilon=\{x\in\Sph:\sigma(x,K)<\varepsilon\}$ and
+\[
+  U_K(\varepsilon)=\frac{\area(K_\varepsilon)}{4\pi},
+\]
+the probability that a point chosen at random with the normalised
+spherical (Haar) measure lies within chordal distance $\varepsilon$ of $K$.
+The \emph{lower and upper uncertainty exponents} of $K$ are
+\[
+  \alpha_*(K)=\liminf_{\varepsilon\to0}
+      \frac{\log U_K(\varepsilon)}{\log\varepsilon},\qquad
+  \alpha^*(K)=\limsup_{\varepsilon\to0}
+      \frac{\log U_K(\varepsilon)}{\log\varepsilon}.
+\]
+For a rational map $f$ we write $\alpha_*(f)=\alpha_*(J(f))$, and
+$\alpha(f)$ when the two exponents agree.
+\end{definition}
+
+\begin{proposition}\label{prop:minkowski}
+For every nonempty compact $K\subset\Sph$ and $0<\varepsilon\le1$,
+\[
+  \tfrac{\pi}{4}\,\varepsilon^2M_K(\varepsilon)\;\le\;\area(K_\varepsilon)
+  \;\le\;4\pi\,\varepsilon^2M_K(\varepsilon).
+\]
+Consequently $\alpha_*(K)=2-\udimB K$ and $\alpha^*(K)=2-\ldimB K$.
+\end{proposition}
+
+\begin{proof}
+If $K$ is covered by $M_K(\varepsilon)$ balls $B(x_i,\varepsilon)$, then
+$K_\varepsilon\subset\bigcup_iB(x_i,2\varepsilon)$, and
+\eqref{eq:archimedes} gives the upper bound.  Let
+$\{y_1,\dots,y_P\}\subset K$ be a maximal $\varepsilon$-separated set.  By
+maximality the balls $B(y_j,\varepsilon)$ cover $K$, so
+$P\ge M_K(\varepsilon)$; the balls $B(y_j,\varepsilon/2)$ are pairwise
+disjoint and contained in $K_\varepsilon$, which gives the lower bound.
+Taking logarithms and dividing by $\log\varepsilon<0$ gives the relation
+between exponents and dimensions.
+\end{proof}
+
+The original definition of \cite{GMOY1983} counts \emph{$\varepsilon$-uncertain}
+initial conditions: those $x$ for which the ball of radius $\varepsilon$
+around $x$ meets at least two different basins.  For rational maps this
+is exactly the neighbourhood of the Julia set under a mild hypothesis.
+
+\begin{proposition}\label{prop:gmoy}
+Let $f$ be a rational map whose Fatou set is the union of the basins
+$\mathcal{A}_1,\dots,\mathcal{A}_k$ of $k\ge2$ attracting cycles.  Then,
+for every $x\in\Sph$ and $\varepsilon>0$, the ball $B(x,\varepsilon)$ meets
+at least two basins if and only if $\sigma(x,J(f))<\varepsilon$.  Hence the
+GMOY fraction of $\varepsilon$-uncertain points, computed with the
+normalised spherical area, equals $U_{J(f)}(\varepsilon)$.
+\end{proposition}
+
+\begin{proof}
+The boundary of every basin of an attracting cycle is $J(f)$
+\cite[\S4]{Milnor2006}.  If $B(x,\varepsilon)$ contains a point of
+$J(f)$, it is a neighbourhood of a boundary point of every
+$\mathcal{A}_i$, so it meets all of them, and $k\ge2$.  Conversely,
+$B(x,\varepsilon)$ is a spherical cap, hence connected; if it does not meet
+$J(f)$ it is contained in the disjoint union of the open sets
+$\mathcal{A}_i$, hence in only one of them.
+\end{proof}
+
+\begin{remark}
+The hypothesis holds for every hyperbolic map with at least two
+attracting cycles, for instance Newton's method on a polynomial with
+simple roots whenever the free critical points are attracted to cycles.
+Without it, $U_{J(f)}(\varepsilon)$ is still the natural quantity, and
+Proposition~\ref{prop:minkowski} applies.  The variant of
+\cite{MGOY1985,WagemakersSrivastavaSanjuan2026} based on random pairs of
+points at distance $\varepsilon$ is bounded above by
+$U_{J(f)}(\varepsilon)$; \todo{state the comparison in the other
+direction (lower bound by a constant times $U$), which needs a density
+argument for the basins near $J$}.
+\end{remark}
+
+%% ===========================================================================
+\section{A priori error of basin measures}
+\label{sec:error}
+
+Let $\mathcal{A}$ be a union of Fatou components of $f$ (for instance a
+basin, or the union of the basins of the extraneous attracting cycles of
+Newton's method, whose normalised area is $\Pfail$).  The level-$s$
+estimate of its area is
+\[
+  \mu_s(\mathcal{A})=\sum_{C:\;x_C\in\mathcal{A}}\area(C),
+\]
+the sum of the exact areas of the cells whose centre lies in
+$\mathcal{A}$.
+
+\begin{theorem}\label{thm:error}
+For every $s\ge0$,
+\[
+  \bigl|\mu_s(\mathcal{A})-\area(\mathcal{A})\bigr|
+  \;\le\;\area\Bigl(\bigcup_{C\cap J(f)\neq\emptyset}C\Bigr)
+  \;\le\;4\pi\,U_{J(f)}\bigl(\sqrt2\,h_s\bigr).
+\]
+Consequently, for every $\eta>0$ there is $C_\eta$ such that
+$|\mu_s(\mathcal{A})-\area(\mathcal{A})|\le C_\eta\,2^{-s(\alpha_*(f)-\eta)}$.
+\end{theorem}
+
+\begin{proof}
+A cell $C$ that does not meet $J(f)$ is a connected subset of the Fatou
+set, hence contained in a single Fatou component; thus either
+$C\subset\mathcal{A}$ or $C\cap\mathcal{A}=\emptyset$, and in both cases
+the contribution of $C$ to $\mu_s(\mathcal{A})$ equals
+$\area(C\cap\mathcal{A})$.  The error therefore comes only from the cells
+meeting $J(f)$, and is at most their total area.  A cell meeting $J(f)$
+has chordal diameter at most $\sqrt2h_s$ (Lemma~\ref{lem:cells}), so it
+lies in the closed $\sqrt2h_s$-neighbourhood of $J(f)$, whose area is at
+most $4\pi U_{J(f)}(\sqrt2h_s+\delta)$ for every $\delta>0$.  The last
+statement follows from the definition of $\alpha_*$ and $h_s=2^{1-s}$.
+\end{proof}
+
+\begin{remark}[What is new for the computations]
+\begin{enumerate}[label=(\alph*)]
+\item If $J(f)$ has positive area the bound gives nothing, and indeed
+  $\alpha_*(f)=0$.  For hyperbolic maps $\dimH J(f)=\dimB J(f)<2$
+  (Section~\ref{sec:hyperbolic}), so $\alpha(f)>0$ and the convergence is
+  geometric in $s$.
+\item The error of $\mu_s$ may have either sign and may cancel; the bound
+  is on its absolute value.  The quantity
+  $A_s=\area(\bigcup_{C\cap J\neq\emptyset}C)$ is the robust object: by
+  Proposition~\ref{prop:counting} and Lemma~\ref{lem:cells},
+  $A_s\asymp N_s(J)\,4^{-s}$, so
+  $\log_2(A_s/A_{s+1})\to\alpha$ whenever $\dimB J$ exists, which gives an
+  estimator of $\alpha$ from data that the measure computation produces
+  anyway.
+\item The theorem assumes that the centre of each cell is classified
+  correctly.  With the certified stopping criterion of
+  \cite{RiemannBasins2026} (trapping discs), the classification of a
+  centre that is declared convergent is exact.
+\end{enumerate}
+\end{remark}
+
+\paragraph{Certified two-sided bounds.}
+Call a cell $C$ \emph{certified for} an attracting cycle if some iterate
+$f^n(C)$ is contained, rigorously, in a trapping disc of that cycle (for
+instance by interval arithmetic on $C$).  Let $\mathcal{G}_s(\mathcal{A})$
+and $\mathcal{G}_s(\mathcal{A}^c)$ be the cells certified for cycles whose
+basins are, respectively, contained in $\mathcal{A}$ and disjoint from
+$\mathcal{A}$.  Then
+\[
+  \sum_{C\in\mathcal{G}_s(\mathcal{A})}\area(C)\;\le\;\area(\mathcal{A})
+  \;\le\;4\pi-\sum_{C\in\mathcal{G}_s(\mathcal{A}^c)}\area(C),
+\]
+and the gap is the area of the non-certified cells, which contains $A_s$.
+\todo{Prove that for hyperbolic $f$ the gap is $O(A_s)$ when the
+certification uses a fixed number of extra iterations: a cell at distance
+$\gtrsim h_s$ from $J$ is mapped into a trapping disc after
+$O(s)$ iterations by expansion near $J$.}  This is the ``bound by cell
+corners'' left open in article~04.
+
+%% ===========================================================================
+\section{Hyperbolic maps: pressure and escape rate}
+\label{sec:hyperbolic}
+
+Let $f$ be hyperbolic, i.e.\ every critical point is attracted to an
+attracting cycle.  We use the spherical derivative
+\[
+  f^\#(z)=\frac{|f'(z)|\,(1+|z|^2)}{1+|f(z)|^2},
+\]
+and for $t\in\R$ the \emph{topological pressure}
+\[
+  P(t)=\lim_{n\to\infty}\frac1n\log
+       \sum_{y\in f^{-n}(z_0)}\bigl((f^n)^\#(y)\bigr)^{-t},
+\]
+where $z_0$ is any point in a neighbourhood of $J(f)$ disjoint from the
+closure of the postcritical set.  The limit exists and does not depend on
+$z_0$ \cite{PrzytyckiUrbanski2010}.
+
+\begin{theorem}[Bowen, Ruelle]\label{thm:bowen}
+$P$ is real analytic, strictly decreasing and convex, $P(0)=\log d$, and
+its unique zero $\delta$ satisfies $\delta=\dimH J(f)=\dimB J(f)<2$.
+Moreover $P'(t)=-\chi(\nu_t)$, where $\nu_t$ is the equilibrium state of
+$-t\log f^\#$ and $\chi(\nu)=\int\log f^\#\,d\nu$ is the Lyapunov exponent.
+\end{theorem}
+
+\noindent
+References: \cite{Bowen1979,Ruelle1982,PrzytyckiUrbanski2010}.
+\todo{check the precise statements: equality with the box dimension and
+$\delta<2$ for hyperbolic rational maps.}
+
+Let $V$ be a forward-invariant neighbourhood of the attracting cycles (for
+example the union of the trapping discs), and let
+\[
+  E_n=\{x\in\Sph:\ f^k(x)\notin V\ \text{for}\ 0\le k\le n\},
+\]
+the set of initial points not yet captured after $n$ iterations.
+
+\begin{proposition}[Escape rate]\label{prop:escape}
+$\displaystyle\lim_{n\to\infty}\frac1n\log\area(E_n)=P(2)<0$.
+\end{proposition}
+
+\noindent
+\todo{reference: volume lemma / escape-rate formula for conformal
+repellers; Bowen's volume lemma gives $\area(E_n)\asymp
+\sum_{y\in f^{-n}(z_0)}((f^n)^\#(y))^{-2}$ by bounded distortion.}
+
+\begin{corollary}\label{cor:rates}
+Let $\chi_{\min}\le\chi_{\max}$ be the infimum and supremum of the Lyapunov
+exponents of the invariant probability measures on $J(f)$.  Then
+\[
+  \alpha(f)\,\chi_{\min}\;\le\;-P(2)\;\le\;\alpha(f)\,\chi_{\max},
+  \qquad \alpha(f)=2-\delta .
+\]
+\end{corollary}
+
+\begin{proof}
+By Theorem~\ref{thm:bowen}, $P(2)=P(\delta)+\int_\delta^2P'(t)\,dt
+=-\int_\delta^2\chi(\nu_t)\,dt$, and $\chi(\nu_t)\in[\chi_{\min},\chi_{\max}]$.
+\end{proof}
+
+The heuristic behind the corollary is the one used throughout the
+paper: one iteration near $J(f)$ expands distances by a factor
+$\approx e^{\chi}$, so the points not captured after $n$ iterations are
+those within distance $\approx e^{-\chi n}$ of $J(f)$, whose area is
+$\approx e^{-\chi n\alpha}$.  The decay of the histogram of iteration
+counts, which \texttt{RiemannBasins.jl} records for every cell, therefore
+gives $P(2)$ directly, and the cubic subdivision gives $\alpha$; the two
+are linked by Corollary~\ref{cor:rates}.
+
+%% ===========================================================================
+\section{Parameter space}
+\label{sec:parameters}
+
+\begin{remark}\label{rem:parameters}
+In a holomorphic family such as the cubic Newton family of Curry, Garnett
+and Sullivan \cite{CurryGarnettSullivan1983}, the set of bad parameters
+contains copies of the Mandelbrot set \cite{DouadyHubbard1985}.  By
+Shishikura \cite{Shishikura1998} the boundary of the Mandelbrot set has
+Hausdorff dimension $2$, and McMullen's universality
+\cite{McMullen2000} gives the same for the bifurcation locus of such
+families \todo{check the exact statement and hypotheses}.  If the
+boundary of the bad set has upper box dimension $2$, then its lower
+uncertainty exponent is $0$ and Theorem~\ref{thm:error}, transported to
+the parameter plane, gives no power-law rate for the computed area of the
+bad set: its convergence under refinement can be slower than any power of
+the mesh size.  Locally, near hyperbolic centres the boundary is
+analytic-like at small scales, while near parabolic parameters the local
+uncertainty exponent should tend to $0$.  \todo{make precise; local
+exponents $\alpha(\lambda_0,r)$ on parameter discs; numerical study.}
+\end{remark}
+
+%% ===========================================================================
+\section{Algorithms}
+\label{sec:algorithms}
+
+\todo{To be written together with the implementation (package section
+\S21).}
+\begin{enumerate}[label=(A\arabic*)]
+\item \emph{Adaptive cell counting.}  Quadtree refinement on the six faces
+  of the cube, refining only cells that are not certified to lie in the
+  Fatou set; lower count from cells whose sample points lie in different
+  basins, upper count from non-certified cells.  Output: $N_s(J)$, $A_s$,
+  estimates of $\dimB J$ and $\alpha$.
+\item \emph{Uncertainty fraction by random pairs on the sphere.}  Points
+  $x$ uniform for the Haar measure, $x'$ at chordal distance $\varepsilon$
+  in a uniformly random direction; fraction of pairs in different basins,
+  for comparison with the planar literature.
+\item \emph{Pressure from preimage trees.}  For hyperbolic $f$, the sums
+  $Z_n(t)=\sum_{y\in f^{-n}(z_0)}((f^n)^\#(y))^{-t}$ computed by solving
+  $F(y)-z\,G(y)=0$ in homogeneous coordinates; $\delta$ from
+  $Z_{n+1}(\delta)/Z_n(\delta)\to1$, validated against
+  \cite{McMullen1998}.
+\item \emph{Escape rate} from the histogram of iteration counts of the
+  cubic subdivision: an estimate of $P(2)$, to be checked against (A3)
+  and Corollary~\ref{cor:rates}.
+\end{enumerate}
+
+%% ===========================================================================
+\section{Experiments}
+\label{sec:experiments}
+
+\todo{Planned:}
+\begin{enumerate}
+\item Newton on $z^3-1$: $\dimB J$ on the whole sphere versus the planar
+  values $\approx1.42$--$1.44$ of
+  \cite{EpureanuGreenside1998,WagemakersSrivastavaSanjuan2026}.
+\item Quadratic polynomials with published Hausdorff dimensions
+  (e.g.\ Douady's rabbit, \cite{McMullen1998}) as validation of (A1)--(A3).
+\item Convergence of the basin measures of \S15 of the package and of
+  $\Pfail$ for the cubic Newton and Halley families: observed decay of the
+  error versus the predicted $2^{-s\alpha}$.
+\item Parameter planes: local uncertainty exponents near centres and near
+  parabolic parameters (Remark~\ref{rem:parameters}).
+\end{enumerate}
+
+%% ---------------------------------------------------------------------------
+\bibliographystyle{plain}
+\bibliography{draft_uncertainty}
+
+\end{document}

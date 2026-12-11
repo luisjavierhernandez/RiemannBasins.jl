@@ -51,6 +51,8 @@ archive/
 *.blg
 *.bbl
 *.toc
+*.fls
+*.fdb_latexmk
 
 # Salidas HTML generadas en la raíz
 /newton_sphere*.html
