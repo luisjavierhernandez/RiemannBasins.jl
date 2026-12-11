@@ -4200,6 +4200,10 @@ end
 export ParameterPlaneData, parameter_plane, parameter_portrait, bad_parameter_area
 
 
+# §21  Certified cubical towers (articles 05 and 06)
+include("tower.jl")
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Precompilation workload — reduces TTFX (time-to-first-execution)
 # Uses Newton z³−1 at minimal resolution to cover the main code paths.

@@ -1,0 +1,508 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# §21  Certified cubical towers  (articles 05 and 06)
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# The cubic subdivision of S² (§15) is refined adaptively: a cell of level s is
+# *certified* for an attracting fixed point a of g (g = f, or g = f^p for
+# p-cycles) when every sample of the cell, together with a neighbourhood of
+# chordal radius ρ₀ (so that the samples' neighbourhoods cover the cell), is
+# mapped by some iterate of g inside the trapping disc of a (§7b) with a margin
+# equal to `margin` × (spherical derivative of the iterate) × ρ₀.  Certified
+# cells lie in the Fatou set (up to the first-order derivative estimate and
+# the sampling of the trapping discs: this is a numerical certificate, not an
+# interval-arithmetic proof).  The cells that are not certified at level s
+# form a closed cubical complex K_s; their children are examined at level
+# s+1, so K_{s0} ⊃ K_{s0+1} ⊃ …  When the Fatou set is the union of the
+# basins of attracting cycles, ∩ K_s = J(f).
+#
+# Metric data (article 05): N_s = #cells of K_s, A_s = area(K_s), certified
+# lower/upper bounds for the area of each basin.
+# Topological data (article 06): β₀ and β₁ of K_s, complement components
+# (Fatou side), and the persistence (ranks of the maps induced by K_m ⊂ K_n).
+#
+# Integer model of the cube surface at level s, n = 2^s: a cell (face, i, j)
+# has centre with in-face coordinates U = 2i+1−n, V = 2j+1−n and the normal
+# coordinate ±n; its vertices are the centre ±1 in the in-face coordinates.
+# Faces as in `_cubic_sphere_points`: 1 (+z), 2 (−z), 3 (+x), 4 (−x),
+# 5 (+y), 6 (−y).
+
+const _CellKey = NTuple{3,Int32}                  # (face, i, j)
+const _IVec    = NTuple{3,Int64}                  # integer point of the cube
+
+const _FACE_AXIS = (3, 3, 1, 1, 2, 2)             # normal axis of each face
+const _FACE_SIGN = (1, -1, 1, -1, 1, -1)
+const _FACE_UV   = ((1, 2), (1, 2), (2, 3), (2, 3), (1, 3), (1, 3))
+
+@inline function _face_point(face::Integer, u::Real, v::Real)
+    face == 1 && return ( u,  v,  1.0)
+    face == 2 && return ( u,  v, -1.0)
+    face == 3 && return ( 1.0,  u,  v)
+    face == 4 && return (-1.0,  u,  v)
+    face == 5 && return ( u,  1.0,  v)
+    return ( u, -1.0,  v)
+end
+
+@inline function _place(face::Integer, U::Int64, V::Int64, N::Int64)::_IVec
+    a = _FACE_AXIS[face]; s = _FACE_SIGN[face] * N
+    a == 3 && return (U, V, s)
+    a == 1 && return (s, U, V)
+    return (U, s, V)
+end
+
+_cell_centre(c::_CellKey, n::Int64) =
+    _place(c[1], 2Int64(c[2]) + 1 - n, 2Int64(c[3]) + 1 - n, n)
+
+function _cell_from_centre(P::_IVec, n::Int64)::_CellKey
+    for face in 1:6
+        a = _FACE_AXIS[face]
+        if P[a] == _FACE_SIGN[face] * n
+            iu, iv = _FACE_UV[face]
+            return (Int32(face), Int32((P[iu] + n - 1) ÷ 2), Int32((P[iv] + n - 1) ÷ 2))
+        end
+    end
+    error("not a cell centre")
+end
+
+function _cell_vertices(c::_CellKey, n::Int64)
+    P = _cell_centre(c, n); iu, iv = _FACE_UV[c[1]]
+    vs = _IVec[]
+    for du in (-1, 1), dv in (-1, 1)
+        Q = collect(P); Q[iu] += du; Q[iv] += dv
+        push!(vs, (Q[1], Q[2], Q[3]))
+    end
+    return vs                         # order: (−,−), (−,+), (+,−), (+,+)
+end
+
+# The four edge neighbours of a cell at the same level (across cube edges too).
+function _cell_neighbours(c::_CellKey, n::Int64)
+    P = _cell_centre(c, n); a = _FACE_AXIS[c[1]]; iu, iv = _FACE_UV[c[1]]
+    out = _CellKey[]
+    for (b, δ) in ((iu, -1), (iu, 1), (iv, -1), (iv, 1))
+        M = collect(P); M[b] += δ                        # edge midpoint
+        if abs(M[b]) == n                                # on a cube edge
+            Q = copy(M); Q[a] -= sign(P[a])              # step into the other face
+        else
+            Q = 2 .* M .- collect(P)
+        end
+        push!(out, _cell_from_centre((Q[1], Q[2], Q[3]), n))
+    end
+    return out
+end
+
+_cell_edges(c::_CellKey, n::Int64) = begin
+    v = _cell_vertices(c, n)
+    [minmax(v[1], v[2]), minmax(v[3], v[4]), minmax(v[1], v[3]), minmax(v[2], v[4])]
+end
+
+function _cell_area(c::_CellKey, s::Int)
+    step = 2.0 / 2^s
+    u1 = -1.0 + c[2] * step; v1 = -1.0 + c[3] * step
+    return _rect_solid_angle(u1, u1 + step, v1, v1 + step)
+end
+
+_cell_children(c::_CellKey) = begin
+    f, i, j = c[1], Int32(2) * c[2], Int32(2) * c[3]
+    ((f, i, j), (f, i + Int32(1), j), (f, i, j + Int32(1)), (f, i + Int32(1), j + Int32(1)))
+end
+
+_cell_ancestor(c::_CellKey, k::Int) = (c[1], c[2] >> k, c[3] >> k)
+
+function _unit(p)
+    r = sqrt(p[1]^2 + p[2]^2 + p[3]^2)
+    return (p[1] / r, p[2] / r, p[3] / r)
+end
+
+# Homogeneous sample points of a cell: an m×m grid including the corners.
+function _cell_samples(c::_CellKey, s::Int, m::Int)
+    step = 2.0 / 2^s
+    u1 = -1.0 + c[2] * step; v1 = -1.0 + c[3] * step
+    pts = Tuple{ComplexF64,ComplexF64}[]
+    for a in 0:m-1, b in 0:m-1
+        u = u1 + step * a / (m - 1); v = v1 + step * b / (m - 1)
+        push!(pts, _sphere_to_homogeneous(_unit(_face_point(c[1], u, v))))
+    end
+    return pts
+end
+
+# Trap containing the homogeneous point with chordal margin ρ (0 if none).
+function _in_trap_margin(traps::Vector{TrapDisc}, pt, ρ::Float64)
+    z, t = pt
+    for (k, tr) in enumerate(traps)
+        tr.radius > 0 || continue
+        if tr.first_chart
+            abs(t) > 1e-300 || continue
+            u = z / t
+        else
+            abs(z) > 1e-300 || continue
+            u = t / z
+        end
+        # chordal radius ρ around u is contained in the chart disc of radius
+        # ρ (1 + R²)/2 when both points lie in |u| ≤ R
+        R = abs(tr.centre) + tr.radius
+        abs(u - tr.centre) + ρ * (1 + R^2) / 2 < tr.radius && return k
+    end
+    return 0
+end
+
+# Upper estimate of the spherical derivative of g on the chordal ball B(x, r):
+# maximum of g^# at x and at four points of the boundary circle (in the chart
+# of x; a chordal radius r is a chart radius ≈ r (1 + |u|²)/2).
+function _sph_deriv_sup(cn, cd, d, x, r::Float64)
+    z, t = x
+    M = _sph_deriv_hom(cn, cd, d, z, t)
+    r <= 0 && return M
+    if abs(t) >= abs(z)
+        u = z / t; δ = r * (1 + abs2(u)) / 2
+        for ω in (1.0 + 0im, 1.0im, -1.0 + 0im, -1.0im)
+            M = max(M, _sph_deriv_hom(cn, cd, d, u + δ * ω, complex(1.0)))
+        end
+    else
+        w = t / z; δ = r * (1 + abs2(w)) / 2
+        for ω in (1.0 + 0im, 1.0im, -1.0 + 0im, -1.0im)
+            M = max(M, _sph_deriv_hom(cn, cd, d, complex(1.0), w + δ * ω))
+        end
+    end
+    return M
+end
+
+# Classify one cell.  Returns (k_cert, mixed): k_cert > 0 if the cell is
+# certified for attractor k; mixed = true if two samples are known to lie in
+# different basins (then the cell meets J).
+#
+# For each sample x with neighbourhood B(x, ρ₀) the radius of the image ball is
+# propagated as r_{j+1} = r_j · sup_{B(x_j, r_j)} g^# (estimated by
+# `_sph_deriv_sup`).  The linear propagation is only trusted while
+# r_j ≤ `rcap`; the sample is certified for attractor k when x_n enters the
+# trapping disc k with margin `margin` · r_n.
+function _classify_cell(c::_CellKey, s::Int, traps, cn, cd, d, hpair;
+                        m::Int, maxiter::Int, margin::Float64, rcap::Float64)
+    pts = _cell_samples(c, s, m)
+    ρ0  = (2.0 / 2^s) / ((m - 1) * sqrt(2))       # covering radius (Lemma 2.3)
+    k_cert = -1; k_plain_seen = 0; mixed = false; certified = true
+    for p in pts
+        x = _homogeneous_normalize(p); r = ρ0
+        kc = 0; kp = 0; trusted = true
+        for _ in 0:maxiter
+            kp == 0 && (kp = _in_trap(traps, x))
+            trusted && (kc = _in_trap_margin(traps, x, margin * r))
+            (kc > 0 || (!trusted && kp > 0)) && break
+            if trusted
+                r *= _sph_deriv_sup(cn, cd, d, x, r)
+                (r > rcap || !isfinite(r)) && (trusted = false)
+            end
+            x = _homogeneous_normalize(_rational_function(hpair, x))
+            abs(x[1]) + abs(x[2]) < 1e-300 && break
+        end
+        if kp > 0
+            if k_plain_seen == 0
+                k_plain_seen = kp
+            elseif kp != k_plain_seen
+                mixed = true
+            end
+        end
+        if kc == 0
+            certified = false
+        elseif k_cert == -1
+            k_cert = kc
+        elseif kc != k_cert
+            certified = false
+        end
+        (!certified && mixed) && break
+    end
+    return (certified && k_cert > 0 ? k_cert : 0, mixed)
+end
+
+"""
+    CubicalTower
+
+Result of [`cubical_tower`](@ref).  Fields:
+
+- `num`, `den`, `period` — the map f and the period p (the tower is built for
+  g = f^p, whose Julia set is J(f));
+- `attractors` — attracting fixed points of g (homogeneous), with `traps`;
+- `levels` — the levels s₀, …, s_max;
+- `cells[ℓ]` — the cells `(face, i, j)` of K_s for `s = levels[ℓ]`;
+- `mixed[ℓ]` — `true` for cells with samples in two different basins
+  (certainly meeting J);
+- `certified_area[ℓ, k]` — total area of the cells certified for attractor
+  `k` up to level `levels[ℓ]` (a lower bound for the area of its basin);
+- `leaves` — certified cells as `(level, cell, k)`, in order of certification.
+"""
+struct CubicalTower
+    num            :: Vector{ComplexF64}
+    den            :: Vector{ComplexF64}
+    period         :: Int
+    attractors     :: Vector{Tuple{ComplexF64,ComplexF64}}
+    traps          :: Vector{TrapDisc}
+    levels         :: Vector{Int}
+    cells          :: Vector{Vector{_CellKey}}
+    mixed          :: Vector{BitVector}
+    certified_area :: Matrix{Float64}
+    leaves         :: Vector{Tuple{Int,_CellKey,Int}}
+end
+
+"""
+    cubical_tower(num, den; levels=8, s0=2, period=1, samples=3,
+                  maxiter=200, margin=2.0, rcap=0.05) -> CubicalTower
+
+Certified cubical tower K_{s0} ⊃ … ⊃ K_{s_max} (`s_max = levels`) approximating
+the Julia set of `f = num/den` from outside.  The attractors are the attracting
+fixed points of `g = f^period` (∞ included); every cell all of whose
+`samples × samples` sample points (corners included), with a neighbourhood
+covering the cell, enter a trapping disc of the same attractor within
+`maxiter` iterations of g, with margin `margin × r_n`, is certified and not
+refined.  Here r_n is the radius of the image of the sample's neighbourhood,
+propagated with an upper estimate of the spherical derivative on the current
+ball; the propagation is trusted only while r_n ≤ `rcap`.  `K_s` consists of the remaining cells.
+
+Hypothesis for `∩ K_s = J(f)`: the Fatou set is the union of the basins of
+attracting cycles of period dividing `period` (no parabolic basins, Siegel
+discs or Herman rings).  The certificate is numerical (first-order derivative
+bound, sampled trapping discs).
+
+See [`tower_summary`](@ref), [`tower_betti`](@ref), [`tower_persistence`](@ref).
+"""
+function cubical_tower(num::AbstractVector, den::AbstractVector;
+                       levels::Int = 8, s0::Int = 2, period::Int = 1,
+                       samples::Int = 3, maxiter::Int = 200,
+                       margin::Float64 = 2.0, rcap::Float64 = 0.05)
+    s0 >= 0 && levels >= s0 || throw(ArgumentError("need 0 ≤ s0 ≤ levels"))
+    samples >= 2 || throw(ArgumentError("samples must be ≥ 2"))
+    cn0, cd0, _ = _pad_pair(ComplexF64.(num), ComplexF64.(den))
+    cn, cd = period == 1 ? (cn0, cd0) : _rational_iterate(cn0, cd0, period)
+    cn, cd, d = _pad_pair(cn, cd)
+    hpair = _pair_of_functions(cn, cd)
+    _, infixed, finitelist = fixed_points(cn, cd)
+    cand = Tuple{ComplexF64,ComplexF64}[finitelist...]
+    infixed && push!(cand, (complex(1.0), complex(0.0)))
+    alltraps = _trapping_discs(cn, cd, cand)
+    keep  = [tr.radius > 0 for tr in alltraps]
+    atts  = cand[keep]; traps = alltraps[keep]
+    isempty(traps) && throw(ArgumentError("g = f^$period has no attracting fixed point"))
+
+    lv = collect(s0:levels)
+    cells = Vector{Vector{_CellKey}}(); mixedv = Vector{BitVector}()
+    carea = zeros(length(lv), length(traps))
+    leaves = Tuple{Int,_CellKey,Int}[]
+    n0 = 2^s0
+    current = [(Int32(f), Int32(i), Int32(j)) for f in 1:6 for j in 0:n0-1 for i in 0:n0-1]
+    acc = zeros(length(traps))
+    for (ℓ, s) in enumerate(lv)
+        res = Vector{Tuple{Int,Bool}}(undef, length(current))
+        Threads.@threads for q in eachindex(current)
+            res[q] = _classify_cell(current[q], s, traps, cn, cd, d, hpair;
+                                    m = samples, maxiter = maxiter, margin = margin,
+                                    rcap = rcap)
+        end
+        K = _CellKey[]; M = BitVector()
+        for (q, c) in enumerate(current)
+            k, mx = res[q]
+            if k > 0
+                acc[k] += _cell_area(c, s)
+                push!(leaves, (s, c, k))
+            else
+                push!(K, c); push!(M, mx)
+            end
+        end
+        carea[ℓ, :] .= acc
+        push!(cells, K); push!(mixedv, M)
+        s < levels && (current = [ch for c in K for ch in _cell_children(c)])
+    end
+    return CubicalTower(cn0, cd0, period, atts, traps, lv, cells, mixedv, carea, leaves)
+end
+
+"""
+    tower_summary(T::CubicalTower) -> NamedTuple
+
+Metric data of the tower, one entry per level:
+`levels`, `N` (cells of K_s), `N_mixed` (cells certainly meeting J),
+`area` (A_s = area of K_s), `alpha` (estimates log₂(A_s/A_{s+1}) of the
+uncertainty exponent, `NaN` for the last level), `dim` (estimates
+log₂(N_{s+1}/N_s) of the box dimension), `dim_mixed` (the same from the cells
+certainly meeting J, N_mixed ≤ N_s(J) ≤ N, usually much more stable), and `basin_lower`, `basin_upper`
+(matrices level × attractor of certified bounds for the basin areas).
+"""
+function tower_summary(T::CubicalTower)
+    L = length(T.levels)
+    N = [length(c) for c in T.cells]
+    Nm = [count(m) for m in T.mixed]
+    A = [sum((_cell_area(c, s) for c in T.cells[ℓ]); init = 0.0)
+         for (ℓ, s) in enumerate(T.levels)]
+    α = [ℓ < L && A[ℓ+1] > 0 ? log2(A[ℓ] / A[ℓ+1]) : NaN for ℓ in 1:L]
+    dimest = [ℓ < L && N[ℓ] > 0 ? log2(N[ℓ+1] / N[ℓ]) : NaN for ℓ in 1:L]
+    dimmix = [ℓ < L && Nm[ℓ] > 0 && Nm[ℓ+1] > 0 ? log2(Nm[ℓ+1] / Nm[ℓ]) : NaN for ℓ in 1:L]
+    lower = T.certified_area
+    total = sum(lower; dims = 2)
+    upper = similar(lower)
+    for k in axes(lower, 2)
+        upper[:, k] .= 4π .- (total .- lower[:, k])
+    end
+    return (levels = T.levels, N = N, N_mixed = Nm, area = A, alpha = α,
+            dim = dimest, dim_mixed = dimmix, basin_lower = lower, basin_upper = upper)
+end
+
+# ---- union–find ---------------------------------------------------------------
+function _uf_find!(p::Vector{Int}, x::Int)
+    while p[x] != x
+        p[x] = p[p[x]]; x = p[x]
+    end
+    return x
+end
+function _uf_union!(p::Vector{Int}, a::Int, b::Int)
+    ra = _uf_find!(p, a); rb = _uf_find!(p, b)
+    ra != rb && (p[ra] = rb)
+    return nothing
+end
+
+# Component labels (1..β₀) of the closed complex formed by `cells` at level s.
+function _complex_components(cells::Vector{_CellKey}, s::Int)
+    n = Int64(2)^s
+    p = collect(1:length(cells))
+    owner = Dict{_IVec,Int}()
+    for (q, c) in enumerate(cells), v in _cell_vertices(c, n)
+        r = get(owner, v, 0)
+        r == 0 ? (owner[v] = q) : _uf_union!(p, q, r)
+    end
+    roots = [_uf_find!(p, q) for q in eachindex(cells)]
+    ids = Dict{Int,Int}(); lab = similar(roots)
+    for q in eachindex(roots)
+        lab[q] = get!(ids, roots[q], length(ids) + 1)
+    end
+    return lab, length(ids)
+end
+
+"""
+    tower_betti(T::CubicalTower) -> NamedTuple
+
+Betti numbers of each K_s (field coefficients): `beta0` (components, by
+union–find over shared vertices), `beta1` from the Euler characteristic
+χ = V − E + F, `beta1_dual` = (components of S² ∖ K_s) − 1 by Alexander
+duality (computed from the certified cells; must agree with `beta1`), and
+`fatou_components` = components of S² ∖ K_s.
+"""
+function tower_betti(T::CubicalTower)
+    b0 = Int[]; b1 = Int[]; chi = Int[]
+    for (ℓ, s) in enumerate(T.levels)
+        K = T.cells[ℓ]; n = Int64(2)^s
+        if isempty(K)
+            push!(b0, 0); push!(b1, 0); push!(chi, 0); continue
+        end
+        _, c0 = _complex_components(K, s)
+        V = Set{_IVec}(); E = Set{Tuple{_IVec,_IVec}}()
+        for c in K
+            union!(V, _cell_vertices(c, n)); union!(E, _cell_edges(c, n))
+        end
+        χ = length(V) - length(E) + length(K)
+        β2 = length(K) == 6 * 4^s ? 1 : 0
+        push!(b0, c0); push!(chi, χ); push!(b1, c0 + β2 - χ)
+    end
+    comps = _fatou_components(T)
+    b1d = [isempty(T.cells[ℓ]) ? 0 : max(comps[ℓ] - 1, 0) for ℓ in eachindex(T.levels)]
+    return (levels = T.levels, beta0 = b0, beta1 = b1, euler = chi,
+            beta1_dual = b1d, fatou_components = comps)
+end
+
+# Incremental union–find over the certified leaves (cells of different sizes),
+# joined across shared edges.  `snapshots[ℓ]` = number of components of
+# S² ∖ K_s after processing level `levels[ℓ]`; with `reps = true` also returns,
+# per level, the root (at the end of that level) of every leaf certified so far.
+function _fatou_uf(T::CubicalTower)
+    leafid = Dict{Tuple{Int,_CellKey},Int}()
+    p = Int[]
+    s0 = first(T.levels)
+    per_level = Vector{UnitRange{Int}}()
+    snapshots = Int[]
+    ncomp = 0
+    q = 0
+    for (ℓ, s) in enumerate(T.levels)
+        first_q = q + 1
+        while q < length(T.leaves) && T.leaves[q+1][1] == s
+            q += 1
+            push!(p, q); ncomp += 1
+            leafid[(s, T.leaves[q][2])] = q
+        end
+        n = Int64(2)^s
+        for r in first_q:q
+            c = T.leaves[r][2]
+            for nb in _cell_neighbours(c, n)
+                for k in 0:(s - s0)
+                    id = get(leafid, (s - k, _cell_ancestor(nb, k)), 0)
+                    if id != 0
+                        ra = _uf_find!(p, r); rb = _uf_find!(p, id)
+                        if ra != rb
+                            p[ra] = rb; ncomp -= 1
+                        end
+                        break
+                    end
+                end
+            end
+        end
+        push!(per_level, first_q:q); push!(snapshots, ncomp)
+    end
+    return p, per_level, snapshots
+end
+
+_fatou_components(T::CubicalTower) = _fatou_uf(T)[3]
+
+"""
+    tower_persistence(T::CubicalTower) -> NamedTuple
+
+Ranks of the maps induced by the inclusions K_m ⊂ K_n (n ≤ m, indices into
+`T.levels`):
+
+- `rank0[n, m]` = rank of H₀(K_m) → H₀(K_n) (components of K_n that meet K_m);
+- `rank1[n, m]` = rank of Ȟ¹(K_n) → Ȟ¹(K_m), computed by Alexander duality as
+  (components of S² ∖ K_m that contain a component of S² ∖ K_n) − 1.
+
+For n fixed and m → ∞ these are the ranks of the images that define the
+Čech invariants of J (pro-groups / persistence of the tower).
+"""
+function tower_persistence(T::CubicalTower)
+    L = length(T.levels)
+    labs = [(_complex_components(T.cells[ℓ], T.levels[ℓ])) for ℓ in 1:L]
+    rank0 = zeros(Int, L, L)
+    for n in 1:L, m in n:L
+        isempty(T.cells[m]) && continue
+        k = T.levels[m] - T.levels[n]
+        idx = Dict(c => q for (q, c) in enumerate(T.cells[n]))
+        seen = Set{Int}()
+        for c in T.cells[m]
+            push!(seen, labs[n][1][idx[_cell_ancestor(c, k)]])
+        end
+        rank0[n, m] = length(seen)
+    end
+    # H¹ via complements: replay the union–find, recording representatives.
+    rank1 = zeros(Int, L, L)
+    reps = Vector{Vector{Int}}(undef, L)       # one leaf per component at level n
+    p_final, per_level, _ = _fatou_uf(T)
+    # roots at the end of each level: replay incrementally
+    leafid = Dict{Tuple{Int,_CellKey},Int}(); p = Int[]; s0 = first(T.levels)
+    roots_at = Vector{Vector{Int}}(undef, L)
+    for (ℓ, s) in enumerate(T.levels)
+        rng = per_level[ℓ]; n = Int64(2)^s
+        for r in rng
+            push!(p, r); leafid[(s, T.leaves[r][2])] = r
+        end
+        for r in rng, nb in _cell_neighbours(T.leaves[r][2], n)
+            for k in 0:(s - s0)
+                id = get(leafid, (s - k, _cell_ancestor(nb, k)), 0)
+                id != 0 && (_uf_union!(p, r, id); break)
+            end
+        end
+        roots_at[ℓ] = [_uf_find!(p, r) for r in eachindex(p)]
+        # one representative leaf per component at this level
+        firstleaf = Dict{Int,Int}()
+        for r in eachindex(p)
+            get!(firstleaf, roots_at[ℓ][r], r)
+        end
+        reps[ℓ] = collect(values(firstleaf))
+    end
+    for n in 1:L, m in n:L
+        (isempty(T.cells[n]) || isempty(T.cells[m]) || isempty(reps[n])) && continue
+        img = Set(roots_at[m][r] for r in reps[n])
+        rank1[n, m] = max(length(img) - 1, 0)
+    end
+    return (levels = T.levels, rank0 = rank0, rank1 = rank1)
+end
+
+export CubicalTower, cubical_tower, tower_summary, tower_betti, tower_persistence

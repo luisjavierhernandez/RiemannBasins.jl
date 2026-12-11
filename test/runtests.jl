@@ -902,4 +902,54 @@ using Colors
                   maxiter = 300, max_period = 30, certify = true) == (0, 300, 0)
     end
 
+    # ── §21 certified cubical towers ─────────────────────────────────────────
+    @testset "§21 cubical tower – cube-surface combinatorics" begin
+        RB = RiemannBasins
+        for s in 0:3
+            n = Int64(2)^s
+            cells = [(Int32(f), Int32(i), Int32(j)) for f in 1:6 for j in 0:n-1 for i in 0:n-1]
+            @test all(RB._cell_from_centre(RB._cell_centre(c, n), n) == c for c in cells)
+            @test all(c in RB._cell_neighbours(nb, n)
+                      for c in cells for nb in RB._cell_neighbours(c, n))
+            @test sum(RB._cell_area(c, s) for c in cells) ≈ 4π
+            V = Set{RB._IVec}(); E = Set{Tuple{RB._IVec,RB._IVec}}()
+            for c in cells
+                union!(V, RB._cell_vertices(c, n)); union!(E, RB._cell_edges(c, n))
+            end
+            @test length(V) - length(E) + length(cells) == 2     # χ(S²)
+        end
+    end
+
+    @testset "§21 cubical tower – z² (J = unit circle)" begin
+        T = cubical_tower(ComplexF64[0, 0, 1], ComplexF64[1, 0, 0]; levels = 7)
+        S = tower_summary(T); B = tower_betti(T); P = tower_persistence(T)
+        @test T isa CubicalTower && length(T.attractors) == 2
+        @test all(diff(S.N_mixed) .> 0)
+        @test S.alpha[end-1] ≈ 1 atol = 0.05                  # α = 2 − dim J = 1
+        @test S.dim_mixed[end-1] ≈ 1 atol = 0.1
+        @test B.beta0[end] == 1 && B.beta1[end] == 1            # circle
+        @test B.beta1 == B.beta1_dual                           # Euler = Alexander
+        @test P.rank0[3, end] == 1 && P.rank1[3, end] == 1
+        # certified basin bounds bracket the two hemispheres (2π each)
+        @test all(S.basin_lower[end, :] .≤ 2π .≤ S.basin_upper[end, :])
+        @test issorted(S.basin_lower[:, 1])
+    end
+
+    @testset "§21 cubical tower – Newton z³−1 and Cantor z² + 1/2" begin
+        T = cubical_tower(ComplexF64[1, 0, 0, 2], ComplexF64[0, 0, 3, 0]; levels = 6)
+        S = tower_summary(T); B = tower_betti(T)
+        @test length(T.attractors) == 3                         # ∞ is repelling
+        @test all(S.basin_lower[end, :] .≤ 4π / 3 .≤ S.basin_upper[end, :])
+        @test all(==(1), B.beta0)                               # J connected
+        @test B.beta1 == B.beta1_dual
+        @test B.beta1[end] > B.beta1[2]                         # ∞ many Fatou comps
+        @test 1.35 < S.dim_mixed[end-1] < 1.5                   # planar values ≈ 1.42–1.44
+        C = cubical_tower(ComplexF64[0.5, 0, 1], ComplexF64[1, 0, 0]; levels = 7)
+        BC = tower_betti(C)
+        @test BC.beta1[end] == 0                                # one Fatou component
+        @test BC.beta0[end] ≥ 4 && issorted(BC.beta0[3:end])    # Cantor: components multiply
+        @test_throws ArgumentError cubical_tower(ComplexF64[0, 0, 1], ComplexF64[1, 0, 0];
+                                                 levels = 1, s0 = 2)
+    end
+
 end
