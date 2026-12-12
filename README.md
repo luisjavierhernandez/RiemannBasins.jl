@@ -65,6 +65,9 @@ Add `colorblind = true` to any function for the Okabe–Ito accessible palette.
 | `fixed_points` | Fixed points of f in P¹(ℂ) |
 | `chordal_metric` | Chordal (spherical) distance between two points |
 | `okabe_ito_colors` | Okabe–Ito palette for up to eight categories |
+| `cubical_tower` | Certified cubical tower K_s ⊃ K_{s+1} ⊃ … approximating the Julia set from outside |
+| `tower_summary` | Box-dimension and uncertainty-exponent estimates, certified basin-area bounds |
+| `tower_betti`, `tower_persistence` | Betti numbers of the tower (Euler and Alexander duality) and their persistence |
 
 ---
 
