@@ -1,3 +1,4 @@
+% !TEX TS-program = latexmk
 %% draft_uncertainty.tex
 %% Article 05 --- theory draft (December 2026)
 %% Uncertainty exponents of rational maps on the Riemann sphere and the
@@ -76,7 +77,9 @@ captured by an attractor after $n$ iterations.  For Newton's method on
 $z^3-1$ we obtain $\dimB J\approx1.442$ and $\alpha\approx0.556$ on the
 whole sphere from two independent counts, and we observe that the
 centre-classification estimate converges much faster than the certified
-gap.
+gap.  For Douady's rabbit, cell counting ($1.395$) and Bowen's formula
+($1.389$) reproduce McMullen's value $1.3934$, and for both maps the
+decay rate of the area not yet captured matches the pressure $P(2)$.
 \end{abstract}
 
 \tableofcontents
@@ -123,8 +126,9 @@ sphere already used for basin measures in \texttt{RiemannBasins.jl}
   bounds whose gap has the same order;
 \item for hyperbolic maps, the relation between $\alpha$, the topological
   pressure and the escape rate (Section~\ref{sec:hyperbolic});
-\item numerical experiments on Newton's method for $z^3-1$ and for a
-  bad cubic (Section~\ref{sec:experiments}).
+\item numerical experiments on Newton's method for $z^3-1$, a bad cubic
+  and Douady's rabbit, including a check of the hyperbolic theory
+  (Section~\ref{sec:experiments}).
 \end{enumerate}
 
 %% ===========================================================================
@@ -682,10 +686,81 @@ $5$--$8$).}
 \label{fig:convergence}
 \end{figure}
 
-\todo{Planned: quadratic examples with published Hausdorff dimensions
-(e.g.\ Douady's rabbit \cite{McMullen1998}) as validation; Halley's method
-on the same cubic; local exponents in parameter planes
-(Remark~\ref{rem:parameters}).}
+\subsection{E3: hyperbolic maps --- dimension, pressure and escape rate}
+\label{sec:exp-hyperbolic}
+
+To test Section~\ref{sec:hyperbolic} we compare three independent
+computations for two hyperbolic maps (script
+\texttt{scripts/hyperbolic\_experiments.jl}): Douady's rabbit
+$f(z)=z^2+c$ with $f^3(0)=0$ ($c\approx-0.12256+0.74486\,i$), whose Julia
+set has $\dimH J\approx1.3934$ \cite{McMullen1998}, and Newton's method on
+$z^3-1$.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Cell counting} (Proposition~\ref{prop:counting}): the slope of
+  $\log_2N^{\mathrm{mix}}_s$ over $s=7,\dots,11$ in the certified tower (built for
+  $f^3$ in the case of the rabbit), and $\alpha$ from the slope of
+  $\log_2A_s$.
+\item \emph{Bowen's formula} (Theorem~\ref{thm:bowen}): the pressure is
+  estimated from the preimage tree of a base point $z_0$ away from the
+  postcritical set ($22$ levels, $4.2\cdot10^6$ preimages, for the rabbit,
+  with $z_0$ the repelling fixed point $\beta$; $14$ levels,
+  $4.8\cdot10^6$ preimages, for Newton) as
+  $P(t)\approx\frac16\bigl(\log Z_n(t)-\log Z_{n-6}(t)\bigr)$.  The average
+  over six levels is needed: for the rabbit the one-step quotients
+  $\log(Z_n/Z_{n-1})$ oscillate with period~$3$, the combinatorial rotation
+  number $1/3$ of its $\alpha$ fixed point.  $\delta$ is the zero of $P$.
+\item \emph{Escape rate} (Proposition~\ref{prop:escape}): the area of
+  $E_n$, the points of the level-$8$ cubic subdivision whose orbit has not
+  entered a trapping disc after $n$ iterations, and the slope of
+  $\log\area(E_n)$.
+\end{enumerate}
+
+\begin{center}
+\begin{tabular}{lcc}
+\hline
+ & rabbit & Newton on $z^3-1$\\
+\hline
+$\dimB J$ from $N^{\mathrm{mix}}_s$ & $1.3950$ & $1.4422$\\
+$\delta$ (zero of $P$; previous level) & $1.3893$ ($1.3799$) & $1.4429$ ($1.4419$)\\
+published value & $1.3934$ \cite{McMullen1998} & ---\\
+$\alpha$ from $A_s$; $\;2-\dimB J$ & $0.6053$; $0.6050$ & $0.5557$; $0.5578$\\
+$P(2)$ from the pressure & $-0.1522$ & $-0.2845$\\
+slope of $\log\area(E_n)$ & $-0.1500$ & $-0.2872$\\
+bounds for $-P(2)$ (Corollary~\ref{cor:rates}) & $[0.124,\,0.188]$ & $[0.239,\,0.330]$\\
+\hline
+\end{tabular}
+\end{center}
+
+The three computations agree.  For the rabbit, cell counting and Bowen's
+formula are within $0.002$ and $0.005$ of McMullen's value (the pressure
+estimate still increases with the depth of the tree, from below); for
+Newton's method they agree with each other to $0.001$, which confirms
+$\dimB J=\dimH J$ in both cases, as Theorem~\ref{thm:bowen} asserts for
+hyperbolic maps.  The decay rate of the area not yet captured matches
+$P(2)$ to within $0.003$ and lies inside the interval of
+Corollary~\ref{cor:rates}, computed with $\chi(\nu_2)=-P'(2)$ and
+$\chi(\nu_\delta)=-P'(\delta)$ from the same pressure curve
+(Figure~\ref{fig:pressure}).  For Newton's method the measured area
+reaches the resolution of the level-$8$ grid after about $36$ iterations;
+the slope is fitted before that.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_pressure_escape.png}
+\caption{Hyperbolic maps.  (a)~Pressure $P(t)$ of $-t\log f^\#$ for
+Newton's method on $z^3-1$ and for Douady's rabbit, from preimage trees
+averaged over six levels; the dots are the zeros $\delta=\dimH J$, the
+dotted line is McMullen's value $1.3934$ for the rabbit.  (b)~Area of the
+set $E_n$ of points not captured by a trapping disc after $n$ iterations
+(level-$8$ cubic subdivision, exact cell areas; Newton shown up to
+$n=36$, where the grid resolution is reached); the dashed lines have slope
+$P(2)$ taken from panel~(a), anchored at $n=15$, with no fit to the escape
+data.}
+\label{fig:pressure}
+\end{figure}
+
+\todo{Planned: Halley's method on the same cubic; local exponents in
+parameter planes (Remark~\ref{rem:parameters}).}
 
 %% ---------------------------------------------------------------------------
 \bibliographystyle{plain}
