@@ -118,7 +118,8 @@ Siegel and Herman cycles), consistency checks by the holomorphic fixed point
 formula, spherical basin measures on a cubic subdivision of the sphere with
 certified stopping, Green functions, parameter planes, and certified cubical
 towers that approximate the Julia set from outside and estimate its box
-dimension, its uncertainty exponent and its Betti numbers.
+dimension, its uncertainty exponent and its Betti numbers (globally and
+for each component), and the uncertainty exponent by random pairs of points.
 This manual describes the mathematical background, the public API, and
 includes worked examples.
 \end{abstract}
@@ -1222,6 +1223,79 @@ T = cubical_tower(ComplexF64[1, 0, 0, 2],
 tower_summary(T).dim_mixed     # about 1.44
 \end{lstlisting}
 
+\subsection{Components of the tower: \fn{tower\_component\_betti}}
+
+\begin{lstlisting}
+tower_component_betti(T; level = last(T.levels),
+                      persist = level - 3)
+\end{lstlisting}
+
+For each connected component $C$ of $K_{\texttt{level}}$, computes the
+first Betti number by Alexander duality on $S^2$,
+$\beta_1(C)=\#\pi_0(S^2\setminus C)-1$, and a \emph{persistent} version
+that counts only the components of $S^2\setminus C$ containing a cell
+certified as Fatou at level $\le\texttt{persist}$.  The components of
+$S^2\setminus C$ are found on a small graph whose nodes are the components of
+$S^2\setminus K_{\texttt{level}}$ (from the certified leaves) and the
+components of $K_{\texttt{level}}$.  Holes that are not persistent are small
+Fatou patches certified late, which merge or disappear when the tower is
+refined.  The result has fields \texttt{level}, \texttt{persist},
+\texttt{ncomp}, \texttt{cells}, \texttt{beta1} and
+\texttt{beta1\_persistent}, with the components sorted by decreasing number
+of cells.
+
+The persistent count is a lower bound: if no cell on one side of $C$ has been
+certified by level \texttt{persist}, that side is not counted.  For a Cantor
+set of circles (McMullen maps $z^n+\lambda/z^n$, $n\ge3$, $\lambda$ small)
+every resolved component has \texttt{beta1\_persistent == 1}, while the raw
+$\beta_1$ can be in the hundreds.
+
+\begin{lstlisting}
+# McMullen map z^4 + 0.001/z^4 = (z^8 + 0.001)/z^4
+num = zeros(ComplexF64, 9); num[1] = 0.001; num[9] = 1
+den = zeros(ComplexF64, 9); den[5] = 1
+T = cubical_tower(num, den; levels = 8)
+C = tower_component_betti(T)
+C.ncomp               # 6 components of K_8
+C.beta1_persistent    # [1, 1, 1, 1, 1, 1]
+\end{lstlisting}
+
+\subsection{Uncertainty exponent by random pairs: \fn{uncertainty\_fraction}}
+
+\begin{lstlisting}
+uncertainty_fraction(num, den;
+    eps = [2.0^-k for k in 3:12], npairs = 20_000,
+    seed = 1, iter = 300, aproxprecision = 8,
+    iterprecision = 8, stopping = :certified,
+    fit = nothing)
+\end{lstlisting}
+
+Monte Carlo version of the uncertainty exponent of Grebogi, McDonald, Ott
+and Yorke on the sphere.  For each $\varepsilon$ in \texttt{eps}, it draws
+\texttt{npairs} pairs $(x,x')$ with $x$ uniform for the spherical measure and
+$x'$ at chordal distance $\varepsilon$ from $x$ in a uniformly random
+direction, classifies both points as in Section~\ref{sec:measures} (with
+\texttt{stopping = :certified}, by trapping discs), and counts the pairs
+whose points lie in different basins.  The pseudo-random generator
+(SplitMix64) is seeded per block of 4096 pairs, so the result does not
+depend on the number of threads.
+
+The result has fields \texttt{eps}, \texttt{fraction}, \texttt{uncertain},
+\texttt{npairs}, \texttt{alpha} and \texttt{alpha\_se}: the least-squares
+slope of $\log f(\varepsilon)$ against $\log\varepsilon$ over the indices
+\texttt{fit} (by default, those with at least 30 uncertain pairs) and its
+standard error.  For $z^2$ the fraction is exactly
+$\frac{2}{\pi}\arcsin(\varepsilon/2)$ and $\alpha=1$; for Newton's method on
+$z^3-1$, with $2\cdot10^5$ pairs, $\alpha\approx0.555$, in agreement with
+the tower estimate $\log_2(A_s/A_{s+1})\approx0.556$.
+
+\begin{lstlisting}
+r = uncertainty_fraction(ComplexF64[1, 0, 0, 2],
+                         ComplexF64[0, 0, 3, 0];
+                         npairs = 200_000, iter = 600)
+r.alpha                 # about 0.555
+\end{lstlisting}
+
 \clearpage
 % ------------------------------------------------------------
 \section{Examples}
@@ -1459,13 +1533,15 @@ Working directly in CIE $L^*a^*b^*$ and modulating $L^*$ alone guarantees:
 \label{sec:api}
 % ------------------------------------------------------------
 
-All exported functions and types of version~1.1.0, grouped by topic.
+All exported functions and types of version~1.1.0, grouped by topic, and
+the two functions added after it (\fn{tower\_component\_betti},
+\fn{uncertainty\_fraction}).
 Coefficients are always given constant term first
 (Section~\ref{sec:coefficients}).
 
 \begin{center}
 \small
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.08}
 \begin{tabular}{p{5.2cm}p{9.3cm}}
 \toprule
 Function / type & Purpose \\
@@ -1516,6 +1592,8 @@ Function / type & Purpose \\
 \fn{tower\_summary} & Box dimension, uncertainty exponent, basin bounds.\\
 \fn{tower\_betti} & Betti numbers (Euler and Alexander duality).\\
 \fn{tower\_persistence} & Ranks of the maps induced by the inclusions.\\
+\fn{tower\_component\_betti} & $\beta_1$ of each component, with a persistence filter.\\
+\fn{uncertainty\_fraction} & Uncertainty exponent from random pairs on the sphere.\\
 \bottomrule
 \end{tabular}
 \end{center}

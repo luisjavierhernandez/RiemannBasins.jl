@@ -1,0 +1,755 @@
+% !TEX TS-program = latexmk
+%% draft_julia_shape.tex
+%% Article 06 --- first draft (December 2026)
+%% The shape of Julia sets from certified cubical towers.
+%%
+%% Compile: pdflatex, bibtex, pdflatex x2  (or: latexmk -pdf draft_julia_shape)
+
+\documentclass[12pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+\usepackage{geometry}
+\geometry{a4paper, margin=2.5cm}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+%% ---- Theorem environments ------------------------------------------------
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+%% ---- Macros ---------------------------------------------------------------
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Sph}{\mathbb{S}^2}
+\newcommand{\Hc}{\check{H}}
+\newcommand{\dimB}{\dim_{B}}
+\newcommand{\dimH}{\dim_{H}}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\Sh}{\operatorname{Sh}}
+\newcommand{\pro}{\operatorname{pro}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+%% ---------------------------------------------------------------------------
+\title{\textbf{The Shape of Julia Sets\\ from Certified Cubical Towers}\\[6pt]
+       {\large (First draft --- December 2026)}}
+
+\author{L.\,J.~Hern\'andez-Paricio\thanks{Departamento de Matem\'aticas y
+Computaci\'on, Universidad de La Rioja, Logro\~no, Spain.}
+\todo{coauthors to be decided}}
+
+\date{December 2026}
+
+\emergencystretch=2em
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Julia sets of rational maps are compact subsets of the Riemann sphere whose
+local structure is usually far from that of a polyhedron, so their singular
+homology says little.  Shape theory and \v{C}ech cohomology were designed for
+such spaces: they describe a compactum through a decreasing sequence of
+polyhedral neighbourhoods.  We show that the cubic subdivision of the sphere,
+combined with trapping discs around the attracting cycles, produces such a
+sequence for the Julia set of any rational map whose Fatou set consists of
+attracting basins: the \emph{certified cubical tower} $K_s\supset
+K_{s+1}\supset\cdots$, where $K_s$ is the union of the cells of level $s$
+that are not certified to lie in the Fatou set.  The tower is an expansion of
+$J$ in the sense of shape theory, so the components of $J$, its \v{C}ech
+cohomology and its shape are determined by the combinatorics of the tower.
+On the sphere, Alexander duality turns $\Hc^1$ into a count of complementary
+components, which is cheap to compute and also gives the first Betti number of
+each component of $K_s$ separately.  Raw counts at a fixed level are
+dominated by spurious holes; we show that a persistence filter (the rank of
+the restriction $\Hc^1(K_p)\to\Hc^1(C)$ for a component $C$ of $K_s$, $p<s$)
+removes them.  For McMullen maps $z^n+\lambda/z^n$, whose Julia sets are
+Cantor sets of circles, every resolved component has persistent $\beta_1=1$,
+and the growth of the number of components of $K_s$ matches the dimension
+$\log2/\log n$ of the Cantor set of components, while the number of cells
+grows with exponent $1+\log2/\log n$.  The paper includes a short
+introduction to \v{C}ech cohomology, Alexander duality and shape theory for
+readers from complex dynamics.
+\end{abstract}
+
+\tableofcontents
+
+%% ===========================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Let $f$ be a rational map of degree $d\ge2$ on the Riemann sphere $\Sph$.
+Its Julia set $J=J(f)$ is a compact, perfect, completely invariant set, and
+except in a few cases it is a fractal: it is not locally contractible, and
+its singular homology does not capture its topology.  A familiar example is
+the basilica, the Julia set of $z^2-1$: it is a connected set whose
+complement has infinitely many components, each of which is a Jordan domain.
+The number of holes of $J$ is a topological invariant of $J$, but it is not
+the rank of the singular group $H_1(J)$; it is the rank of the \v{C}ech
+cohomology group $\Hc^1(J)$.
+
+Two classical tools fit fractal compacta: \v{C}ech cohomology, which is
+computed from finite open covers, and shape theory, which replaces a compactum
+by an inverse system of polyhedra approximating it from outside
+\cite{Borsuk1975,MardesicSegal1982,CordierPorter1989}.  The purpose of this
+paper is to show that the computation of basins of attraction on the sphere
+produces such an inverse system, for free and in a certified way, and that
+the shape-theoretic invariants of $J$ can then be read off from finite
+combinatorial data.
+
+\paragraph{The tower.}  We subdivide the sphere by central projection of the
+faces of an inscribed cube, and subdivide each face dyadically; at level $s$
+there are $6\cdot4^s$ cells of diameter $\asymp2^{-s}$.  A cell is
+\emph{certified} when all its points are shown to enter a trapping disc of an
+attracting cycle; the certificate used here propagates an upper bound for the
+spherical derivative \cite{Article05,RiemannBasins2026}.  The complex $K_s$ is
+the union of the cells of level $s$ that are not certified, and only these
+cells are subdivided.  The sets $K_s$ are compact polyhedra, $K_s\supset
+K_{s+1}$, and, if the Fatou set is the union of the basins of attracting
+cycles and the certificate is complete, $\bigcap_sK_s=J$
+(Proposition~\ref{prop:expansion}).
+
+\paragraph{Results.}
+\begin{enumerate}[label=(\roman*)]
+\item The inclusions $K_{s+1}\hookrightarrow K_s$ form an expansion of $J$ in
+  the sense of Marde\v{s}i\'c and Segal.  Hence the components of $J$ are the
+  inverse limit of the components of the $K_s$, $\Hc^k(J;G)$ is the direct
+  limit of $H^k(K_s;G)$, and the shape of $J$ is the class of the tower in
+  the pro-homotopy category (Section~\ref{sec:towers}).
+\item On the sphere, Alexander duality turns the first Betti number of a
+  compact set into the number of components of its complement, minus one.
+  This gives a fast algorithm for $\beta_1$ of $K_s$ and of each component of
+  $K_s$, and for the persistence ranks of the tower
+  (Section~\ref{sec:algorithms}).
+\item For a component $C$ of $K_s$ and $p<s$, the rank of the restriction
+  $\Hc^1(K_p)\to\Hc^1(C)$ equals the number of components of $\Sph\setminus
+  C$ that contain a cell certified at level $\le p$, minus one
+  (Proposition~\ref{prop:persistent-component}).  This \emph{persistent}
+  $\beta_1$ filters out the spurious holes, which are numerous: in our
+  examples the raw $\beta_1(K_s)$ is more than $600$ times larger than the
+  persistent one.
+\item For the McMullen maps $z^n+\lambda/z^n$ with $n=3,4$ and small
+  $\lambda$, the Julia set is a Cantor set of circles
+  \cite{McMullen1988,DevaneyLookUminsky2005,QiuYangYin2015}.  The towers
+  recover this structure: at level $12$ the tower of $z^4+0.001/z^4$ has
+  $22$ components, each with persistent $\beta_1=1$.  The number of
+  components grows like $2^{s\alpha}$ and the number of cells like
+  $2^{s(1+\alpha)}$, with $\alpha=\log2/\log n$, the dimension of the Cantor
+  set of components in logarithmic coordinates
+  \cite{QiuYang2021} (Section~\ref{sec:experiments}).
+\end{enumerate}
+
+\paragraph{Related work.}  Robins, Meiss and Bradley computed connectedness
+and the growth of the number of $\varepsilon$-components of fractals from
+finite samples \cite{RobinsMeissBradley1998,RobinsMeissBradley2000}
+\todo{check: not read in full}; MacPherson and Schweinhart, and
+Schweinhart, related persistent homology of $\varepsilon$-neighbourhoods to
+fractal dimensions \cite{MacPhersonSchweinhart2012,Schweinhart2021}
+\todo{check: not read in full}.  Here the approximating complexes come from
+the dynamics, they are certified to contain $J$, and the filtration is indexed
+by the level of the subdivision rather than by a radius.  Cubical homology is
+treated in \cite{KaczynskiMischaikowMrozek2004} and persistence in
+\cite{ZomorodianCarlsson2005}; the companion paper \cite{Article05} uses the
+same towers to compute the box dimension and the uncertainty exponent.
+
+%% ===========================================================================
+\section{Preliminaries for readers outside shape theory}
+\label{sec:prelim}
+
+This section collects the facts we need about \v{C}ech cohomology, Alexander
+duality and shape.  Everything is classical; we follow
+\cite{Spanier1966} for cohomology and \cite{MardesicSegal1982} for shape.
+Throughout, a \emph{compactum} is a compact metric space, $G$ is an abelian
+group and $\F$ is a field.
+
+\subsection{Why singular homology is not enough}
+
+Singular homology is built from continuous maps of simplices, so it only sees
+what can be reached by paths and their homotopies.  The \emph{Warsaw circle}
+$W$ is the closed topologist's sine curve closed up by an arc: it separates
+the plane into two components, like a circle, but every map of a circle into
+$W$ is null-homotopic, so $H_1(W;\Z)=0$.  Julia sets can behave similarly:
+a connected Julia set need not be locally connected, and even when it is, it
+is not a polyhedron.  What one wants is an invariant that sees that $W$
+``surrounds a hole'', and that depends only on how $W$ sits in small
+neighbourhoods.
+
+\subsection{\v{C}ech cohomology}
+
+Let $X$ be a compact Hausdorff space and $\mathcal{U}$ a finite open cover of
+$X$.  The \emph{nerve} $N(\mathcal{U})$ is the simplicial complex whose
+vertices are the members of $\mathcal{U}$ and whose simplices are the finite
+families with non-empty intersection.  A refinement $\mathcal{V}$ of
+$\mathcal{U}$ induces a simplicial map $N(\mathcal{V})\to N(\mathcal{U})$,
+well defined up to contiguity, hence a homomorphism
+$H^k(N(\mathcal{U});G)\to H^k(N(\mathcal{V});G)$.  The \v{C}ech cohomology
+of $X$ is the direct limit
+\[
+  \Hc^k(X;G)=\varinjlim_{\mathcal{U}}H^k(N(\mathcal{U});G)
+\]
+over the finite open covers directed by refinement.  For a polyhedron, or
+more generally an ANR, it agrees with singular cohomology; for the Warsaw
+circle $\Hc^1(W;\Z)\cong\Z$.  In degree $0$, $\Hc^0(X;G)$ is the group of
+locally constant functions $X\to G$, so for a compactum with finitely many
+components its rank is the number of components.
+
+The property that makes \v{C}ech cohomology computable from approximations
+is \emph{continuity}:
+
+\begin{proposition}[Continuity {\cite[Ch.~6]{Spanier1966}}]
+\label{prop:continuity}
+If $X_1\supset X_2\supset\cdots$ are compact Hausdorff spaces and
+$X=\bigcap_iX_i$, then the restrictions induce an isomorphism
+$\varinjlim_iH^k(X_i;G)\cong\Hc^k(X;G)$, where $H^k(X_i)$ is \v{C}ech
+cohomology (singular cohomology if the $X_i$ are polyhedra).
+\end{proposition}
+
+So every class of $\Hc^k(J)$ comes from some $K_s$, and a class of $K_s$
+vanishes on $J$ if and only if it vanishes on some $K_m$, $m\ge s$.  With
+field coefficients one also has \v{C}ech \emph{homology}
+$\Hc_k(X;\F)=\varprojlim_iH_k(X_i;\F)$, which is the dual vector space of
+$\Hc^k(X;\F)$.
+
+\subsection{Alexander duality on the sphere}
+
+On the sphere the cohomology of a compact set is determined by its
+complement.
+
+\begin{theorem}[Alexander duality {\cite[Ch.~6]{Spanier1966}}]
+\label{thm:alexander}
+Let $K\subsetneq\Sph$ be a non-empty compact set.  Then
+\[
+  \Hc^1(K;G)\cong\tilde H_0(\Sph\setminus K;G),\qquad
+  \tilde{\Hc}{}^0(K;G)\cong H_1(\Sph\setminus K;G),
+\]
+naturally with respect to inclusions $K'\subset K$ (which induce
+$\Sph\setminus K\subset\Sph\setminus K'$).
+\end{theorem}
+
+In particular,
+\begin{equation}\label{eq:beta1}
+  \beta_1(K):=\rk\Hc^1(K)=\#\pi_0(\Sph\setminus K)-1,
+\end{equation}
+which may be infinite.  For a compact polyhedron $K$ this is easy to compute:
+one counts the components of the complement.  The second isomorphism says that
+every component of the complement of a continuum $K$ is simply connected.
+
+\subsection{Shape}
+
+Shape theory, introduced by Borsuk \cite{Borsuk1975}, is a homotopy theory
+for compacta that agrees with ordinary homotopy theory on ANRs (for example
+on compact polyhedra) and that is insensitive to the local pathologies of
+fractals.  We use the inverse-system approach of Marde\v{s}i\'c and Segal
+\cite{MardesicSegal1982}; for a categorical treatment see
+\cite{CordierPorter1989}.
+
+\begin{definition}
+An \emph{HPol-expansion} of a compactum $X$ is an inverse sequence of compact
+polyhedra and maps
+$P_1\xleftarrow{p_1}P_2\xleftarrow{p_2}P_3\leftarrow\cdots$ together with maps
+$q_i\colon X\to P_i$, $p_iq_{i+1}\simeq q_i$, such that every map from $X$ to
+a polyhedron factors, up to homotopy, through some $q_i$, uniquely up to
+homotopy after passing to a larger index.  Two compacta have the \emph{same
+shape} if they have expansions that are isomorphic in the pro-category
+$\pro\text{-}\mathrm{HPol}$ of inverse systems of polyhedra and homotopy
+classes of maps.
+\end{definition}
+
+The definition looks abstract, but the main example is concrete:
+
+\begin{proposition}[{\cite[Ch.~I]{MardesicSegal1982}}]
+\label{prop:neighbourhoods}
+Let $M$ be a compact polyhedron (for instance $\Sph$) and $X\subset M$ a
+compactum.  If $K_1\supset K_2\supset\cdots$ are compact polyhedra in $M$
+with $X\subset\operatorname{int}K_s$ for every $s$ and $\bigcap_sK_s=X$,
+then the inclusions form an HPol-expansion of $X$.
+\end{proposition}
+
+Shape invariants are therefore invariants of the inverse sequence: the
+\emph{pro-groups} $(H_k(K_s))_s$ and $(\pi_k(K_s))_s$, the pro-set
+$(\pi_0(K_s))_s$, and the \v{C}ech groups obtained as limits and colimits.
+The set of components of $X$ is the inverse limit
+$\varprojlim_s\pi_0(K_s)$, and $\Hc^k(X)=\varinjlim_sH^k(K_s)$.  Two facts
+illustrate the theory:
+\begin{itemize}
+\item the Warsaw circle has the shape of the circle;
+\item (Borsuk) two continua in the plane have the same shape if and only if
+  their complements have the same number of components \cite{Borsuk1975}.
+  Thus the shape of a plane continuum is that of a point, of a wedge of $k$
+  circles, or of the Hawaiian earring, according to whether the number of
+  bounded complementary components is $0$, $k$ or infinite.
+\end{itemize}
+For a continuum $K\subsetneq\Sph$ the same holds after removing a point of
+the complement: its shape is determined by $\#\pi_0(\Sph\setminus K)$.
+
+\subsection{Persistence of a tower}
+
+Let $K_1\supset K_2\supset\cdots$ be as in
+Proposition~\ref{prop:neighbourhoods} and let $\F$ be a field.  For $n\le m$
+the inclusion induces $\iota^*_{n,m}\colon H^k(K_n;\F)\to H^k(K_m;\F)$ and
+$\iota_*^{m,n}\colon H_k(K_m;\F)\to H_k(K_n;\F)$, which are dual to each other.
+The \emph{persistence ranks} are
+\[
+  r_k(n,m)=\rk\iota^*_{n,m}=\rk\iota_*^{m,n}.
+\]
+For fixed $n$, $r_k(n,m)$ is non-increasing in $m$; if $H_k(K_n;\F)$ is
+finite dimensional it stabilises at $r_k(n,\infty)=\dim\operatorname{im}
+(\Hc_k(X;\F)\to H_k(K_n;\F))$ (the Mittag-Leffler condition holds
+automatically for finite-dimensional vector spaces), and
+\[
+  \dim\Hc_k(X;\F)=\sup_n r_k(n,\infty).
+\]
+A class of $K_m$ that is not in the image of $H_k(K_n)$ for $n\ll m$ is
+\emph{short-lived}: it is an artefact of the resolution, not a feature of
+$X$.  Persistent homology \cite{ZomorodianCarlsson2005} records the same
+information as barcodes.
+
+%% ===========================================================================
+\section{Topology of Julia sets}
+\label{sec:julia}
+
+We recall the facts that serve as checks for the computations; see
+\cite{Beardon1991,Milnor2006}.  Figure~\ref{fig:basins} shows the examples
+used in this paper.
+
+\begin{itemize}
+\item The Fatou set $F=\Sph\setminus J$ has $0$, $1$, $2$ or infinitely many
+  components, and every component is eventually periodic
+  \cite{Sullivan1985}.  If $J\ne\Sph$, Alexander duality \eqref{eq:beta1}
+  gives $\beta_1(J)=\#\pi_0(F)-1\in\{0,1,\infty\}$.
+\item $J$ is either connected or has infinitely many components
+  \cite{Beardon1991}.
+\item If $J$ is connected and $J\ne\Sph$, by Borsuk's theorem $J$ has the
+  shape of a point ($F$ connected, e.g.\ a dendrite), of a circle (two Fatou
+  components, e.g.\ $z^2$ or a quasicircle) or of the Hawaiian earring
+  (infinitely many Fatou components, e.g.\ the basilica, Douady's rabbit or
+  Newton's method on $z^3-1$).  Within the last class shape does not
+  distinguish further; finer invariants are needed, for example the growth of
+  the number of holes with the resolution
+  (Section~\ref{sec:growth}).
+\item If $J$ is disconnected, its components can be points, Jordan curves or
+  more complicated continua; for geometrically finite maps every wandering
+  component is a point or a Jordan curve \cite{PilgrimTan2000}.  Typical
+  examples are Cantor sets of points (e.g.\ $z^2+c$ with $c$ outside the
+  Mandelbrot set) and Cantor sets of circles.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\newcommand{\bas}[2]{\begin{minipage}[t]{0.31\textwidth}\centering
+  \includegraphics[width=\linewidth]{figures/basins/#1}\\[-2pt]
+  {\small #2}\end{minipage}}
+\bas{mcmullen_q4.png}{(a) $z^4+0.001/z^4$}\hfill
+\bas{mcmullen_q4_zoom.png}{(b) zoom of (a)}\hfill
+\bas{cantor_z2_half.png}{(c) $z^2+1/2$}\\[6pt]
+\bas{basilica.png}{(d) $z^2-1$}\hspace{0.04\textwidth}
+\bas{newton_z3.png}{(e) Newton, $z^3-1$}
+\caption{The examples of the paper, one for each topological type of Julia
+set; basin portraits from \texttt{RiemannBasins.jl}
+(\texttt{scripts/julia\_shape\_basins.jl}).  (a), (b) A Cantor set of circles:
+only $\infty$ attracts, and its basin consists of the outer domain, the
+``trap door'' around $0$ and infinitely many annuli; (b) shows the two outer
+bands of circles, $0.66\le\operatorname{Re}z\le1.04$.  (c) A Cantor set of
+points.  (d) The basilica (basins of the $2$-cycle $\{0,-1\}$ and of
+$\infty$): connected, infinitely many Fatou components.  (e) Newton's method
+on $z^3-1$: connected, three basins with infinitely many components each.}
+\label{fig:basins}
+\end{figure}
+
+\paragraph{McMullen maps.}  For $n,m\ge2$ with $1/n+1/m<1$ and $\lambda\ne0$
+small, the Julia set of $f_\lambda(z)=z^n+\lambda/z^m$ is homeomorphic to
+$\mathcal{C}\times\mathbb{S}^1$, with $\mathcal{C}$ a Cantor set
+\cite{McMullen1988,DevaneyLookUminsky2005} \todo{McMullen1988: check: not
+read in full}.  All rational maps with Cantor-circle Julia sets were described
+up to topological conjugacy on $J$ by Qiu, Yang and Yin \cite{QiuYangYin2015}
+\todo{check: not read in full}.  Qiu and Yang \cite{QiuYang2021} showed that
+for hyperbolic maps these Julia sets are quasisymmetrically equivalent to
+\emph{standard} Cantor circles $\{z:\log|z|\in A\}$, where $A\subset[-1,0]$ is
+the attractor of an affine iterated function system with contraction ratios
+$1/d_1,\dots,1/d_k$; that the conformal dimension of $J$ is $1+\alpha$, where
+$\sum_id_i^{-\alpha}=1$; and that this is the infimum of $\dimH J$ over the
+hyperbolic component.  In logarithmic coordinates the inverse branches of $f$
+on the annuli around $J$ are contractions whose factors tend to $1/d_i$ in a
+degenerating limit of the parameters.  For $f_\lambda(z)=z^n+\lambda/z^n$ one
+has $k=2$, $d_1=d_2=n$, hence
+\begin{equation}\label{eq:alpha}
+  \alpha=\frac{\log2}{\log n}:\qquad \alpha=0.6309\ (n=3),\qquad
+  \alpha=\tfrac12\ (n=4).
+\end{equation}
+The components of $J$ are the circles over the points of $\mathcal{C}$, and
+they are separated by an infinite family of Fatou annuli: one generation of
+annuli is mapped by $f$ onto the previous one, there are twice as many
+annuli at each generation, and they are about $n$ times thinner.
+
+%% ===========================================================================
+\section{Certified cubical towers as shape expansions}
+\label{sec:towers}
+
+\subsection{The cubic subdivision and the certificate}
+
+Let $\Sph$ be the unit sphere in $\R^3$ and $Q=[-1,1]^3$.  Central
+projection from the origin maps each face of $\partial Q$ onto a closed
+spherical square; subdividing the faces dyadically gives, at level $s$,
+$6\cdot4^s$ closed cells $C=(\phi,i,j)$, $0\le i,j<2^s$.  The cells of level
+$s$ are uniformly comparable to chordal balls of radius $2^{-s}$
+\cite{Article05}.  We use the following combinatorics:
+\begin{itemize}
+\item two cells are \emph{edge-adjacent} if they share an edge (also across
+  the edges of the cube), and \emph{vertex-adjacent} if they share a vertex;
+\item a union $K$ of closed cells is a compact polyhedron (a cubical complex);
+  its components are the classes of the cells under vertex-adjacency;
+\item the components of the open set $\Sph\setminus K$ are the classes of
+  the cells not in $K$ under edge-adjacency (two such cells meeting only at a
+  vertex $v$ are joined in $\Sph\setminus K$ only through the other cells at
+  $v$, since $v\in K$ otherwise).
+\end{itemize}
+
+Let $f$ be a rational map whose attracting cycles have period dividing $q$,
+and let $D_1,\dots,D_r$ be trapping discs for the attracting fixed points of
+$g=f^q$ (closed chordal discs with $g(D_j)\subset\operatorname{int}D_j$).  A
+closed cell $C$ is \emph{certified} at level $s$ if some iterate $g^k(C)$ is
+contained in some $D_j$; then $C$ is contained in the Fatou set.  In
+\texttt{RiemannBasins.jl} \cite{RiemannBasins2026} the inclusion is checked
+on a grid of sample points with chordal neighbourhoods that cover the cell,
+whose images are bounded with an estimate of the spherical derivative
+\cite{Article05}.  This is a numerical certificate; an interval-arithmetic
+version would make the statements below computer-assisted proofs
+(Section~\ref{sec:discussion}).
+
+\begin{definition}
+The \emph{certified cubical tower} of $f$ from level $s_0$ is defined by
+$K_{s_0}=$ union of the non-certified cells of level $s_0$, and $K_{s+1}=$
+union of the non-certified children of the cells of $K_s$.  The certified
+cells of all levels are the \emph{leaves} of the tower.
+\end{definition}
+
+\begin{definition}
+The certificate is \emph{sound} if every certified cell lies in $F$, and
+\emph{complete} if every compact subset of $F$ is covered by leaves (of
+bounded level).
+\end{definition}
+
+A complete certificate requires $F$ to be the union of the attracting basins:
+parabolic basins, Siegel discs and Herman rings never enter a trapping disc.
+For hyperbolic maps, completeness of an exact certificate follows from the
+uniform expansion on $J$; for our numerical certificate it is an assumption
+that the experiments support.
+
+\begin{proposition}\label{prop:expansion}
+If the certificate is sound and complete, then $K_s\supset K_{s+1}$,
+$J\subset\operatorname{int}K_s$ for every $s$, and $\bigcap_sK_s=J$.  Hence
+the inclusions $K_{s+1}\hookrightarrow K_s$ form an HPol-expansion of $J$, and
+\begin{enumerate}[label=(\alph*)]
+\item $\pi_0(J)=\varprojlim_s\pi_0(K_s)$;
+\item $\Hc^k(J;G)=\varinjlim_sH^k(K_s;G)$ and $\Hc_k(J;\F)=\varprojlim_s
+  H_k(K_s;\F)$;
+\item $\beta_1(J)=\#\pi_0(F)-1=\sup_nr_1(n,\infty)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+$K_{s+1}\subset K_s$ by construction.  If $x\in J$ lay in a certified
+closed cell, soundness would put $x$ in $F$; so every cell containing $x$ is
+in $K_s$, and since the cells containing $x$ cover a neighbourhood of $x$,
+$x\in\operatorname{int}K_s$.  If $x\in F$, completeness applied to
+$\{x\}$ gives a leaf $L\ni x$ of some level $p$; for $s\ge p$ no cell of
+$K_s$ meets the interior of $L$, and if $x\in\partial L$, completeness
+applied to a small closed disc around $x$ shows that $x$ is interior to a
+finite union of leaves, so $x\notin K_s$ for large $s$.  The rest follows
+from Proposition~\ref{prop:neighbourhoods}, Proposition~\ref{prop:continuity}
+and Theorem~\ref{thm:alexander}.
+\end{proof}
+
+\begin{remark}
+Soundness alone already gives $J\subset K_s$ for every $s$: the tower is an
+outer approximation, and every lower bound obtained from it is valid for $J$.
+For instance, if two cells of $K_s$ contain sample points in different basins,
+the boundary of the basins, which is $J$, meets their union.  Completeness is
+needed only for the converse statements.
+\end{remark}
+
+%% ===========================================================================
+\section{Algorithms}
+\label{sec:algorithms}
+
+The tower is stored as the list of cells of each $K_s$ and the list of leaves
+(level, cell, attractor).  All counts below are done with union--find on
+these lists, without building any chain complex.
+
+\subsection{Global Betti numbers}
+
+$\beta_0(K_s)$ is the number of vertex-adjacency classes of the cells of
+$K_s$.  $\beta_1(K_s)$ is computed twice: from the Euler characteristic,
+$\beta_1=\beta_0+\beta_2-(V-E+F)$, and from \eqref{eq:beta1}, as the number of
+edge-adjacency classes of the leaves up to level $s$ minus one (a leaf of
+level $p<s$ is joined to the leaves that contain the level-$p$ neighbours of
+its cells or their ancestors).  The two values agree in all our runs, which
+checks the cube-surface combinatorics.
+
+\subsection{Persistence}
+
+By Theorem~\ref{thm:alexander}, the restriction $\Hc^1(K_n)\to\Hc^1(K_m)$,
+$n\le m$, is dual to the map $\tilde H_0(\Sph\setminus K_n)\to\tilde
+H_0(\Sph\setminus K_m)$ induced by the inclusion of complements.  Its rank is
+the number of components of $\Sph\setminus K_m$ that contain a leaf of level
+$\le n$, minus one.  Replaying the union--find of the leaves level by level
+gives all ranks $r_1(n,m)$ in one pass.  For $r_0(n,m)$ we map each cell of
+$K_m$ to its ancestor in $K_n$ and count the components of $K_n$ that are
+hit.
+
+\subsection{First Betti number of each component}
+
+\begin{proposition}\label{prop:persistent-component}
+Let $C$ be a component of $K_s$ and $p\le s$.  Then
+\[
+  \beta_1(C)=\#\pi_0(\Sph\setminus C)-1,
+\]
+and the rank of the restriction $\Hc^1(K_p;\F)\to\Hc^1(C;\F)$ equals the
+number of components of $\Sph\setminus C$ that meet $\Sph\setminus K_p$,
+minus one.
+\end{proposition}
+
+\begin{proof}
+The first formula is \eqref{eq:beta1} for $C$.  For the second, the
+restriction is dual, by the naturality in Theorem~\ref{thm:alexander}, to
+$\tilde H_0(\Sph\setminus K_p)\to\tilde H_0(\Sph\setminus C)$, induced by
+the inclusion $\Sph\setminus K_p\subset\Sph\setminus C$.  The image of
+$H_0(\Sph\setminus K_p)\to H_0(\Sph\setminus C)$ is spanned by the classes of
+the components of $\Sph\setminus C$ that meet $\Sph\setminus K_p$; passing to
+reduced homology lowers the dimension by one.
+\end{proof}
+
+We call this rank the \emph{persistent first Betti number} of $C$ (with
+respect to $p$).  It counts the holes of $C$ that are already visible at the
+coarser level $p$.  Since $\Sph\setminus K_p$ is the union of the interiors
+of the leaves of level $\le p$ and of their common edges, the algorithm only
+needs to know which components of $\Sph\setminus C$ contain such a leaf.
+
+To compute all components at once we use a small graph: its nodes are the
+components of $\Sph\setminus K_s$ (union--find of the leaves) and the
+components of $K_s$, with an edge whenever a cell of $K_s$ is edge-adjacent
+to a leaf.  For each component $C$, the components of $\Sph\setminus C$ are
+the connected components of the graph with the node $C$ removed.  The cost is
+linear in the number of cells for the graph, plus a union--find on the graph
+for each component; at level $10$ for a McMullen map ($1.25\cdot10^6$ cells,
+five components) this takes $1.8$\,s, against $224$\,s for a union--find on
+the whole complement of each component.
+
+\begin{remark}
+The persistent $\beta_1(C)$ is a lower bound for the number of holes of $C$
+that survive in $J$: if no cell on one side of $C$ has been certified by
+level $p$, that side is not counted.  For $p$ a few levels below $s$ it
+reaches its final value as soon as both sides are certified; in our
+experiments $p=s-3$ suffices from $s=8$ on.
+\end{remark}
+
+%% ===========================================================================
+\section{Growth exponents}
+\label{sec:growth}
+
+When $J$ has infinitely many components, or infinitely many Fatou components,
+the numbers $\beta_0(K_s)$ and $r_1(s-c,s)$ grow without bound, and their
+rates of growth are invariants of the geometry of $J$ at small scales rather
+than of its topology.  We define
+\[
+  \gamma_0=\lim_{s\to\infty}\frac{\log_2\beta_0(K_s)}{s},\qquad
+  \delta=\lim_{s\to\infty}\frac{\log_2N_s}{s},
+\]
+where $N_s$ is the number of cells of $K_s$, whenever the limits exist.  By
+the cell-counting lemma of \cite{Article05}, $\delta=\dimB J$ when $K_s$ is
+contained in a neighbourhood of $J$ of radius comparable to $2^{-s}$.
+
+For a Cantor set of circles $J=\{z:\log|z|\in A\}$ with $A$ a Cantor set
+whose gaps are the Fatou annuli, two circles of $J$ lie in different
+components of $K_s$ roughly when the annulus between them is wider than a
+cell.  For a self-similar Cantor set $A$ satisfying the open set condition
+the number of gaps of length $\ge h$ grows like $h^{-\dimB A}$.  This
+suggests:
+
+\begin{conjecture}\label{conj:growth}
+For $f_\lambda(z)=z^n+\lambda/z^n$, $n\ge3$, and $\lambda$ small enough,
+$\gamma_0=\alpha$ and $\delta=1+\alpha$ up to an error that tends to $0$ with
+$\lambda$, where $\alpha=\log2/\log n$.
+\end{conjecture}
+
+The second statement is consistent with the result of Qiu and Yang that
+$1+\alpha$ is the infimum of $\dimH J$ over the hyperbolic component
+\cite{QiuYang2021}.  Section~\ref{sec:experiments} supports both statements.
+\todo{Make precise: dimension of $A$ for the actual map (not the standard
+model), the relation between $\gamma_0$ and the box dimension of the space of
+components with a suitable metric, and the role of the oscillation of
+$\beta_0(K_s)$ caused by the dyadic grid when $\log_2n$ is an integer.}
+
+%% ===========================================================================
+\section{Experiments}
+\label{sec:experiments}
+
+All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins2026},
+functions \texttt{cubical\_tower}, \texttt{tower\_betti},
+\texttt{tower\_persistence} and \texttt{tower\_component\_betti}, with the
+default certificate ($3\times3$ samples per cell, margin $2$,
+$r_{\mathrm{cap}}=0.05$), and the scripts in its folder
+\texttt{scripts/}; the data are in the folder \texttt{data/} of this article
+in the repository.
+
+\subsection{Validation}
+
+Table~\ref{tab:validation} shows four maps whose topology is known.  For
+$z^2$ the tower is a closed annulus from level $3$ on.  For $z^2+1/2$, whose
+Julia set is a Cantor set of points, $\beta_1(K_s)=0$ from level $5$ on and
+$\beta_0$ grows ($1,2,2,4,8,24,44$ for $s=4,\dots,10$).  For the basilica
+$z^2-1$ (tower of $f^2$) and for Newton's method on $z^3-1$, $K_s$ is connected
+at every level and the persistent $\beta_1$ grows with the level, as it
+must, since $J$ has the shape of the Hawaiian earring.  In all cases the two
+computations of $\beta_1$ (Euler characteristic and Alexander duality)
+agree.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+map & $J$ & $s$ & $N_s$ & $\beta_0$ & raw $\beta_1$ & persistent $\beta_1$\\
+\midrule
+$z^2$ & circle & $10$ & $51\,968$ & $1$ & $1$ & $1$\\
+$z^2+1/2$ & Cantor set & $10$ & $81\,052$ & $44$ & $0$ & $0$ (all)\\
+$z^2-1$ & basilica & $8,9,10$ & $213\,268$ & $1$ & $19,55,105$ & $3,5,9$\\
+Newton $z^3-1$ & connected & $7,8,9$ & $187\,418$ & $1$ & $8,26,68$ & $2,2,5$\\
+\bottomrule
+\end{tabular}
+\caption{Validation towers ($N_s$ at the last level; persistent $\beta_1$
+with respect to $p=s-3$).  For the basilica and
+Newton's method the last two columns are given at three consecutive levels.}
+\label{tab:validation}
+\end{table}
+
+\subsection{Cantor sets of circles}
+
+We computed the towers of $z^3+0.01/z^3$ to level $10$, $z^3+0.001/z^3$ to
+level $11$ and $z^4+0.001/z^4$ to level $12$ ($4.3\cdot10^6$ cells, two
+minutes on a laptop).  Table~\ref{tab:mcmullen} summarises the results.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lccccccc}
+\toprule
+& $s=6$ & $7$ & $8$ & $9$ & $10$ & $11$ & $12$\\
+\midrule
+\multicolumn{8}{l}{$z^3+0.001/z^3$}\\
+$\beta_0(K_s)$ & $2$ & $3$ & $3$ & $6$ & $9$ & $12$ & \\
+raw $\beta_1(K_s)$ & $24$ & $11$ & $259$ & $652$ & $553$ & $7406$ & \\
+persistent $\beta_1$ per component & $0,0$ & $0,0,0$ & $1,1,0$ & all $1$ & all $1$ & all $1$ & \\
+\midrule
+\multicolumn{8}{l}{$z^4+0.001/z^4$}\\
+$\beta_0(K_s)$ & $3$ & $3$ & $6$ & $7$ & $12$ & $13$ & $22$\\
+raw $\beta_1(K_s)$ & $3$ & $39$ & $6$ & $139$ & $12$ & $797$ & $62$\\
+persistent $\beta_1$ per component & $0,0,0$ & $1,1,0$ & all $1$ & all $1$ & all $1$ & all $1$ & all $1$\\
+\bottomrule
+\end{tabular}
+\caption{Towers of two McMullen maps.  Persistent $\beta_1$ with respect to
+$p=s-3$.}
+\label{tab:mcmullen}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_tower_log_coordinates.png}
+\caption{The tower of $z^4+0.001/z^4$ in the logarithmic chart
+$(\arg z,\log|z|)$, $0\le\arg z\le\pi/2$ (the map commutes with $z\mapsto iz$),
+at levels $6$, $8$ and $11$.  Each colour is a component of $K_s$ (colours are
+reused); white is the certified Fatou set.  The circles of $J$ are horizontal
+lines and the Fatou annuli are the white bands between them.  (a) At $s=6$ no
+hole is persistent yet: no cell on the side of $0$ has been certified at level
+$p=3$.  (b) At $s=8$ the six components are thin annuli, each with $\beta_1=1$.
+(c) At $s=11$ the $13$ components have persistent $\beta_1=1$, while the raw
+$\beta_1=797$ counts small Fatou patches inside the bands, too small to be
+seen at this scale.  Script \texttt{scripts/julia\_shape\_tower\_rasters.jl}.}
+\label{fig:tower-log}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_mcmullen_tower.png}
+\caption{Towers of McMullen maps.  (a) $\log_2\beta_0(K_s)$ against the level
+$s$; dashed lines have slope $\log2/\log n$.  (b) $\log_2N_s$; dashed lines
+have slope $1+\log2/\log n$ (the two maps with $n=3$ almost coincide).  (c)
+Raw $\beta_1(K_s)$, persistent $\beta_1$ summed over the components of
+$K_s$ ($p=s-3$), and $\beta_0(K_s)$, for $z^4+0.001/z^4$.  Intercepts of the
+dashed lines by least squares; levels $s\ge6$.}
+\label{fig:mcmullen}
+\end{figure}
+
+\paragraph{Topology.}  Figure~\ref{fig:tower-log} shows the tower of
+$z^4+0.001/z^4$ in logarithmic coordinates.  From level $8$ (for $n=4$) or $9$
+(for $n=3$) on,
+every component of $K_s$ has persistent $\beta_1=1$: each resolved component
+of $J$ is seen as a circle.  The raw $\beta_1$ can be more than $600$ times larger
+($7406$ against $12$ at level $11$ for $n=3$); these extra holes are patches of
+Fatou annuli certified before the rest of the annulus, and they disappear
+when the tower is refined (Figure~\ref{fig:mcmullen}c).  For $n=4$ the raw
+$\beta_1$ equals $\beta_0$ at the even levels $8$ and $10$ and is much larger
+at the odd levels.
+
+\paragraph{Growth of $\beta_0$.}  For $z^4+0.001/z^4$, $\beta_0(K_s)$ doubles
+every two levels ($3,6,12,22$ at $s=6,8,10,12$, against $3,6,12,24$ for exact
+doubling) and hardly changes at the odd levels: each generation of Fatou
+annuli is about four times thinner than the previous one, while the cells are
+halved at each level.  The least-squares slope of $\log_2\beta_0$ is $0.495$
+for $s=6,\dots,12$ ($0.481$ at even levels only), against $\alpha=0.5$.  For
+$n=3$, $\log_23$ is not an integer and the staircase is irregular; for
+$z^3+0.001/z^3$ the slopes are $0.534$ ($s=6,\dots,11$), $0.558$
+($s=7,\dots,11$) and $0.658$ ($s=8,\dots,11$), against $\alpha=0.631$.
+
+\paragraph{Growth of $N_s$.}  The local slopes $\log_2(N_{s+1}/N_s)$ for
+$s\ge6$ lie between $1.60$ and $1.67$ for both maps with $n=3$
+($1+\alpha=1.631$), and alternate between $1.41$--$1.45$ and $1.55$--$1.59$
+for $n=4$, with mean $1.49$, against $1+\alpha=1.5$.  Both observations support
+Conjecture~\ref{conj:growth}.
+
+%% ===========================================================================
+\section{Discussion and further work}
+\label{sec:discussion}
+
+\begin{itemize}
+\item \emph{Rigorous certificates.}  With interval arithmetic for the
+  certificate, soundness becomes a theorem, and statements such as ``$J$ has
+  at least $22$ components, each of which separates the sphere'' become
+  computer-assisted proofs.  Completeness is not needed for such lower
+  bounds.
+\item \emph{Sierpi\'nski carpets and Cantor sets.}  McMullen maps with escaping
+  critical points also produce Sierpi\'nski carpets and Cantor sets
+  \cite{DevaneyLookUminsky2005,QiuYangYin2018}; a carpet has the shape of the
+  Hawaiian earring, and the growth of $r_1$ should measure the
+  distribution of the sizes of its holes.
+\item \emph{Local shape.}  The components of $J\cap\bar B(x,r)$ can be read
+  from the restriction of the tower to a ball; their number as $r\to0$ is a
+  computational indicator of local connectivity.
+\item \emph{Parabolic maps.}  Attracting petals could replace trapping discs,
+  extending the towers to geometrically finite maps.
+\end{itemize}
+
+\todo{Planned: Sierpi\'nski-carpet example; growth of $r_1$ for the basilica
+and Newton's method; precise statement and proof of
+Conjecture~\ref{conj:growth}; check the citations marked above.}
+
+%% ---------------------------------------------------------------------------
+\bibliographystyle{plain}
+\bibliography{draft_julia_shape}
+
+\end{document}
