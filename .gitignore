@@ -64,3 +64,10 @@ animations/*.pdf
 
 # Ficheros auxiliares de las sesiones con Claude (parches, capturas)
 /Claude outputs/
+
+# Líneas de investigación en fase de ideas (privadas hasta que maduren).
+# Regla: toda línea nueva empieza en docs/ideas/NN_nombre/; cuando haya un
+# borrador o resultados que se quieran hacer públicos (idealmente junto con un
+# preprint), se mueve a docs/articles/NN_nombre/ y se hace commit.
+# Antes de cada release de Zenodo, comprobar que nada privado está versionado.
+/docs/ideas/
