@@ -20,6 +20,7 @@
 \usepackage{natbib}
 
 \geometry{margin=2.5cm, top=3cm, bottom=3cm}
+\setlength{\emergencystretch}{3em}
 
 % --- Colours ------------------------------------------------------------
 \definecolor{juliaBlue}{RGB}{64,99,216}
@@ -87,7 +88,7 @@
   \vspace{-1cm}
   {\Large \textbf{RiemannBasins.jl}}\\[4pt]
   {\large Basin Portraits on the Riemann Sphere}\\[6pt]
-  {\normalsize User Manual — Version 1.0}
+  {\normalsize User Manual — Version 1.1.0}
 }
 \author{%
   Luis Javier Hernández Paricio\\
@@ -95,7 +96,7 @@
   \small Universidad de La Rioja\\
   \small \href{mailto:luis-javier.hernandez@unirioja.es}{luis-javier.hernandez@unirioja.es}
 }
-\date{October 2026}
+\date{December 2026}
 
 % ------------------------------------------------------------
 \begin{document}
@@ -112,6 +113,12 @@ It supports standard and colour-blind-safe rendering, smooth colouring with
 cyclic banding, two-chart (projective) plots, GIF animations of parametric
 families, and three-dimensional basin-relief surfaces that display fractal
 texture as a low-relief embossing of the convergence landscape.
+Version~1.1 adds the analysis of critical orbits (attracting, parabolic,
+Siegel and Herman cycles), consistency checks by the holomorphic fixed point
+formula, spherical basin measures on a cubic subdivision of the sphere with
+certified stopping, Green functions, parameter planes, and certified cubical
+towers that approximate the Julia set from outside and estimate its box
+dimension, its uncertainty exponent and its Betti numbers.
 This manual describes the mathematical background, the public API, and
 includes worked examples.
 \end{abstract}
@@ -145,6 +152,15 @@ dynamics \citep{milnor2006,beardon1991}.
   \item Producing plots in the affine chart, the two-chart atlas,
         or as an animated GIF.
 \end{enumerate}
+
+Beyond portraits, the package analyses the critical orbits
+(Section~\ref{sec:critical}), checks the fixed points and cycles
+(Section~\ref{sec:checks}), measures the basins on the sphere
+(Section~\ref{sec:measures}), computes Green functions
+(Section~\ref{sec:green}) and parameter planes
+(Section~\ref{sec:parameters}), and builds certified cubical towers around
+the Julia set (Section~\ref{sec:towers}).  Appendix~\ref{sec:api} lists
+all exported functions.
 
 % ------------------------------------------------------------
 \section{Mathematical Background}
@@ -289,6 +305,7 @@ plt = basin_portrait(
 
 % ------------------------------------------------------------
 \section{Coefficient Convention}
+\label{sec:coefficients}
 % ------------------------------------------------------------
 
 \pkg{RiemannBasins.jl} follows the same convention as \pkg{Polynomials.jl}:
@@ -419,10 +436,15 @@ basin_portrait(
     iter           = 200,
     expprecision   = 8,
     bands          = 6.0,
+    smooth         = true,
+    stopping       = :residual,
     gseed          = RGB{Float64}(0.2, 0.6, 0.9),
     colorstrategy  = "positionplusiteration",
+    hue_band       = 25.0,
     show_plot      = true,
     colorblind     = false,
+    palette        = :lchab,
+    figsize        = (1200, 1200),
     savepath       = "")
 \end{lstlisting}
 
@@ -450,6 +472,13 @@ Argument & Description \\
                          \texttt{"positionplusiteration"}.\\
 \texttt{show\_plot} & Display the plot interactively.\\
 \texttt{colorblind} & Use Okabe--Ito palette and $L^*a^*b^*$ banding.\\
+\texttt{smooth} & Continuous (K\oe nigs/B\"ottcher) iteration count
+  (Section~\ref{sec:stopping}).\\
+\texttt{stopping} & \texttt{:residual} or \texttt{:certified} (trapping
+  discs, Section~\ref{sec:stopping}).\\
+\texttt{hue\_band} & Hue range used to separate sub-basins.\\
+\texttt{palette} & \texttt{:lchab}, \texttt{:okabe} or \texttt{:grayscale}.\\
+\texttt{figsize} & Figure size in pixels.\\
 \texttt{savepath} & If non-empty, save the plot to this file.\\
 \bottomrule
 \end{tabular}
@@ -742,49 +771,458 @@ A \pkg{Plots.jl} figure object \texttt{plt}.
 \subsection{Low-level functions}
 \label{sec:lowlevel}
 
+The utilities \fn{sphere\_bijection(pt)} (inverse stereographic projection of
+a homogeneous point to $S^2\subset\R^3$), \fn{chordal\_metric(P, Q)},
+\fn{fixed\_points(num, den)}, which returns
+\texttt{(superfixed, infixed, finitelist)}, \fn{okabe\_ito\_colors(n)} and
+\fn{grayscale\_palette(n)} are listed with all other exported functions in
+Appendix~\ref{sec:api}.  Internal helpers (homogeneous normalisation, grid
+construction, per-pixel iteration, symbolic composition
+\texttt{\_rational\_iterate}, trapping discs, etc.) are unexported and
+prefixed with~\texttt{\_}.
+
+% ------------------------------------------------------------
+\section{Stopping Criteria and Colour Options}
+\label{sec:stopping}
+% ------------------------------------------------------------
+
+\begin{sloppypar}
+The portrait and measure functions (\fn{basin\_portrait},
+\fn{two\_chart\_portrait}, \fn{basin\_portrait\_pcycle},
+\fn{basin\_sphere\_data}, \fn{basin\_measure}) share the following options,
+added in versions 1.0--1.1.
+\end{sloppypar}
+
+\paragraph{Certified stopping (\opt{stopping = :certified}).}
+With the default \opt{stopping = :residual} a point is assigned to an
+attractor when its orbit is closer than $10^{-\texttt{aproxprecision}}$ to it
+after the Cauchy test of \texttt{iterprecision}.  With
+\opt{stopping = :certified} the package first computes, for every attracting
+fixed point $z_0$ of $g$ ($g=f$, or $g=f^p$ for cycle points), a
+\emph{trapping disc} $D_\rho$ in the chart of $z_0$ such that
+\[
+  |g(z)-z_0|\le\kappa\,|z-z_0|\quad\text{on } |z-z_0|\le\rho,
+  \qquad \kappa=\tfrac{1+|\lambda|}{2}<1,
+\]
+where $\lambda$ is the multiplier.  Since $h(z)=(g(z)-z_0)/(z-z_0)$ is
+holomorphic on the disc, the maximum principle reduces the check to the
+circle $|z-z_0|=\rho$, which is sampled.  Then $g(D_\rho)\subset
+D_{\kappa\rho}$, so every orbit that enters $D_\rho$ converges to $z_0$ and
+the classification no longer depends on a step-size tolerance.  The
+certificate is numerical (sampled circle); interval arithmetic would make it
+rigorous.
+
+\paragraph{Smooth counts (\opt{smooth = true}).}
+The integer iteration count is replaced by a continuous count that uses the
+K\oe nigs rate $|\lambda|^n$ near an attracting point and the B\"ottcher
+rate $m^n$ near a superattracting one, so that the cyclic banding has no
+discontinuities.  Use \opt{smooth = false} to recover integer counts.
+
+\paragraph{Palettes (\opt{palette}).}
+\opt{:lchab} (default) generates hues in CIE~$L^*C^*h$ from the seed colour
+\texttt{gseed}; \opt{:okabe} uses the Okabe--Ito palette
+(\opt{colorblind = true} is kept as a synonym); \opt{:grayscale} uses pure
+greys, for print.  The grey levels are given by
+
+\begin{lstlisting}
+grayscale_palette(n; L_min = 40.0, L_max = 85.0)
+\end{lstlisting}
+
+which returns \texttt{n} colours with CIE $L^*$ evenly spaced in
+$[L_{\min},L_{\max}]$ (the midpoint when $n=1$); the black entry used for the
+Julia set is not included.  \fn{basin\_portrait\_pcycle} also accepts
+\opt{colorstrategy = "pcycle\_lch"}, which encodes the cycle by its hue, the
+component of the cycle by a hue shift and the speed of convergence by the
+lightness.
+
+% ------------------------------------------------------------
+\section{Critical Orbits}
+\label{sec:critical}
+% ------------------------------------------------------------
+
+By Fatou's theorem every attracting cycle attracts at least one critical
+point, so following the $2d-2$ critical points (with multiplicity) finds all
+attracting cycles.
+
+\subsection{\fn{critical\_points}}
+
+\begin{lstlisting}
+critical_points(num, den; aproxprecision = 8, check_infinity = true)
+\end{lstlisting}
+
+Returns the critical points of $f=p/q$ as normalised homogeneous pairs: the
+roots of the Wronskian $W=p'q-pq'$, a polynomial of degree $\le2d-2$, with
+duplicates (chordal distance $<10^{-\texttt{aproxprecision}}$) removed.
+When $\deg W<2d-2$ some multiplicity is at $\infty$, and $\infty=[1:0]$ is
+included unless \opt{check\_infinity = false}.
+
+\subsection{\fn{critical\_orbit\_analysis}}
+
+\begin{lstlisting}
+critical_orbit_analysis(num, den;
+    max_iter = 600, aproxprecision = 8, max_period = 30,
+    check_infinity = true, detect_parabolic = true,
+    N_birkhoff = 800)
+\end{lstlisting}
+
+For each critical point the orbit is iterated \texttt{max\_iter} $\div 2$
+steps, the smallest period $q\le$ \texttt{max\_period} with
+$\sigma(y,f^q(y))<10^{-5}$ is searched, and the Lyapunov constant
+$c=\bigl(\prod_k f^\#(z_k)\bigr)^{1/q}$ of the cycle is computed with the
+spherical derivative \citep{alvarez2023}.  The result is a vector of \texttt{CriticalOrbitResult}
+with fields \texttt{critical\_point}, \texttt{label}, \texttt{period},
+\texttt{cycle\_points}, \texttt{lyapunov\_constant} and
+\texttt{rotation\_number}.  The labels are:
+
 \begin{center}
-\renewcommand{\arraystretch}{1.3}
-\begin{tabular}{lp{8.5cm}}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lp{10cm}}
 \toprule
-Function & Purpose \\
+Label & Meaning \\
 \midrule
-\fn{sphere\_bijection(pt)} &
-  Map a homogeneous point to its pre-image in $\R^3$ via inverse
-  stereographic projection.  Returns a \texttt{Vector\{Float64\}} of length 3.\\
-\fn{chordal\_metric(P,Q)} &
-  Chordal distance between two normalised homogeneous points.\\
-\fn{fixed\_points(num,den)} &
-  Return \texttt{(superfixed, infixed, finitelist)}: whether $[0:0]$ is fixed,
-  whether $\infty$ is fixed, and the list of finite fixed points.\\
-\fn{okabe\_ito\_colors(n)} &
-  Return the first $n$ colours of the Okabe--Ito (2008) palette as a
-  \texttt{Vector\{RGB\}}.\\
-\fn{basin\_portrait(\ldots)} &
-  Full basin portrait in the standard affine chart (see \S\ref{sec:main}).\\
-\fn{two\_chart\_portrait(\ldots)} &
-  Side-by-side portrait in both affine charts (see \S\ref{sec:main}).\\
-\fn{animate\_basins(\ldots)} &
-  GIF animation over a parametric family (see \S\ref{sec:main}).\\
-\fn{basin\_relief\_3d(\ldots)} &
-  Three-dimensional basin-relief surface with cyclic iteration ridges
-  (see \S\ref{sec:relief3d}).\\
-\fn{basin\_relief\_3d\_makie(\ldots)} &
-  Higher-quality 3-D relief using \pkg{GLMakie.jl} with real OpenGL
-  lighting and fully decoupled colour/elevation (see \S\ref{sec:makie}).\\
-\fn{basin\_portrait\_pcycle(\ldots)} &
-  Basin portrait of $p$-cycles: groups the $p$ components of each
-  cycle into one colour (Option~A).  Uses symbolic composition of
-  $f^p$ to find all period-$p$ attractors (see \S\ref{sec:pcycle}).\\
+\texttt{:superattracting} & $c<10^{-8}$.\\
+\texttt{:attracting} & $c<0.9999$.\\
+\texttt{:repelling} & $c>1.01$: the orbit has landed on a repelling cycle.\\
+\texttt{:parabolic} & marginal cycle ($c\ge0.9999$) recognised as parabolic,
+  by Birkhoff averages of $\log f^\#$ with Aitken acceleration and by the
+  Leau--Fatou analysis below.\\
+\texttt{:siegel} & quasi-periodic orbit around an indifferent cycle with a
+  Siegel disc; \texttt{rotation\_number} holds $\rho$.\\
+\texttt{:herman} & quasi-periodic orbit in a Herman ring.\\
+\texttt{:indeterminate} & none of the above could be decided.\\
 \bottomrule
 \end{tabular}
 \end{center}
 
-All internal helpers (homogeneous normalisation, grid construction,
-per-pixel iteration, etc.) are unexported and prefixed with~\texttt{\_}.
-The helpers added for $p$-cycle portraits are
-\texttt{\_rational\_compose}, \texttt{\_rational\_iterate}, and
-\texttt{\_group\_fp\_by\_orbit}.
+\begin{lstlisting}
+# basilica z^2 - 1
+num = ComplexF64[-1, 0, 1];  den = ComplexF64[1, 0, 0]
+res = critical_orbit_analysis(num, den)
+[(r.label, r.period) for r in res]
+# 0 -> superattracting 2-cycle {0, -1}; infinity -> fixed
+max_attracting_period(num, den)      # 2
+print_critical_orbit_summary(num, den)
+\end{lstlisting}
 
+\fn{max\_attracting\_period} returns the largest period $P$ of an
+attracting or superattracting cycle (by Fatou's theorem there is none of
+larger period), and \fn{print\_critical\_orbit\_summary} prints the
+classification as a table; both accept the keywords of
+\fn{critical\_orbit\_analysis}.
+
+\subsection{\fn{leau\_fatou\_analysis}}
+
+\begin{lstlisting}
+leau_fatou_analysis(num, den, z; period = 1, max_rotation = 12)
+\end{lstlisting}
+
+Leau--Fatou analysis of a parabolic cycle near the point \texttt{z} (a
+complex number or a homogeneous pair, ideally a point of a critical orbit
+after a transient), starting from a guess of its period (a multiple of the
+true period is accepted).  It returns \texttt{nothing} if no parabolic cycle
+is found, and otherwise a named tuple with the minimal \texttt{period} $q$,
+the refined \texttt{point} $z^*$, the \texttt{multiplier}
+$\lambda=(f^q)'(z^*)$, the \texttt{rotation} $p/r$ with
+$\lambda=e^{2\pi i p/r}$, the number of \texttt{petals} $n$ of $f^{qr}$ at
+$z^*$ (a multiple of $r$), the \texttt{coefficient} $a$ in
+$f^{qr}(z)-z=a(z-z^*)^{n+1}+\cdots$ and the $n$ attracting
+\texttt{directions}.
+
+\begin{lstlisting}
+q(c) = (ComplexF64[c, 0, 1], ComplexF64[1, 0, 0])   # z^2 + c
+lf = leau_fatou_analysis(q(-0.75)..., -0.48 + 0im; period = 2)
+(lf.period, lf.rotation, lf.petals)   # (1, 1//2, 2)
+\end{lstlisting}
+
+% ------------------------------------------------------------
+\section{Consistency Checks}
+\label{sec:checks}
+% ------------------------------------------------------------
+
+\begin{lstlisting}
+fixed_point_check(num, den; aproxprecision = 8)
+cycle_count_check(num, den, p; aproxprecision = 8, tol = 1e-6)
+\end{lstlisting}
+
+\fn{fixed\_point\_check} verifies the fixed points with the holomorphic
+fixed point formula (Milnor, Lemma~9.1 and Theorem~9.2): a map of degree $d$
+has $d+1$ fixed points with multiplicity, and if no multiplier equals $1$,
+\[
+  \sum_j\frac{1}{1-\lambda_j}=1 .
+\]
+It returns the \texttt{points}, their \texttt{multipliers}, \texttt{count}
+and \texttt{expected} ($d+1$), the \texttt{index\_sum} and the
+\texttt{index\_error} $|\sum_j 1/(1-\lambda_j)-1|$; a small error certifies
+that no fixed point was lost.
+
+\fn{cycle\_count\_check} computes the fixed points of $f^p$ (expected
+$d^p+1$), keeps those of exact period $p$ and compares their number with
+\[
+  \nu_d(p)=\sum_{k\mid p}\mu(p/k)\,(d^k+1),
+\]
+the number of points of formal period $p$; the two agree unless a cycle of
+period dividing $p$ has a root of unity as multiplier.  It returns, among
+others, \texttt{exact\_period}, \texttt{nu}, \texttt{n\_cycles} and the
+\texttt{index\_error} of $f^p$.
+
+% ------------------------------------------------------------
+\section{Basin Measures on the Sphere}
+\label{sec:measures}
+% ------------------------------------------------------------
+
+\subsection{Cubic subdivision}
+
+The sphere $S^2$ is identified with the surface of the cube $[-1,1]^3$ by
+radial projection.  Each face is divided into $4^s$ squares, which gives
+$6\cdot4^s$ \emph{cells} of level~$s$; the weight of a cell is its exact
+spherical area (solid angle),
+\[
+  \Omega([x_1,x_2]\times[y_1,y_2])=F(x_2,y_2)-F(x_1,y_2)-F(x_2,y_1)+F(x_1,y_1),
+\]
+with $F(x,y)=\arctan\bigl(xy/\sqrt{1+x^2+y^2}\bigr)$,
+so the weights add up to $4\pi$.  The cells are not equal-area: the ratio of
+the largest (face centre) to the smallest (cube corner) tends to
+$3\sqrt3\approx5.2$.  The algorithm follows \citet{gutierrez2016}.
+
+\subsection{\fn{basin\_sphere\_data} and \fn{basin\_measure}}
+
+\begin{lstlisting}
+data = basin_sphere_data(num, den; subdivision = 5,
+           aproxprecision = 8, iterprecision = 8,
+           iter = 200, stopping = :residual)
+areas = basin_measure(data)     # Dict: index => area (sr)
+# convenience wrapper:
+areas = basin_measure(num, den; subdivision = 6)
+\end{lstlisting}
+
+\fn{basin\_sphere\_data} classifies the centre of every cell and returns a
+\texttt{SphereBasinData} with fields \texttt{points} (cell centres on $S^2$),
+\texttt{basin\_indices} ($0$ = not converged, $k$ = \texttt{fixed\_point\_list[k]}),
+\texttt{fixed\_point\_list} (with $\infty$ always last), \texttt{cell\_area}
+($4\pi$ divided by the number of cells, for reference only),
+\texttt{subdivision}, \texttt{total\_cells} and \texttt{cell\_weights}.
+\fn{basin\_measure} adds the exact cell areas by basin; key $0$ collects the
+cells that did not converge.
+
+\begin{lstlisting}
+# Newton's method for z^3 - 1
+num = ComplexF64[1, 0, 0, 2];  den = ComplexF64[0, 0, 3, 0]
+areas = basin_measure(num, den; subdivision = 6,
+                      stopping = :certified)
+# three basins of area close to 4*pi/3 = 4.18879;
+# the basin of infinity is empty
+\end{lstlisting}
+
+For attracting $p$-cycles there are two analogous functions,
+\fn{basin\_sphere\_data\_pcycle} and \fn{basin\_measure\_pcycle}, with the
+period $p$ as third argument: the attracting cycles are located with
+\fn{critical\_orbit\_analysis}, and index $k$ refers to the $k$-th
+attracting $p$-cycle.
+
+\paragraph{Accuracy.} A cell that does not meet the Julia set lies in a
+single Fatou component, so the error of a level-$s$ measure is bounded by the
+area of the cells that meet $J$, which decays like $2^{-s\alpha}$ with
+$\alpha=2-\dim_B J$ (see Section~\ref{sec:towers}).  Certified two-sided
+bounds are given by \fn{tower\_summary}.
+
+\subsection{Portraits on the sphere}
+
+\begin{lstlisting}
+using GLMakie
+basin_sphere_portrait_3d(num, den; ntheta = 300, nphi = 600)
+
+basin_sphere_portrait_html(num, den; htmlpath = "newton_sphere.html")
+\end{lstlisting}
+
+\fn{basin\_sphere\_portrait\_3d} draws the basins on the sphere with
+\pkg{GLMakie} (interactive rotation); it is provided by the package
+extension, which loads automatically after \texttt{using GLMakie}.
+\fn{basin\_sphere\_portrait\_html} needs no graphics package: it writes a
+self-contained HTML file (Three.js) that can be rotated in any browser.
+Its keywords are \texttt{ntheta}, \texttt{nphi}, \texttt{aproxprecision},
+\texttt{iterprecision}, \texttt{iter}, \texttt{bands}, \texttt{smooth},
+\texttt{gseed}, \texttt{palette}, \texttt{htmlpath} and \texttt{title}; it
+returns the path of the file.
+
+% ------------------------------------------------------------
+\section{Green Functions}
+\label{sec:green}
+% ------------------------------------------------------------
+
+For a superattracting fixed point $a$ of local degree $m$ (by default
+$a=\infty$, the natural choice for polynomials), the Green function of its
+basin is
+\[
+  G(z)=-\lim_{n\to\infty}m^{-n}\log\bigl|\zeta\bigl(f^n(z)\bigr)\bigr|,
+\]
+where $\zeta$ is the chart coordinate centred at $a$.  Then $G>0$ on the
+basin, $G=0$ outside it and $G(f(z))=m\,G(z)$; for a polynomial and
+$a=\infty$, $G(z)=\lim d^{-n}\log|f^n(z)|$.
+
+\begin{lstlisting}
+green_function(num, den, z; attractor = (1.0+0im, 0.0+0im),
+               maxiter = 500, r_esc = 1e-6)
+green_portrait(num, den; attractor = (1.0+0im, 0.0+0im),
+               xinterval = (-2, 2), yinterval = (-2, 2),
+               expprecision = 8, levels = 2, rays = true,
+               critical_levels = false, show_plot = true,
+               savepath = "")
+\end{lstlisting}
+
+\fn{green\_portrait} shades the basin by $\log_m G$, draws equipotential
+curves (at levels spaced by powers of $m$) and, with \opt{rays = true}, the
+binary decomposition whose boundaries are external rays of angles
+$k/(2m^n)$.  With \opt{critical\_levels = true} it also draws the critical
+equipotentials $G=m^kG(\omega)$ for a critical point $\omega$ in the basin;
+for $z^2+c$ with $c\notin M$ the level $G=G(0)$ is the figure-eight that
+splits off the two discs of the Cantor set construction.
+
+\begin{lstlisting}
+z2n, z2d = ComplexF64[0, 0, 1], ComplexF64[1, 0, 0]   # z^2
+green_function(z2n, z2d, 2.0 + 0im)                  # log(2)
+bn, bd = ComplexF64[-1, 0, 1], ComplexF64[1, 0, 0]   # basilica
+green_portrait(bn, bd; expprecision = 9,
+               savepath = "green_basilica.png")
+\end{lstlisting}
+
+% ------------------------------------------------------------
+\section{Parameter Planes}
+\label{sec:parameters}
+% ------------------------------------------------------------
+
+\subsection{\fn{parameter\_plane}}
+
+\begin{lstlisting}
+parameter_plane(make_coefficients, critical_point, attractors;
+    xinterval = (-2, 2), yinterval = (-2, 2), expprecision = 8,
+    maxiter = 300, max_period = 30, certify = true)
+\end{lstlisting}
+
+Classifies the parameters $\lambda$ of a grid by the fate of a free critical
+point.  The three arguments are functions of $\lambda$:
+\texttt{make\_coefficients(}$\lambda$\texttt{)} returns
+\texttt{(num, den)} of $f_\lambda$; \texttt{critical\_point(}$\lambda$\texttt{)}
+returns the free critical point; \texttt{attractors(}$\lambda$\texttt{)}
+returns the expected attracting fixed points, in an order that varies
+continuously with $\lambda$ (for instance the roots of $p_\lambda$ for
+Newton's method).  The result is a \texttt{ParameterPlaneData} with fields
+\texttt{re}, \texttt{im} (grid axes), \texttt{label}, \texttt{iterations}
+and \texttt{period}.  The labels are $k>0$ (converges to the $k$-th expected
+attractor, certified by a trapping disc when \opt{certify = true}), $-1$
+(captured by an extraneous attracting cycle, whose period is stored), $0$
+(undetermined) and $-2$ (degenerate: two expected attractors coincide).
+
+\begin{lstlisting}
+# Newton on p(z) = (z - 1)(z^2 + z + lambda), Curry-Garnett-Sullivan
+mk(l)     = (ComplexF64[l, 0, 0, 2], ComplexF64[l - 1, 0, 3, 0])
+crit(l)   = 0.0 + 0im
+roots3(l) = (s = sqrt(complex(1 - 4l));
+             [1.0 + 0im, (-1 + s)/2, (-1 - s)/2])
+d = parameter_plane(mk, crit, roots3; xinterval = (0.2, 0.45),
+                    yinterval = (1.5, 1.75), expprecision = 8)
+bad_parameter_area(d)    # area and fraction of label -1
+parameter_portrait(d; savepath = "newton_cubic_plane.png")
+\end{lstlisting}
+
+\fn{bad\_parameter\_area} returns the planar area of the parameters with
+label $-1$ and its fraction of the rectangle; \fn{parameter\_portrait} draws
+the parameters converging to the $k$-th attractor in the $k$-th Okabe--Ito
+colour (lighter for faster convergence), bad parameters in black and
+undetermined ones in dark grey.
+
+\subsection{\fn{mandelbrot\_portrait}}
+
+\begin{lstlisting}
+mandelbrot_portrait(; re_range = (-2.5, 1.0),
+    im_range = (-1.25, 1.25), n_re = 800, n_im = 600,
+    maxiter = 256, dpi = 150, marked_cs = [...],
+    title = "...", show_plot = true, savepath = "")
+\end{lstlisting}
+
+The Mandelbrot set of $z^2+c$, with the exterior coloured by the smooth
+escape time in $L^*C^*h$, and optionally a list of labelled parameters
+\texttt{marked\_cs} (by default the basilica, the airplane, the rabbit and a
+period-5 centre).
+
+% ------------------------------------------------------------
+\section{Certified Cubical Towers}
+\label{sec:towers}
+% ------------------------------------------------------------
+
+\subsection{\fn{cubical\_tower}}
+
+\begin{lstlisting}
+cubical_tower(num, den; levels = 8, s0 = 2, period = 1,
+              samples = 3, maxiter = 200, margin = 2.0,
+              rcap = 0.05)
+\end{lstlisting}
+
+Builds a decreasing sequence of closed cubical complexes
+$K_{s_0}\supset K_{s_0+1}\supset\cdots\supset K_{\texttt{levels}}$ on the
+cubic subdivision of $S^2$ that approximates the Julia set from outside.
+The attractors are the attracting fixed points of $g=f^{\texttt{period}}$
+($\infty$ included).  A cell of level $s$ is \emph{certified} for an attractor
+when all its $\texttt{samples}\times\texttt{samples}$ sample points (corners
+included), together with chordal neighbourhoods that cover the cell, are
+mapped by some iterate of $g$ into the trapping disc of that attractor with a
+margin.  The radius $r_n$ of the image of each neighbourhood is propagated
+with an upper estimate of the spherical derivative on the current ball, and
+trusted only while $r_n\le\texttt{rcap}$.  Certified cells are not refined;
+$K_s$ consists of the cells that are not certified, and only their children
+are examined at level $s+1$.
+
+If the Fatou set is the union of the basins of attracting cycles of period
+dividing \texttt{period} (no parabolic basins, Siegel discs or Herman rings),
+then $\bigcap_s K_s=J(f)$.  The certificate is numerical (first-order
+derivative bound and sampled trapping discs), not an interval-arithmetic
+proof.
+
+The result is a \texttt{CubicalTower} with fields \texttt{num},
+\texttt{den}, \texttt{period}, \texttt{attractors}, \texttt{traps},
+\texttt{levels}, \texttt{cells} (the cells $(\textit{face},i,j)$ of each
+$K_s$), \texttt{mixed} (cells with samples in two different basins, which
+certainly meet $J$), \texttt{certified\_area} and \texttt{leaves}.
+
+\subsection{Metric data: \fn{tower\_summary}}
+
+\fn{tower\_summary(T)} returns, for each level, the number $N_s$ of cells of
+$K_s$, the number $N^{\mathrm{mix}}_s$ of cells that certainly meet $J$
+($N^{\mathrm{mix}}_s\le N_s(J)\le N_s$), the area $A_s$ of $K_s$, the
+estimates $\log_2(A_s/A_{s+1})$ of the uncertainty exponent $\alpha$ and
+$\log_2(N_{s+1}/N_s)$, $\log_2(N^{\mathrm{mix}}_{s+1}/N^{\mathrm{mix}}_s)$ of
+the box dimension of $J$ (the latter is usually much more stable), and
+certified lower and upper bounds for the area of every basin (their gap is
+exactly $A_s$).
+
+\subsection{Topological data: \fn{tower\_betti}, \fn{tower\_persistence}}
+
+\fn{tower\_betti(T)} returns the Betti numbers of each $K_s$ with field
+coefficients: $\beta_0$ (union--find over shared vertices; vertices are
+identified across the edges of the cube), $\beta_1$ from the Euler
+characteristic $\chi=V-E+F$, and an independent $\beta_1$ from Alexander
+duality, as the number of components of $S^2\setminus K_s$ minus one; the two
+values of $\beta_1$ must agree.
+
+\fn{tower\_persistence(T)} returns the ranks of the maps induced by the
+inclusions $K_m\subset K_n$: \texttt{rank0[n, m]} of
+$H_0(K_m)\to H_0(K_n)$ and \texttt{rank1[n, m]} of
+$\check H^1(K_n)\to\check H^1(K_m)$.  For fixed $n$ and $m\to\infty$ they
+are the ranks of the images that define the \v{C}ech invariants of $J$.
+
+\begin{lstlisting}
+# z^2: J is the unit circle
+T = cubical_tower(ComplexF64[0, 0, 1], ComplexF64[1, 0, 0];
+                  levels = 7)
+S = tower_summary(T);  B = tower_betti(T)
+S.alpha            # tends to 1 = 2 - dim J
+B.beta0, B.beta1   # 1 and 1 at the last levels
+# Newton's method for z^3 - 1
+T = cubical_tower(ComplexF64[1, 0, 0, 2],
+                  ComplexF64[0, 0, 3, 0]; levels = 9)
+tower_summary(T).dim_mixed     # about 1.44
+\end{lstlisting}
+
+\clearpage
 % ------------------------------------------------------------
 \section{Examples}
 % ------------------------------------------------------------
@@ -1016,7 +1454,75 @@ Working directly in CIE $L^*a^*b^*$ and modulating $L^*$ alone guarantees:
 \end{itemize}
 
 % ------------------------------------------------------------
-\section{Acknowledgements}
+\appendix
+\section{API Reference}
+\label{sec:api}
+% ------------------------------------------------------------
+
+All exported functions and types of version~1.1.0, grouped by topic.
+Coefficients are always given constant term first
+(Section~\ref{sec:coefficients}).
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{5.2cm}p{9.3cm}}
+\toprule
+Function / type & Purpose \\
+\midrule
+\multicolumn{2}{l}{\emph{Basic utilities}}\\
+\fn{sphere\_bijection} & Homogeneous point $\mapsto$ point of $S^2\subset\R^3$.\\
+\fn{chordal\_metric} & Chordal distance between homogeneous points.\\
+\fn{fixed\_points} & Fixed points: \texttt{(superfixed, infixed, finitelist)}.\\
+\fn{okabe\_ito\_colors}, \fn{grayscale\_palette} & Palettes (Section~\ref{sec:stopping}).\\
+\midrule
+\multicolumn{2}{l}{\emph{Portraits} (Section~\ref{sec:main})}\\
+\fn{basin\_portrait} & Basins in the standard affine chart.\\
+\fn{two\_chart\_portrait} & Basins in both affine charts.\\
+\fn{basin\_portrait\_pcycle} & Basins of attracting $p$-cycles.\\
+\fn{animate\_basins} & GIF over a one-parameter family.\\
+\fn{basin\_relief\_3d}, \fn{basin\_relief\_3d\_makie} & 3-D relief surfaces.\\
+\midrule
+\multicolumn{2}{l}{\emph{Critical orbits} (Section~\ref{sec:critical})}\\
+\fn{critical\_points} & Zeros of the Wronskian ($\infty$ included).\\
+\fn{critical\_orbit\_analysis} & Fate of every critical orbit.\\
+\fn{max\_attracting\_period} & Largest period of an attracting cycle.\\
+\fn{print\_critical\_orbit\_summary} & Table of the critical orbits.\\
+\fn{leau\_fatou\_analysis} & Parabolic cycles: rotation, petals, directions.\\
+\midrule
+\multicolumn{2}{l}{\emph{Checks} (Section~\ref{sec:checks})}\\
+\fn{fixed\_point\_check} & Holomorphic fixed point formula.\\
+\fn{cycle\_count\_check} & Number of points of period $p$ versus $\nu_d(p)$.\\
+\midrule
+\multicolumn{2}{l}{\emph{Measures on the sphere} (Section~\ref{sec:measures})}\\
+\fn{basin\_sphere\_data}, \texttt{SphereBasinData} & Classification of the cells of the cubic subdivision.\\
+\fn{basin\_measure} & Basin areas with exact cell weights.\\
+\fn{basin\_sphere\_data\_pcycle}, \fn{basin\_measure\_pcycle} & The same for attracting $p$-cycles.\\
+\fn{basin\_sphere\_portrait\_3d} & Basins on $S^2$ with \pkg{GLMakie}.\\
+\fn{basin\_sphere\_portrait\_html} & Basins on $S^2$ as an HTML page.\\
+\midrule
+\multicolumn{2}{l}{\emph{Green functions} (Section~\ref{sec:green})}\\
+\fn{green\_function} & Green function of a superattracting basin.\\
+\fn{green\_portrait} & Equipotentials and external rays.\\
+\midrule
+\multicolumn{2}{l}{\emph{Parameter planes} (Section~\ref{sec:parameters})}\\
+\fn{parameter\_plane}, \texttt{ParameterPlaneData} & Fate of a free critical point on a grid of parameters.\\
+\fn{parameter\_portrait} & Picture of a parameter plane.\\
+\fn{bad\_parameter\_area} & Area of the parameters with an extraneous attracting cycle.\\
+\fn{mandelbrot\_portrait} & Mandelbrot set of $z^2+c$.\\
+\midrule
+\multicolumn{2}{l}{\emph{Cubical towers} (Section~\ref{sec:towers})}\\
+\fn{cubical\_tower}, \texttt{CubicalTower} & Certified cubical complexes $K_s\supset K_{s+1}\supset\cdots$ around $J$.\\
+\fn{tower\_summary} & Box dimension, uncertainty exponent, basin bounds.\\
+\fn{tower\_betti} & Betti numbers (Euler and Alexander duality).\\
+\fn{tower\_persistence} & Ranks of the maps induced by the inclusions.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ------------------------------------------------------------
+\section*{Acknowledgements}
+\addcontentsline{toc}{section}{Acknowledgements}
 % ------------------------------------------------------------
 
 The author thanks the Julia community for the excellent \pkg{Colors.jl} and
@@ -1050,10 +1556,30 @@ J.~Bezanson, A.~Edelman, S.~Karpinski, and V.~B. Shah.
 \newblock Julia: A fresh approach to numerical computing.
 \newblock \emph{SIAM Review}, 59(1):65--98, 2017.
 
-\bibitem[Vigan\`o(2021)]{linas2021}
-L.~Vigan\`o.
-\newblock Smooth colouring for the Mandelbrot set.
+\bibitem[Vepstas(2021)]{linas2021}
+L.~Vepstas.
+\newblock Renormalizing the Mandelbrot escape.
 \newblock \url{https://linas.org/art-gallery/escape/smooth.html}, 2021.
+
+\bibitem[Guti\'errez et~al.(2016)]{gutierrez2016}
+J.~M. Guti\'errez-Jim\'enez, L.~J. Hern\'andez-Paricio, \'A.~A. Magre\~n\'an and
+M.~T. Rivas-Rodr\'iguez.
+\newblock Measures of the basins of attracting $n$-cycles for the relaxed
+  Newton's method.
+\newblock In \emph{Advances in Iterative Methods for Nonlinear Equations},
+  SEMA SIMAI Springer Series 10, 211--246, 2016.
+
+\bibitem[\'Alvarez-Aparicio et~al.(2023)]{alvarez2023}
+V.~\'Alvarez-Aparicio, J.~M. Garc\'ia-Calcines, L.~J. Hern\'andez-Paricio and
+M.~T. Rivas-Rodr\'iguez.
+\newblock Algorithms for computing basins of attraction associated with a
+  rational self-map of the Hopf fibration based on Lyapunov exponents.
+\newblock \emph{Topology Appl.}, 339:108578, 2023.
+
+\bibitem[Hern\'andez Paricio(2026)]{riemannbasins}
+L.~J. Hern\'andez Paricio.
+\newblock \pkg{RiemannBasins.jl}, version 1.1.0.
+\newblock Zenodo, \url{https://doi.org/10.5281/zenodo.25134854}, 2026.
 
 \end{thebibliography}
 
