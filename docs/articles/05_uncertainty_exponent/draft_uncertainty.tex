@@ -54,6 +54,7 @@ Computaci\'on, Universidad de La Rioja, Logro\~no, Spain.}
 
 \date{December 2026}
 
+\emergencystretch=2em
 \begin{document}
 
 \maketitle
@@ -546,6 +547,7 @@ exponents $\alpha(\lambda_0,r)$ on parameter discs; numerical study.}
 %% ===========================================================================
 \section{Algorithms}
 \label{sec:algorithms}
+\sloppy
 
 \todo{To be written together with the implementation (package section
 \S21).}
@@ -564,12 +566,20 @@ exponents $\alpha(\lambda_0,r)$ on parameter discs; numerical study.}
   whose samples lie in different basins, upper count from non-certified
   cells.  Output: $N^{\mathrm{mix}}_s\le N_s(J)\le N_s$, $A_s$, certified
   basin bounds, estimates of $\dimB J$ and $\alpha$.
-\item \emph{Uncertainty fraction by random pairs on the sphere.}  Points
-  $x$ uniform for the Haar measure, $x'$ at chordal distance $\varepsilon$
-  in a uniformly random direction; fraction of pairs in different basins,
-  for comparison with the planar literature.
+\item \emph{Uncertainty fraction by random pairs on the sphere.}
+  Implemented as \texttt{uncertainty\_fraction} in \S21b of
+  \cite{RiemannBasins2026}.  Points $x$ uniform for the Haar measure, and
+  $x'$ on the great circle through $x$ in a uniformly random tangent
+  direction, at chordal distance $\varepsilon$; each point is classified
+  by the certified stopping rule (trapping discs, \S7b), and $f(\varepsilon)$
+  is the fraction of pairs in different basins.  The pseudo-random
+  generator (SplitMix64) is seeded per block of $4096$ pairs, so that the
+  result does not depend on the number of threads.  $\alpha$ is the
+  least-squares slope of $\log f$ against $\log\varepsilon$ over the values
+  with at least $30$ uncertain pairs.
 \item \emph{Pressure from preimage trees.}  For hyperbolic $f$, the sums
-  $Z_n(t)=\sum_{y\in f^{-n}(z_0)}((f^n)^\#(y))^{-t}$ computed by solving
+  \[Z_n(t)=\sum_{y\in f^{-n}(z_0)}((f^n)^\#(y))^{-t},\]
+  computed by solving
   $F(y)-z\,G(y)=0$ in homogeneous coordinates; $\delta$ from
   $Z_{n+1}(\delta)/Z_n(\delta)\to1$, validated against
   \cite{McMullen1998}.
@@ -579,13 +589,14 @@ exponents $\alpha(\lambda_0,r)$ on parameter discs; numerical study.}
 \end{enumerate}
 
 %% ===========================================================================
+\fussy
 \section{Experiments}
 \label{sec:experiments}
 
 All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins2026}
-(\S21 for the towers, \S15 for the centre estimates) and the script
-\texttt{scripts/uncertainty\_experiments.jl}; the data are in
-\texttt{docs/articles/05\_uncertainty\_exponent/data/}.  The tower is built
+(\S21 for the towers, \S15 for the centre estimates) and the scripts in
+its folder \texttt{scripts/}; the data are in the folder \texttt{data/} of
+this article in the repository.  The tower is built
 with the default numerical certificate ($3\times3$ samples per cell,
 margin $2$, $r_{\mathrm{cap}}=0.05$; Section~\ref{sec:algorithms}).  We
 write $N_s$ for the number of cells of $K_s$, $N^{\mathrm{mix}}_s$ for the
@@ -758,6 +769,71 @@ $P(2)$ taken from panel~(a), anchored at $n=15$, with no fit to the escape
 data.}
 \label{fig:pressure}
 \end{figure}
+
+\subsection{E4: random pairs on the sphere}
+\label{sec:exp-pairs}
+
+Algorithm (A2) gives an estimate of $\alpha$ that shares no code with the
+towers of E1--E3 beyond the classification of single points.  We used
+$2\cdot10^5$ pairs for each $\varepsilon=2^{-3},\dots,2^{-14}$ and at most
+$600$ iterations (script \texttt{scripts/uncertainty\_pairs\_experiments.jl},
+data \texttt{A2\_pairs.csv}).
+
+\emph{Control.}  For $f(z)=z^2$ the Julia set is a great circle.  A pair at
+angular distance $\theta$ is separated by a fixed great circle with
+probability $\theta/\pi$, so
+\[
+  f(\varepsilon)=\frac{2}{\pi}\arcsin\frac{\varepsilon}{2}
+  =\frac{\varepsilon}{\pi}\bigl(1+O(\varepsilon^2)\bigr),
+\]
+while the normalised area of the $\varepsilon$-neighbourhood of a great
+circle is $U_J(\varepsilon)=\sin\theta$, $\theta=2\arcsin(\varepsilon/2)$.
+Thus $f(\varepsilon)/U_J(\varepsilon)\to1/\pi$ and $\alpha=1$.  The measured
+fractions agree with the exact value to within $5\,\%$ for
+$\varepsilon\ge2^{-8}$ (at least $244$ uncertain pairs); below that they are
+up to $16\,\%$ lower, which is within one or two standard deviations of
+the Poisson counts ($5$ to $112$ uncertain pairs).  The fit over the
+values with at least $30$ uncertain pairs gives $\alpha=1.020\pm0.008$.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lccc}
+\hline
+map & $\alpha$ (pairs, A2) & $\alpha$ (tower, $A_s$) & $2-\dimB J$ (tower, $N^{\mathrm{mix}}_s$)\\
+\hline
+$z^2$ & $1.020\pm0.008$ & $1$ (exact) & $1$ (exact)\\
+Newton, $z^3-1$ & $0.5548\pm0.0024$ & $0.556$ & $0.558$\\
+Newton, centre $\lambda_c$ (E2) & $0.6102\pm0.0031$ & $0.609$ & $0.613$\\
+\hline
+\end{tabular}
+\caption{Uncertainty exponent by random pairs on the sphere (A2) and by
+the certified cubical tower (A1); $\pm$ is the standard error of the
+least-squares slope, which ignores the correlation between levels.}
+\label{tab:pairs}
+\end{table}
+
+\emph{Newton maps.}  For $z^3-1$ the local slopes
+$\log_2(f(2^{-k})/f(2^{-k-1}))$ lie between $0.51$ and $0.61$ for
+$k=3,\dots,13$, with no visible trend, and the fit gives
+$\alpha=0.5548\pm0.0024$; restricting it to $\varepsilon\le2^{-6}$ gives
+$0.553$.  For the centre $\lambda_c$ of the period-2 copy the fit gives
+$0.6102\pm0.0031$ ($0.609$ for $\varepsilon\le2^{-6}$).  In both cases the
+pairs and the tower agree to within $0.003$
+(Table~\ref{tab:pairs}).  This is consistent with
+Proposition~\ref{prop:gmoy} and the remark after it: $f(\varepsilon)\le
+U_J(\varepsilon)$, and the agreement of the exponents supports the lower
+bound $f(\varepsilon)\ge c\,U_J(\varepsilon)$ left open there (for $z^2$,
+$c=1/\pi$ asymptotically).  For $z^3-1$ our value is $0.016$
+below the planar value $\alpha_u=0.571$ of
+\cite{WagemakersSrivastavaSanjuan2026}; we have not tried to reproduce
+their setting (a bounded planar window, and a different range of
+$\varepsilon$), so we do not attribute the difference to either method.
+
+\emph{Cost.}  On two threads, the whole run of E4 takes about
+$30$\,s, against minutes for a tower of level $11$; but the tower also
+gives certified basin bounds and the topology of $K_s$, and its estimate
+of $\alpha$ has no statistical error.  The two methods are complementary:
+pairs for a quick estimate, the tower for certified statements.
 
 \todo{Planned: Halley's method on the same cubic; local exponents in
 parameter planes (Remark~\ref{rem:parameters}).}
