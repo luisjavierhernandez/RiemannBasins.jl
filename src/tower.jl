@@ -506,3 +506,116 @@ function tower_persistence(T::CubicalTower)
 end
 
 export CubicalTower, cubical_tower, tower_summary, tower_betti, tower_persistence
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# §21b  Uncertainty fraction by random pairs on the sphere (article 05, A2)
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# Grebogi–McDonald–Ott–Yorke: a pair of initial conditions at distance ε is
+# "uncertain" when its two points end in different basins.  On S² we draw the
+# first point x uniformly for the spherical (Haar) measure, a unit tangent
+# direction uniformly at random, and the second point x' on the great circle
+# through x in that direction at chordal distance ε.  The fraction f(ε) of
+# uncertain pairs scales like ε^α, with α the uncertainty exponent.
+
+# Small self-contained generator (SplitMix64) so that the sampled pairs do not
+# depend on the version of Julia's default RNG and no dependency is added.
+mutable struct _SplitMix
+    s::UInt64
+end
+function _next!(g::_SplitMix)
+    g.s += 0x9e3779b97f4a7c15
+    z = g.s
+    z = (z ⊻ (z >> 30)) * 0xbf58476d1ce4e5b9
+    z = (z ⊻ (z >> 27)) * 0x94d049bb133111eb
+    return z ⊻ (z >> 31)
+end
+_unif(g::_SplitMix) = ((_next!(g) >> 11) + 0.5) * 2.0^-53        # (0, 1)
+function _gauss3(g::_SplitMix)                                    # Box–Muller
+    a = sqrt(-2log(_unif(g))); b = sqrt(-2log(_unif(g)))
+    θ1 = 2π * _unif(g); θ2 = 2π * _unif(g)
+    return (a * cos(θ1), a * sin(θ1), b * cos(θ2))
+end
+
+# Point of S² at chordal distance ε from x along a random great circle.
+function _random_pair(rng::_SplitMix, ε::Float64)
+    v = collect(_gauss3(rng)); x = v ./ sqrt(sum(abs2, v))
+    w = collect(_gauss3(rng)); w .-= (w' * x) .* x; t = w ./ sqrt(sum(abs2, w))
+    θ = 2 * asin(clamp(ε / 2, 0.0, 1.0))
+    y = cos(θ) .* x .+ sin(θ) .* t
+    return (x[1], x[2], x[3]), (y[1], y[2], y[3])
+end
+
+"""
+    uncertainty_fraction(num, den; eps = [2.0^-k for k in 3:12], npairs = 20_000,
+                         seed = 1, iter = 300, aproxprecision = 8,
+                         iterprecision = 8, stopping = :certified, fit = nothing)
+                         -> NamedTuple
+
+Fraction of ε-uncertain pairs of the basins of `f = num/den` on the Riemann
+sphere (Grebogi, McDonald, Ott and Yorke).  For each ε in `eps`, `npairs`
+pairs (x, x′) are drawn with x uniform on S² (spherical measure) and x′ at
+chordal distance ε from x in a uniformly random direction; a pair is
+uncertain when x and x′ are classified into different basins (attracting
+fixed points of `f`, ∞ included; non-converged points count as a class of
+their own).  The classification is that of [`basin_sphere_data`](@ref)
+(`stopping = :certified` uses trapping discs).
+
+Returns `(eps, fraction, uncertain, npairs, alpha, alpha_se)`, where `alpha` is
+the least-squares slope of log f(ε) against log ε over the indices `fit`
+(default: all ε with at least 30 uncertain pairs) and `alpha_se` its standard
+error.  For maps whose Fatou set is the union of at least two basins,
+f(ε) ≤ U_J(ε) (article 05, Section 3), so `alpha` estimates 2 − dim_B J.
+"""
+function uncertainty_fraction(num::AbstractVector, den::AbstractVector;
+                              eps::AbstractVector{<:Real} = [2.0^-k for k in 3:12],
+                              npairs::Int = 20_000, seed::Integer = 1,
+                              iter::Int = 300, aproxprecision::Int = 8,
+                              iterprecision::Int = 8,
+                              stopping::Symbol = :certified,
+                              fit = nothing)
+    cnum = ComplexF64.(num); cden = ComplexF64.(den)
+    hpair = _pair_of_functions(cnum, cden)
+    _, _, finitelist = fixed_points(cnum, cden, aproxprecision)
+    fp_list = Vector{Tuple{Complex{Float64},Complex{Float64}}}(finitelist)
+    push!(fp_list, (complex(1.0), complex(0.0)))
+    traps = _traps_for(stopping, cnum, cden, fp_list)
+    classify(p) = max(0, _position_iteration(fp_list, aproxprecision, iterprecision,
+                                             _sphere_to_homogeneous(p), hpair, iter;
+                                             traps = traps)[1])
+    ne = length(eps)
+    unc = zeros(Int, ne)
+    for (k, ε) in enumerate(eps)
+        # fixed-size chunks, each with its own seed: results do not depend on
+        # the number of threads
+        chunks = collect(Iterators.partition(1:npairs, 4096))
+        counts = zeros(Int, length(chunks))
+        Threads.@threads for c in eachindex(chunks)
+            rng = _SplitMix(UInt64(hash((seed, k, c))))
+            n = 0
+            for _ in chunks[c]
+                x, y = _random_pair(rng, Float64(ε))
+                n += classify(x) != classify(y)
+            end
+            counts[c] = n
+        end
+        unc[k] = sum(counts)
+    end
+    frac = unc ./ npairs
+    idx = fit === nothing ? findall(>=(30), unc) : collect(fit)
+    α, se = NaN, NaN
+    if length(idx) >= 3
+        X = log.(Float64.(eps[idx])); Y = log.(frac[idx])
+        A = [ones(length(X)) X]
+        β = A \ Y
+        r = Y .- A * β
+        σ2 = sum(abs2, r) / (length(X) - 2)
+        se = sqrt(σ2 / sum(abs2, X .- sum(X) / length(X)))
+        α = β[2]
+    end
+    return (eps = collect(Float64.(eps)), fraction = frac, uncertain = unc,
+            npairs = npairs, alpha = α, alpha_se = se)
+end
+
+export uncertainty_fraction

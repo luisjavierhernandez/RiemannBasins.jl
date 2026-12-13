@@ -952,4 +952,16 @@ using Colors
                                                  levels = 1, s0 = 2)
     end
 
+
+    @testset "§21b uncertainty fraction by random pairs – z²" begin
+        z2n, z2d = ComplexF64[0, 0, 1], ComplexF64[1, 0, 0]
+        epsv = [2.0^-k for k in 3:9]
+        r  = uncertainty_fraction(z2n, z2d; eps = epsv, npairs = 20_000)
+        r1 = uncertainty_fraction(z2n, z2d; eps = epsv, npairs = 20_000)
+        @test r.uncertain == r1.uncertain                # reproducible (fixed seeds)
+        @test abs(r.alpha - 1) < 0.15                    # J = great circle: α = 1
+        # a pair at angle θ crosses a great circle with probability θ/π
+        @test all(abs.(r.fraction[1:4] ./ r.eps[1:4] .- 1 / π) .< 0.05)
+    end
+
 end
