@@ -68,6 +68,8 @@ Add `colorblind = true` to any function for the Okabe–Ito accessible palette.
 | `cubical_tower` | Certified cubical tower K_s ⊃ K_{s+1} ⊃ … approximating the Julia set from outside |
 | `tower_summary` | Box-dimension and uncertainty-exponent estimates, certified basin-area bounds |
 | `tower_betti`, `tower_persistence` | Betti numbers of the tower (Euler and Alexander duality) and their persistence |
+| `tower_component_betti` | First Betti number of each component of the tower, with a persistence filter |
+| `uncertainty_fraction` | Uncertainty exponent from random pairs of points on the sphere |
 
 ---
 

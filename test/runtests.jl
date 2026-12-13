@@ -964,4 +964,19 @@ using Colors
         @test all(abs.(r.fraction[1:4] ./ r.eps[1:4] .- 1 / π) .< 0.05)
     end
 
+    @testset "§21c β₁ per component – circle and Cantor set of circles" begin
+        T = cubical_tower(ComplexF64[0, 0, 1], ComplexF64[1, 0, 0]; levels = 7)
+        C = tower_component_betti(T)
+        @test C.ncomp == 1 && C.beta1 == [1] && C.beta1_persistent == [1]
+        # McMullen z⁴ + 0.001/z⁴: J is a Cantor set of circles
+        num = zeros(ComplexF64, 9); num[1] = 0.001; num[9] = 1
+        den = zeros(ComplexF64, 9); den[5] = 1
+        T = cubical_tower(num, den; levels = 8)
+        C = tower_component_betti(T; level = 8, persist = 5)
+        @test C.ncomp == 6 == tower_betti(T).beta0[end]
+        @test all(==(1), C.beta1_persistent)
+        @test issorted(C.cells; rev = true)
+        @test_throws ArgumentError tower_component_betti(T; level = 11)
+    end
+
 end

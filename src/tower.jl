@@ -619,3 +619,123 @@ function uncertainty_fraction(num::AbstractVector, den::AbstractVector;
 end
 
 export uncertainty_fraction
+
+# ──────────────────────────────────────────────────────────────────────────────
+# §21c  First Betti number of each component of K_s, with a persistence filter
+#       (article 06)
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# For a component C of K_s, Alexander duality on S² gives
+#     β₁(C) = (number of components of S² ∖ C) − 1.
+# S² ∖ C is the union of the certified (Fatou) leaves and of the other
+# components of K_s; its components are computed on the small graph whose
+# nodes are the Fatou components of S² ∖ K_s and the components of K_s, with
+# an edge when a cell of K_s shares an edge with a certified leaf.
+#
+# Persistence filter: a component of S² ∖ C is counted as *persistent* when it
+# contains a leaf certified at level ≤ `persist`.  Holes that are not
+# persistent are small Fatou patches certified late, which merge or disappear
+# when the tower is refined.
+
+"""
+    tower_component_betti(T::CubicalTower; level = last(T.levels),
+                          persist = level - 3) -> NamedTuple
+
+First Betti number of each connected component of `K_level`, by Alexander
+duality, with a persistence filter.  For each component C:
+
+- `beta1[i]`: β₁(C) = (components of S² ∖ C) − 1;
+- `beta1_persistent[i]`: the same count restricted to the components of
+  S² ∖ C that contain a cell certified as Fatou at level ≤ `persist`, minus 1.
+
+Components are sorted by decreasing number of cells (`cells`).  For a
+Cantor set of circles (McMullen maps z^q + λ/z^p) every resolved component
+has `beta1_persistent == 1`; for a connected Julia set with k persistent
+Fatou components it is k − 1.  `persist` must be a level of the tower; the
+filter is meaningful when `persist` is a few levels below `level`.
+"""
+function tower_component_betti(T::CubicalTower; level::Int = last(T.levels),
+                               persist::Int = level - 3)
+    ℓ = findfirst(==(level), T.levels)
+    ℓ === nothing && throw(ArgumentError("level $level is not in the tower"))
+    persist in T.levels || throw(ArgumentError("persist = $persist is not a level of the tower"))
+    persist <= level || throw(ArgumentError("persist must be ≤ level"))
+    s = level; n = Int64(2)^s; s0 = first(T.levels)
+    K = T.cells[ℓ]
+    isempty(K) && return (level = s, persist = persist, ncomp = 0, cells = Int[],
+                          beta1 = Int[], beta1_persistent = Int[])
+    lab, nc = _complex_components(K, s)
+    kidx = Dict{_CellKey,Int}(c => q for (q, c) in enumerate(K))
+
+    # Fatou components of S² ∖ K_s: union–find over the leaves up to level s
+    nleaf = 0
+    while nleaf < length(T.leaves) && T.leaves[nleaf+1][1] <= s
+        nleaf += 1
+    end
+    p = collect(1:nleaf)
+    leafid = Dict{Tuple{Int,_CellKey},Int}()
+    for r in 1:nleaf
+        leafid[(T.leaves[r][1], T.leaves[r][2])] = r
+    end
+    findleaf(c) = begin
+        for k in 0:(s - s0)
+            id = get(leafid, (s - k, _cell_ancestor(c, k)), 0)
+            id != 0 && return id
+        end
+        0
+    end
+    for r in 1:nleaf
+        sr = T.leaves[r][1]; nr = Int64(2)^sr
+        for nb in _cell_neighbours(T.leaves[r][2], nr)
+            for k in 0:(sr - s0)
+                id = get(leafid, (sr - k, _cell_ancestor(nb, k)), 0)
+                id != 0 && (_uf_union!(p, r, id); break)
+            end
+        end
+    end
+    fid = Dict{Int,Int}()
+    froot(r) = get!(fid, _uf_find!(p, r), length(fid) + 1)
+    for r in 1:nleaf
+        froot(r)
+    end
+    nf = length(fid)
+    pers = falses(nf)
+    for r in 1:nleaf
+        T.leaves[r][1] <= persist && (pers[froot(r)] = true)
+    end
+
+    # Edges Fatou component — component of K_s
+    edges = Set{Tuple{Int,Int}}()
+    for (q, c) in enumerate(K), nb in _cell_neighbours(c, n)
+        haskey(kidx, nb) && continue
+        r = findleaf(nb)
+        r == 0 && continue
+        push!(edges, (froot(r), lab[q]))
+    end
+
+    sizes = zeros(Int, nc)
+    for q in eachindex(lab)
+        sizes[lab[q]] += 1
+    end
+    b1 = zeros(Int, nc); b1p = zeros(Int, nc)
+    for C in 1:nc
+        g = collect(1:(nf + nc))            # nodes: Fatou 1..nf, K-components nf+1..
+        for (f, c) in edges
+            c == C && continue
+            _uf_union!(g, f, nf + c)
+        end
+        rts = Set{Int}()
+        for v in 1:(nf + nc)
+            v == nf + C && continue
+            push!(rts, _uf_find!(g, v))
+        end
+        prt = Set{Int}(_uf_find!(g, f) for f in 1:nf if pers[f])
+        b1[C] = length(rts) - 1
+        b1p[C] = max(length(prt) - 1, 0)
+    end
+    ord = sortperm(sizes; rev = true)
+    return (level = s, persist = persist, ncomp = nc, cells = sizes[ord],
+            beta1 = b1[ord], beta1_persistent = b1p[ord])
+end
+
+export tower_component_betti
