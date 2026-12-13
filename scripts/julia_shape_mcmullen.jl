@@ -13,7 +13,11 @@
 #   mcmullen_levels.csv, mcmullen_components.csv, mcmullen_persistence.csv
 # Run from the repository root:
 #   julia --project -t auto scripts/julia_shape_mcmullen.jl
-# Environment variable RB_LEVELS (default 10) sets the deepest level.
+# Environment variables: RB_LEVELS (default 10) sets the deepest level;
+# RB_CASES (comma-separated names, e.g. "q4_l0.001") selects some of the maps,
+# and then the CSV names get the suffix _L<levels>, so that the default run
+# is not overwritten:
+#   RB_LEVELS=12 RB_CASES=q4_l0.001 julia --project -t auto scripts/julia_shape_mcmullen.jl
 
 using RiemannBasins
 using Printf
@@ -31,6 +35,13 @@ function mcmullen(q::Int, λ)
 end
 
 cases = [("q3_l0.01", 3, 0.01), ("q3_l0.001", 3, 0.001), ("q4_l0.001", 4, 0.001)]
+const SELECT = get(ENV, "RB_CASES", "")
+if !isempty(SELECT)
+    wanted = split(SELECT, ",")
+    cases = filter(c -> c[1] in wanted, cases)
+    isempty(cases) && error("RB_CASES matches no case")
+end
+const SUFFIX = isempty(SELECT) ? "" : "_L$(LEVELS)"
 
 lv = ["case,s,N,beta0,beta1,beta1_dual"]
 cp = ["case,s,persist,component,cells,beta1,beta1_persistent"]
@@ -39,7 +50,7 @@ for (name, q, λ) in cases
     num, den = mcmullen(q, λ)
     t = @elapsed T = cubical_tower(num, den; levels = LEVELS)
     B = tower_betti(T)
-    @printf("%-10s tower to level %d in %.1f s\n", name, LEVELS, t)
+    @printf("%-10s tower to level %d in %.1f s (%d cells)\n", name, LEVELS, t, length(T.cells[end]))
     for (ℓ, s) in enumerate(T.levels)
         push!(lv, @sprintf("%s,%d,%d,%d,%d,%d", name, s, length(T.cells[ℓ]),
                            B.beta0[ℓ], B.beta1[ℓ], B.beta1_dual[ℓ]))
@@ -59,8 +70,9 @@ for (name, q, λ) in cases
                            P.rank0[i, j], P.rank1[i, j]))
     end
 end
-for (file, rows) in (("mcmullen_levels.csv", lv), ("mcmullen_components.csv", cp),
-                     ("mcmullen_persistence.csv", pr))
+for (file, rows) in (("mcmullen_levels$SUFFIX.csv", lv),
+                     ("mcmullen_components$SUFFIX.csv", cp),
+                     ("mcmullen_persistence$SUFFIX.csv", pr))
     open(io -> foreach(l -> println(io, l), rows), joinpath(OUT, file), "w")
 end
-println("wrote ", OUT)
+println("wrote ", normpath(OUT))
