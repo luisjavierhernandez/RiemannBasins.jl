@@ -154,15 +154,38 @@ cycles and the certificate is complete, $\bigcap_sK_s=J$
   \cite{QiuYang2021} (Section~\ref{sec:experiments}).
 \end{enumerate}
 
-\paragraph{Related work.}  Robins, Meiss and Bradley computed connectedness
-and the growth of the number of $\varepsilon$-components of fractals from
-finite samples \cite{RobinsMeissBradley1998,RobinsMeissBradley2000}
-\todo{check: not read in full}; MacPherson and Schweinhart, and
-Schweinhart, related persistent homology of $\varepsilon$-neighbourhoods to
-fractal dimensions \cite{MacPhersonSchweinhart2012,Schweinhart2021}
-\todo{check: not read in full}.  Here the approximating complexes come from
-the dynamics, they are certified to contain $J$, and the filtration is indexed
-by the level of the subdivision rather than by a radius.  Cubical homology is
+\paragraph{Related work.}  Robins, Meiss and Bradley reformulated
+connectedness of a compact metric space $X$ at a resolution $\varepsilon$:
+$X$ is the disjoint union of finitely many $\varepsilon$-components, and $X$
+is totally disconnected if and only if the largest diameter of the
+$\varepsilon$-components tends to $0$ \cite{RobinsMeissBradley1998}.  They
+introduced the number $C(\varepsilon)$ of $\varepsilon$-components and the
+\emph{disconnectedness index}
+$\gamma=\liminf_{\varepsilon\to0}\log C(\varepsilon)/\log(1/\varepsilon)$,
+which is invariant under bi-Lipschitz homeomorphisms but not under
+homeomorphisms, and computed it for Cantor sets and Sierpi\'nski-type
+fractals by counting gaps ($C(\varepsilon)$ is one more than the number of
+gaps wider than $\varepsilon$) \cite{RobinsMeissBradley1998}.  In
+\cite{RobinsMeissBradley2000} they computed $C(\varepsilon)$ from finite
+samples with the minimal spanning tree, conjectured that $\gamma=\dimB X$ for
+Cantor sets of zero Lebesgue measure, and showed by a fat Cantor set that
+this fails in positive measure.  MacPherson and
+Schweinhart measured the shape of a set by the persistent homology of its
+$\varepsilon$-neighbourhoods, and defined a P.H.\ dimension from the growth of
+the number of persistence points of size at least $x$ as $x\to0$
+\cite{MacPhersonSchweinhart2012}.  Schweinhart defined instead dimensions
+$\dim^i_{PH}$ from sums of powers of the lengths of the persistence intervals
+of finite subsets: $\dim^0_{PH}$ is the minimal-spanning-tree dimension, equal
+to the upper box dimension by a theorem of Kozma, Lotker and Stupp, and
+$\dim^1_{PH}=\dimB$ for planar sets with $\dimB>1.5$; he also notes that the
+P.H.\ dimension of \cite{MacPhersonSchweinhart2012} measures the complexity
+of a shape rather than a classical fractal dimension, and is a lower bound
+for his \cite{Schweinhart2021}.  Our growth exponent $\gamma_0$ of
+Section~\ref{sec:growth} is a counting exponent of the first kind (a tower
+version of the disconnectedness index), whereas the exponent $\delta$ of the
+number of cells is a box dimension.  Here the approximating complexes come
+from the dynamics, they are certified to contain $J$, and the filtration is
+indexed by the level of the subdivision rather than by a radius.  Cubical homology is
 treated in \cite{KaczynskiMischaikowMrozek2004} and persistence in
 \cite{ZomorodianCarlsson2005}; the companion paper \cite{Article05} uses the
 same towers to compute the box dimension and the uncertainty exponent.
@@ -371,13 +394,24 @@ on $z^3-1$: connected, three basins with infinitely many components each.}
 \label{fig:basins}
 \end{figure}
 
-\paragraph{McMullen maps.}  For $n,m\ge2$ with $1/n+1/m<1$ and $\lambda\ne0$
-small, the Julia set of $f_\lambda(z)=z^n+\lambda/z^m$ is homeomorphic to
-$\mathcal{C}\times\mathbb{S}^1$, with $\mathcal{C}$ a Cantor set
-\cite{McMullen1988,DevaneyLookUminsky2005} \todo{McMullen1988: check: not
-read in full}.  All rational maps with Cantor-circle Julia sets were described
-up to topological conjugacy on $J$ by Qiu, Yang and Yin \cite{QiuYangYin2015}
-\todo{check: not read in full}.  Qiu and Yang \cite{QiuYang2021} showed that
+\paragraph{McMullen maps.}  McMullen \cite[\S7, Proposition~7.2]{McMullen1988}
+showed that for $f(z)=z^2+\lambda/z^3$ and $\lambda\ne0$ small the Julia set
+is homeomorphic to $\mathcal{C}\times\mathbb{S}^1$, with $\mathcal{C}$ a
+Cantor set, that every component is a quasicircle, and that there are
+uncountably many buried components.  His argument is the model for what
+follows: there is a large annulus $A$ around $0$, containing no critical
+value, whose preimage consists of an inner annulus $I$ and an outer annulus
+$O$ nested in $A$; $O$ covers $A$ with degree $2$ and $I$ with degree $3$,
+which is possible because $\operatorname{mod}I+\operatorname{mod}O\le
+\operatorname{mod}A$ and $1/2+1/3<1$; then $J=\bigcap_kf^{-k}(A)$, and the
+set of components of $J$, ordered by nesting, is the one-sided shift on two
+symbols.  He remarks that $z^n+\lambda/z^m$ behaves in the same way whenever
+$1/n+1/m<1$; this general case is \cite[\S3]{DevaneyLookUminsky2005}.  Qiu,
+Yang and Yin \cite[Theorems~1.1 and~1.2]{QiuYangYin2015} constructed a family
+$f_{p,d_1,\dots,d_n}$, $\sum_i1/d_i<1$, whose Julia sets are Cantor circles,
+and proved that every rational map whose Julia set is a Cantor set of
+circles is topologically conjugate on its Julia set to a member of this
+family; for $n\ge3$ these maps are not conjugate to McMullen maps.  Qiu and Yang \cite{QiuYang2021} showed that
 for hyperbolic maps these Julia sets are quasisymmetrically equivalent to
 \emph{standard} Cantor circles $\{z:\log|z|\in A\}$, where $A\subset[-1,0]$ is
 the attractor of an affine iterated function system with contraction ratios
@@ -392,9 +426,8 @@ has $k=2$, $d_1=d_2=n$, hence
   \alpha=\tfrac12\ (n=4).
 \end{equation}
 The components of $J$ are the circles over the points of $\mathcal{C}$, and
-they are separated by an infinite family of Fatou annuli: one generation of
-annuli is mapped by $f$ onto the previous one, there are twice as many
-annuli at each generation, and they are about $n$ times thinner.
+they are separated by an infinite family of Fatou annuli; in
+Section~\ref{sec:growth} we count them by their moduli.
 
 %% ===========================================================================
 \section{Certified cubical towers as shape expansions}
@@ -574,12 +607,59 @@ where $N_s$ is the number of cells of $K_s$, whenever the limits exist.  By
 the cell-counting lemma of \cite{Article05}, $\delta=\dimB J$ when $K_s$ is
 contained in a neighbourhood of $J$ of radius comparable to $2^{-s}$.
 
-For a Cantor set of circles $J=\{z:\log|z|\in A\}$ with $A$ a Cantor set
-whose gaps are the Fatou annuli, two circles of $J$ lie in different
-components of $K_s$ roughly when the annulus between them is wider than a
-cell.  For a self-similar Cantor set $A$ satisfying the open set condition
-the number of gaps of length $\ge h$ grows like $h^{-\dimB A}$.  This
-suggests:
+The exponent $\gamma_0$ is the analogue, for the tower, of the
+disconnectedness index of Robins, Meiss and Bradley
+\cite{RobinsMeissBradley1998,RobinsMeissBradley2000}; like theirs, it is a
+metric and not a topological invariant, and it is computed by counting
+gaps.  For Cantor sets of zero measure they
+conjectured that this index is the box dimension.  For a Cantor set of
+circles it cannot be: the components are counted, not the points, and the
+relevant dimension is that of the space of components.  The following count is
+exact.
+
+\begin{proposition}\label{prop:annuli}
+Let $f(z)=z^n+\lambda/z^n$ with $n\ge3$ and $\lambda\ne0$ small enough that
+$J(f)$ is a Cantor set of circles.  Then the Fatou set consists of the basin
+$B_\infty$ of $\infty$, the component $T\ni0$ of $f^{-1}(B_\infty)$, the
+annulus $M=f^{-1}(T)$, which contains the $2n$ free critical points, and the
+components of $f^{-k}(M)$, $k\ge1$.  For each $k$ there are exactly $2^k$
+such components, each of modulus $\operatorname{mod}(M)/n^k$.  Consequently
+the number $\mathcal{N}(\mu)$ of Fatou annuli of modulus at least $\mu$
+satisfies
+\[
+  \mathcal{N}(\mu)=2^{k+1}-1\qquad\text{for }\
+  \operatorname{mod}(M)\,n^{-k-1}<\mu\le\operatorname{mod}(M)\,n^{-k},
+\]
+and therefore
+\[
+  \lim_{\mu\to0}\frac{\log\mathcal{N}(\mu)}{\log(1/\mu)}=\frac{\log2}{\log n}.
+\]
+\end{proposition}
+
+\begin{proof}[Sketch]
+The critical points of $f$ are $0$, $\infty$ and the $2n$ solutions of
+$z^{2n}=\lambda$; for $\lambda$ small the critical values $\pm2\sqrt\lambda$
+lie in $T$, which is the escape case of \cite{DevaneyLookUminsky2005}.  The
+annulus $A$ of McMullen's argument has two preimage annuli $I$ and $O$, each
+mapped onto $A$ by a covering of degree $n$.  The part of $A$ between $I$
+and $O$ is mapped into the disc bounded by the inner boundary of $A$, which
+contains no point of $J=\bigcap_kf^{-k}(A)$ and hence lies in $T$; so it is
+contained in $f^{-1}(T)=M$, which is an annulus by the Riemann--Hurwitz
+formula ($2n$ simple critical points over a disc, degree $2n$).  An annulus in $A$ without critical points
+has exactly two preimage components, one in $I$ and one in $O$, each mapped
+onto it by a covering of degree $n$, and the modulus of an annulus is divided
+by $d$ under a covering of degree $d$.  Induction on $k$ gives the count and
+the moduli.
+\end{proof}
+
+The same argument for $z^n+\lambda/z^m$ gives moduli $\operatorname{mod}(M)/
+(n^im^j)$ with multiplicity $\binom{i+j}{i}$, and the exponent becomes the
+$\alpha$ with $n^{-\alpha}+m^{-\alpha}=1$, in agreement with
+\cite{QiuYang2021}.  A Fatou annulus of modulus $\mu$ inside the fixed
+annulus $A$ has chordal width comparable to $\mu$ (up to constants depending
+on $A$, since the annuli are bounded by quasicircles); two circles of $J$ lie
+in different components of $K_s$ when the annulus between them is wider than
+a few cells.  This suggests:
 
 \begin{conjecture}\label{conj:growth}
 For $f_\lambda(z)=z^n+\lambda/z^n$, $n\ge3$, and $\lambda$ small enough,
@@ -590,10 +670,14 @@ $\lambda$, where $\alpha=\log2/\log n$.
 The second statement is consistent with the result of Qiu and Yang that
 $1+\alpha$ is the infimum of $\dimH J$ over the hyperbolic component
 \cite{QiuYang2021}.  Section~\ref{sec:experiments} supports both statements.
-\todo{Make precise: dimension of $A$ for the actual map (not the standard
-model), the relation between $\gamma_0$ and the box dimension of the space of
-components with a suitable metric, and the role of the oscillation of
-$\beta_0(K_s)$ caused by the dyadic grid when $\log_2n$ is an integer.}
+Proposition~\ref{prop:annuli} explains the staircase in
+Table~\ref{tab:mcmullen}: for $n=4$ the moduli drop by a factor $4$ per
+generation while the cells are halved at each level, so a new generation of
+annuli is resolved every second level.  \todo{To prove
+Conjecture~\ref{conj:growth} it remains to compare the chordal width of a
+Fatou annulus with its modulus uniformly (distortion of the quasicircles) and
+to show that the certificate resolves every annulus wider than a fixed number
+of cells.}
 
 %% ===========================================================================
 \section{Experiments}
