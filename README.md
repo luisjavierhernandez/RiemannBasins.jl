@@ -30,6 +30,11 @@ using Pkg
 Pkg.add(url="https://github.com/luisjavierhernandez/RiemannBasins.jl")
 ```
 
+GLMakie is optional: the OpenGL functions (`basin_relief_3d_makie`,
+`basin_sphere_portrait_3d`) are a package extension that loads when GLMakie
+is in the environment. Install it once with `Pkg.add("GLMakie")` and call
+`using GLMakie` before using them.
+
 ---
 
 ## Quick start
@@ -45,6 +50,7 @@ den = complex([0.0, 0.0, 3.0, 0.0])   # 3z²
 basin_portrait(num, den; bands = 8.0)              # standard affine chart
 two_chart_portrait(num, den; bands = 8.0)          # both stereographic charts
 basin_portrait_pcycle(num, den, 2; bands = 8.0)    # basins of period-2 cycles
+using GLMakie                                       # optional, see Installation
 basin_relief_3d_makie(num, den; relief_scale = 0.01)  # 3-D relief (GLMakie)
 ```
 

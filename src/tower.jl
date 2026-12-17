@@ -744,3 +744,82 @@ function tower_component_betti(T::CubicalTower; level::Int = last(T.levels),
 end
 
 export tower_component_betti
+
+# ──────────────────────────────────────────────────────────────────────────────
+# §21d  Pictures of the tower on the sphere (rendered by the Makie extension)
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Corners on the unit sphere of the sub-squares of a cell of level `l`, each
+# side divided into 2^r parts (r chosen so that large cells follow the sphere).
+function _cell_quads!(out::Vector{NTuple{4,NTuple{3,Float64}}}, c::_CellKey, l::Int, r::Int)
+    step = 2.0 / 2^l; q = 2^r; h = step / q
+    u0 = -1.0 + c[2] * step; v0 = -1.0 + c[3] * step
+    P(u, v) = _unit(_face_point(c[1], u, v))
+    for a in 0:q-1, b in 0:q-1
+        u = u0 + a * h; v = v0 + b * h
+        push!(out, (P(u, v), P(u + h, v), P(u + h, v + h), P(u, v + h)))
+    end
+    return out
+end
+
+"""
+    _tower_quads(T, s; refine_to = 6) -> (quads, kind, label, cellid)
+
+Geometry of the picture of level `s` of the tower `T`: the certified leaves
+of level ≤ s (`kind = 1`, `label` = attractor) and the cells of K_s
+(`kind = 0`, `label` = rank of their component, 1 = largest), as quadrilaterals
+on the unit sphere.  Cells coarser than level `refine_to` are split into
+sub-squares so that they follow the sphere; `cellid[q]` numbers the cell to
+which quadrilateral `q` belongs (for drawing cell boundaries).
+"""
+function _tower_quads(T::CubicalTower, s::Int; refine_to::Int = 6)
+    ℓ = findfirst(==(s), T.levels)
+    ℓ === nothing && throw(ArgumentError("level $s is not in the tower"))
+    quads = NTuple{4,NTuple{3,Float64}}[]; kind = Int8[]; label = Int[]; cellid = Int[]
+    id = 0
+    for (lv, c, k) in T.leaves
+        lv <= s || continue
+        id += 1; n0 = length(quads)
+        _cell_quads!(quads, c, lv, max(0, refine_to - lv))
+        for _ in n0+1:length(quads); push!(kind, 1); push!(label, k); push!(cellid, id); end
+    end
+    K = T.cells[ℓ]
+    lab, nc = _complex_components(K, s)
+    sizes = zeros(Int, nc); foreach(l -> sizes[l] += 1, lab)
+    rank = invperm(sortperm(sizes; rev = true))
+    for (q, c) in enumerate(K)
+        id += 1; n0 = length(quads)
+        _cell_quads!(quads, c, s, max(0, refine_to - s))
+        for _ in n0+1:length(quads); push!(kind, 0); push!(label, rank[lab[q]]); push!(cellid, id); end
+    end
+    return quads, kind, label, cellid
+end
+
+"""
+    tower_sphere_portrait(T::CubicalTower; levels = [last(T.levels)],
+                          components = false, edges = true,
+                          azimuth = 0.3π, elevation = 0.12π,
+                          refine_to = 6, show_plot = true, savepath = "",
+                          px_per_unit = 2, panel_size = 420, titles = true)
+
+Picture of the certified cubical tower on the Riemann sphere, one panel per
+level in `levels`: each certified leaf of level ≤ s in a light colour of its
+basin, the cells of K_s in a dark colour (or one colour per component with
+`components = true`), and, with `edges = true`, the boundaries of all cells.
+Large certified cells far from J and tiny cells close to it show the
+adaptivity of the tower.  Only the hemisphere facing the viewer, given by
+`azimuth` and `elevation` (radians, as in `Makie.Axis3`), is drawn.
+
+Requires a Makie backend: `using CairoMakie` for static PNG/PDF/SVG files
+(no window or OpenGL needed) or `using GLMakie` for an interactive window.
+Returns the `Makie.Figure`; `savepath` saves it.
+"""
+function tower_sphere_portrait(args...; kwargs...)
+    error("""
+tower_sphere_portrait requires a Makie backend.
+Add  `using CairoMakie`  (static figures) or  `using GLMakie`  (interactive)
+before calling this function.
+""")
+end
+
+export tower_sphere_portrait
