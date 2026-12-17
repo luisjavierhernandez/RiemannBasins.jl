@@ -1723,7 +1723,7 @@ function _cyclic_palette_inset!(
         p            ::Int,
         cycle_idx    ::Int  = 1;
         hue_band     ::Float64 = 25.0,
-        palette_size ::Int  = 90,     # diameter in pixels
+        palette_size ::Int  = 200,    # diameter in pixels
         margin       ::Int  = 6)      # gap from image border
 
     nrows, ncols = size(img)
@@ -1823,6 +1823,7 @@ function _render_basin_image_lch(
         title              ::String;
         hue_band           ::Float64 = 25.0,
         show_cyclic_palette::Bool    = false,
+        palette_size       ::Int         = 200,
         figsize            ::Tuple{Int,Int} = (1200, 1200))
 
     img = _build_basin_image_lch(
@@ -1841,7 +1842,7 @@ function _render_basin_image_lch(
             grp_counts[g] = get(grp_counts, g, 0) + 1
         end
         attr_grp = isempty(grp_counts) ? 1 : argmax(grp_counts)
-        _cyclic_palette_inset!(img, p, attr_grp; hue_band = hue_band)
+        _cyclic_palette_inset!(img, p, attr_grp; hue_band = hue_band, palette_size = palette_size)
     end
 
     nrows, ncols = size(img)
@@ -1931,6 +1932,7 @@ function basin_portrait_pcycle(
         colorstrategy::String       = "positionplusiteration",
         hue_band::Float64           = 25.0,
         show_cyclic_palette::Bool   = false,
+        palette_size::Int           = 200,
         show_plot::Bool             = true,
         colorblind::Bool            = false,
         palette::Symbol            = :lchab,
@@ -1982,6 +1984,7 @@ function basin_portrait_pcycle(
             xinterval, yinterval, title;
             hue_band            = hue_band,
             show_cyclic_palette = show_cyclic_palette,
+            palette_size        = palette_size,
             figsize             = figsize)
     else
         # ── Option A: original strategy (one colour per orbit group) ──────

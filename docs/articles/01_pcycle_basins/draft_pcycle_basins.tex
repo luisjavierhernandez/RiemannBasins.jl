@@ -82,8 +82,8 @@ orbits of rational self-maps $f\colon\Pone\to\Pone$ of degree $d\geq 2$,
 using homogeneous coordinates throughout so that the point at infinity is
 treated on equal footing with finite points.  A central tool is the
 \emph{spherical derivative} $\fsh$, whose geometric mean around a periodic
-orbit gives the \emph{Lyapunov constant} $c$; a cycle is attracting when
-$c<1$ and superattracting when $c=0$.
+orbit gives the \emph{Lyapunov constant} $\chi$; a cycle is attracting when
+$\chi<1$ and superattracting when $\chi=0$.
 
 Our main contributions are fourfold.  First, we provide a self-contained
 algorithmic framework for locating and classifying all attracting $p$-cycles
@@ -100,7 +100,6 @@ $S^2$ via a parametric grid and stereographic projection, and introduce a
 normalised Shannon entropy $H_{\mathrm{norm}}\in[0,1]$ as a quantitative
 measure of the spherical balance of the portrait.
 
-The projective model yields a clean two-chart formula for the spherical derivative $\fsh$ that handles the point at infinity on equal footing with finite points; we also recall a single globally-defined expression on $\Pone$, based on homogeneous coordinates, developed in~\cite{AlvarezAparicio2023} (\S\ref{subsec:sphderiv}).
 \end{abstract}
 
 \tableofcontents
@@ -154,7 +153,7 @@ $p$-cycle for a user-supplied period $p$.  The second, the
 \texttt{critical\_orbit\_analysis} family, implements
 Fatou's theorem directly: it computes the Wronskian roots, traces each
 critical orbit, detects the period of the attracting cycle reached, computes
-the Lyapunov constant~$c$, and returns a sharp upper bound~$P$ via
+the Lyapunov constant~$\chi$, and returns a sharp upper bound~$P$ via
 \texttt{max\_attracting\_period}.
 The Lyapunov-based cycle-detection strategy originates in the theoretical
 framework of \cite{AlvarezAparicio2023} and was first prototyped in
@@ -401,16 +400,16 @@ For numerical and algorithmic purposes it is more convenient to work with
 the \emph{Lyapunov constant} of the cycle, introduced in
 \cite{AlvarezAparicio2023},
 \begin{equation}\label{eq:lyapunov}
-  c(\Gamma_p) = \biggl(\prod_{k=0}^{p-1}\fsh(z_k)\biggr)^{1/p},
+  \chi(\Gamma_p) = \biggl(\prod_{k=0}^{p-1}\fsh(z_k)\biggr)^{1/p},
 \end{equation}
 which uses the chart-independent spherical derivative $\fsh$ and is defined
 uniformly for all cycle points, including $\infty$.  The name reflects the
 fact that the Lyapunov function
 $L_f(\fsh)(z)=\lim_{n\to\infty}\bigl(\prod_{k=0}^{n-1}\fsh(f^k(z))\bigr)^{1/n}$
-is constant, equal to $c(\Gamma_p)$, almost everywhere on the basin of an
+is constant, equal to $\chi(\Gamma_p)$, almost everywhere on the basin of an
 attracting cycle $\Gamma_p$ \cite{AlvarezAparicio2023}.  Its logarithm
-$\log c(\Gamma_p)$ is the Lyapunov exponent of the cycle, and
-$c(\Gamma_p)$ itself coincides with the Lyapunov number of the orbit in the
+$\log \chi(\Gamma_p)$ is the Lyapunov exponent of the cycle, and
+$\chi(\Gamma_p)$ itself coincides with the Lyapunov number of the orbit in the
 sense of \cite{AlligoodSauerYorke1996}; it should not be confused with the
 Lyapunov constants (focal values) of a weak focus in continuous dynamics.
 
@@ -418,33 +417,33 @@ Lyapunov constants (focal values) of a weak focus in continuous dynamics.
 Let $\Gamma_p=\{z_0,\ldots,z_{p-1}\}$ be a $p$-cycle with all points in
 the affine chart $\{t\neq 0\}$.  Then
 \[
-  c(\Gamma_p)^p = |\lambda(\Gamma_p)|\cdot
+  \chi(\Gamma_p)^p = |\lambda(\Gamma_p)|\cdot
                    \frac{\prod_k (1+|z_k|^2)}%
                         {\prod_k (1+|f(z_k)|^2)}.
 \]
 Since $f(z_{k})=z_{k+1}$ (cyclically), the last ratio equals $1$, and
-therefore $c(\Gamma_p) = |\lambda(\Gamma_p)|^{1/p}$.
+therefore $\chi(\Gamma_p) = |\lambda(\Gamma_p)|^{1/p}$.
 \end{proposition}
 
-The proposition shows that $c<1\Leftrightarrow|\lambda|<1$,
-$c=0\Leftrightarrow\lambda=0$, etc., so the Lyapunov constant carries
+The proposition shows that $\chi<1\Leftrightarrow|\lambda|<1$,
+$\chi=0\Leftrightarrow\lambda=0$, etc., so the Lyapunov constant carries
 the same stability information as the multiplier, but is well-defined
 at $\infty$ and throughout $\Pone$.
 
 \begin{definition}\label{def:classification}
-Let $c=c(\Gamma_p)$ be the Lyapunov constant of a $p$-cycle.
+Let $\chi=\chi(\Gamma_p)$ be the Lyapunov constant of a $p$-cycle.
 The cycle is called:
 \begin{itemize}[noitemsep]
-  \item $c=0$: \emph{superattracting}.
-  \item $0<c<1$: \emph{attracting}.
-  \item $c>1$: \emph{repelling}.
-  \item $c=1$: \emph{indifferent}.
+  \item $\chi=0$: \emph{superattracting}.
+  \item $0<\chi<1$: \emph{attracting}.
+  \item $\chi>1$: \emph{repelling}.
+  \item $\chi=1$: \emph{indifferent}.
 \end{itemize}
 \end{definition}
 
 The thresholds require numerical tolerances.  In practice we label a cycle
-reached by a critical orbit as superattracting if $c<10^{-8}$, attracting
-if $c<1-10^{-4}$, and repelling if $c>1.01$; the last case occurs only when
+reached by a critical orbit as superattracting if $\chi<10^{-8}$, attracting
+if $\chi<1-10^{-4}$, and repelling if $\chi>1.01$; the last case occurs only when
 the critical point is pre-periodic to a repelling cycle, and hence lies in
 the Julia set.  The remaining cycles (and critical orbits in which no
 cycle is detected) are labelled \emph{indeterminate}: they may be
@@ -756,9 +755,9 @@ attracting period (if any), and computes the Lyapunov constant.
 
 \State \textbf{Step 6: Label.}
   \begin{itemize}[noitemsep]
-    \item $c<10^{-8}$: label $\leftarrow$ \texttt{:superattracting}.
-    \item $c<1-10^{-4}$: label $\leftarrow$ \texttt{:attracting}.
-    \item $c>1.01$: label $\leftarrow$ \texttt{:repelling}.
+    \item $\chi<10^{-8}$: label $\leftarrow$ \texttt{:superattracting}.
+    \item $\chi<1-10^{-4}$: label $\leftarrow$ \texttt{:attracting}.
+    \item $\chi>1.01$: label $\leftarrow$ \texttt{:repelling}.
     \item Otherwise: label $\leftarrow$ \texttt{:indeterminate}.
   \end{itemize}
 
@@ -923,37 +922,41 @@ attached is provided by trapping discs.
 
 \begin{proposition}\label{prop:trapping}
 Let $g$ be a rational map with a fixed point $z_0$ in an affine chart, and
-let $\overline{D}=\{|z-z_0|\le\rho\}$ be a closed disc in that chart
+let $D=\{|z-z_0|\le\rho\}$ be a closed disc in that chart
 containing no pole of~$g$.  If
 \begin{equation}\label{eq:trap_condition}
   |g(z)-z_0|\;\le\;\kappa\,|z-z_0|
   \qquad\text{for all } z \text{ with } |z-z_0|=\rho,
 \end{equation}
 for some $\kappa<1$, then $|g(z)-z_0|\le\kappa|z-z_0|$ on all of
-$\overline{D}$.  In particular $g(\overline{D})\subset
-\{|z-z_0|\le\kappa\rho\}$, and the $g$-orbit of every point of
-$\overline{D}$ converges to $z_0$, with $|g^n(z)-z_0|\le\kappa^n\rho$.
+$D$.  In particular $g(D)\subset \{w\mid |w-z_0|\le\kappa\rho\}$, and the $g$-orbit of every point of
+$D$ converges to $z_0$, with $|g^n(z)-z_0|\le\kappa^n\rho$.
 \end{proposition}
 
 \begin{proof}
 The function $h(z)=(g(z)-z_0)/(z-z_0)$ has a removable singularity at
-$z_0$ (with $h(z_0)=g'(z_0)$) and no poles in $\overline{D}$, so it is
-holomorphic on a neighbourhood of $\overline{D}$.  By the maximum modulus
-principle, $|h|\le\kappa$ on $\overline{D}$ because it holds on the
+$z_0$ (with $h(z_0)=g'(z_0)$) and no poles in $D$, so it is
+holomorphic on a neighbourhood of $D$.  By the maximum modulus
+principle, $|h|\le\kappa$ on $D$ because it holds on the
 boundary circle.  The remaining statements follow by induction.
 \end{proof}
 
-For an attracting fixed point $z_0$ of $g$ with multiplier $\lambda$ we
-take $\kappa=(1+|\lambda|)/2$ and search for the largest admissible
-radius among $\rho_{\max},\rho_{\max}/2,\rho_{\max}/4,\ldots$
-($\rho_{\max}=1/2$), in the affine chart containing $z_0$ (the chart
-$[u:1]$ if $|z_0|\le1$, the chart $[1:w]$ otherwise), keeping $\rho$
-below the distance from $z_0$ to the nearest pole.
-Since $h(z_0)=\lambda$ with $|\lambda|<\kappa$, condition
-\eqref{eq:trap_condition} holds for all sufficiently small $\rho$, so the
-search terminates.  For a $p$-cycle the construction is applied to
-$g=f^p$ at each cycle point; an $f$-orbit that enters one of these discs
-converges to the cycle.
+For an attracting fixed point $z_0$ of $g$ with multiplier $\lambda$,
+we set $\kappa=(1+|\lambda|)/2$, the midpoint between $|\lambda|$ and $1$,
+so that $|\lambda|<\kappa<1$.
+We work in the affine chart containing $z_0$: the chart $[u:1]$ if
+$|z_0|\le1$, and the chart $[1:w]$ otherwise, so that neither $z_0$ nor
+any nearby point projects to the chart at infinity.
+We then search for the largest radius $\rho$ in the geometric sequence
+$\rho_{\max},\rho_{\max}/2,\rho_{\max}/4,\ldots$ (with $\rho_{\max}=1/2$)
+such that $D$ contains no pole of~$g$ and
+condition~\eqref{eq:trap_condition} is satisfied on $\partial D$.
+The search terminates because $h(z_0)=g'(z_0)=\lambda$ with
+$|\lambda|<\kappa$, so by continuity of $h$ the condition holds on
+$\partial D$ for all sufficiently small $\rho$.
+For a $p$-cycle the construction is applied to $g=f^p$ at each cycle
+point; any $f$-orbit that enters one of these trapping discs is then
+guaranteed to converge to the cycle.
 
 With the option \texttt{stopping=:certified}, \texttt{RiemannBasins.jl}
 assigns a grid point to an attractor as soon as its orbit enters the
@@ -980,7 +983,7 @@ $1354$ of the $1638$ grid points.
 Algorithms~\ref{alg:critical} and~\ref{alg:basin} locate $p$-cycles and
 produce basin portraits, but neither directly quantifies \emph{how much} of
 the Riemann sphere each basin occupies.  Algorithm~\ref{alg:measure} below
-estimates the spherical area of every attracting $p$-cycle basin by counting
+estimates the spherical area (measured in steradians, sr; the total sphere has area $4\pi\approx12.566$\,sr) of every attracting $p$-cycle basin by counting
 cells from a uniform \emph{cubic subdivision} of $S^2$: the six faces of an
 inscribed cube are each subdivided into $4^n$ congruent cells and their
 centres are projected radially onto $S^2$, yielding $6\cdot4^n$ sample
@@ -1240,7 +1243,8 @@ to an attracting $p$-cycle.  The largest component $H_1$ is the main
 cardioid (attracting fixed point); the large circular bulb $H_2$
 attached to its left is the ``head'' (attracting $2$-cycle); $H_1$ also
 carries a bulb at each rational internal angle $r/s$ (in lowest terms),
-of period $s$ \cite{DouadyHubbard1985}.
+of period $s$ \cite{DouadyHubbard1985}; the $r/s$-bulb is the hyperbolic
+component attached to $H_1$ at internal angle $r/s$.
 
 The \emph{centre} of $H_p$ is the unique parameter $c_*\in H_p$
 satisfying $f_{c_*}^p(0)=0$: the attracting cycle of $f_{c_*}$ is
@@ -1256,7 +1260,7 @@ in this section correspond to such centres
     Name & Parameter $c_*$ & Period $p$ & Location in $\mathcal{M}$ \\
     \midrule
     Bas\'ilica   & $-1$                             & 2 & head bulb $H_2$ \\
-    Airplane     & $\approx -1.7549$                & 3 & primitive component on $\R$ \\
+    Airplane     & $\approx -1.7549$                & 3 & real-axis component, $c_*\in\R$ \\
     Douady rabbit & $\approx -0.1226+0.7449i$       & 3 & $1/3$-bulb of $H_1$ \\
     Period-$5$ centre & $\approx -0.5043+0.5628i$   & 5 & $2/5$-bulb of $H_1$ \\
     \bottomrule
@@ -1333,8 +1337,10 @@ a Cantor set (compare \cite[Thm.~17.3]{Milnor1990}).
   \label{fig:figure_eight}
 \end{figure}
 
-All four examples of this article ($c=-1$, $c\approx-1.7549$,
-$c\approx-0.1226+0.7449i$, $c\approx-0.5043+0.5628i$) lie inside
+All four centres $c_*$ of Table~\ref{tab:mandelbrot_centres}
+($c_*=-1$, $c_*\approx-1.7549$,
+$c_*\approx-0.1226+0.7449i$, $c_*\approx-0.5043+0.5628i$;
+denoted simply $c$ in the rest of this section) lie inside
 $\mathcal{M}$, so their Julia sets are connected; moreover every bounded
 Fatou component of a polynomial is simply connected, by the maximum
 principle \cite[Lemma~17.1]{Milnor1990}.  This is precisely what makes the
@@ -1348,8 +1354,8 @@ The \emph{B\"ottcher coordinate at $\infty$} of $f_c$ defines the
   G_c(z) = \lim_{n\to\infty} \frac{1}{2^n}\log|f_c^n(z)|,
   \qquad z\in B^0_\infty,
 \]
-which satisfies $G_c(f_c(z))=2G_c(z)$ and $G_c(z)\to 0$ as
-$z\to\partial B^0_\infty=J_c$.  Level sets $\{z\mid G_c(z)=r\}$ are
+which satisfies $G_c(f_c(z))=2G_c(z)$ and tends to $0$ as $z$ approaches
+$\partial B^0_\infty=J_c$.  Level sets $\{z\mid G_c(z)=r\}$ are
 \emph{equipotential curves}; gradient lines of $G_c$ are the
 \emph{external rays} $\mathcal{R}_c(\theta)$ (at angle $\theta\in[0,1)$).
 When $c\in\mathcal{M}$, every rational ray $\mathcal{R}_c(p/q)$ lands
@@ -1384,7 +1390,7 @@ The orbit of the finite critical point $z_0=0$:
   \;\overset{f}{\longmapsto}\;-1\;\longmapsto\;\cdots
 \]
 This reveals the \emph{bas\'ilica 2-cycle} $\Gamma_2=\{0,-1\}$.  Since
-$z_0=0\in\Gamma_2$ and $f'(0)=0$, the cycle is superattracting with $c=0$.
+$z_0=0\in\Gamma_2$ and $f'(0)=0$, the cycle is superattracting with $\chi=0$.
 By Algorithm~\ref{alg:critical}, $P=2$.
 
 The two sub-basins $B_0$ and $B_{-1}$, together with the basin of
@@ -1558,7 +1564,7 @@ postcritically finite, so both Julia sets have zero area.
 \subsection{The map $f(z)=z^2$ (superattracting fixed point)}
 
 For $f(z)=z^2$: $W(z)=2z$, two critical points $z=0$ and $z=\infty$ ($\deg W=1<2d-2=2$), orbit $0\to 0$ and $\infty\to\infty$.
-Since $f'(0)=0$, $c=0$ and $P=1$.  The basin of $0$ is the open unit disc
+Since $f'(0)=0$, $\chi=0$ and $P=1$.  The basin of $0$ is the open unit disc
 $\{|z|<1\}$ and the Julia set is the unit circle $\{|z|=1\}$ (see Figure~\ref{fig:z2_fixed}).
 
 \begin{figure}[htbp]
@@ -1705,7 +1711,7 @@ three clearly distinguishable shades
 
 The Mandelbrot set contains a hyperbolic component of period~5 attached to
 the main cardioid at internal angle $2/5$.  Its centre satisfies
-$f_c^{\circ 5}(0)=0$ and is located at
+$f_c^5(0)=0$ and is located at
 \[
   c_5\approx -0.50434017545 + 0.56276576145i.
 \]
@@ -1788,7 +1794,7 @@ Direct calculation gives
 \]
 so $\{0,-1\}$ is a $2$-cycle.  Since $f'(0)=4\cdot 0/(0+1)^2=0$, the
 cycle point $z_0=0$ is a critical point; hence $\{0,-1\}$ is a
-\emph{superattracting} $2$-cycle (Lyapunov constant $c(\{0,-1\})=0$).
+\emph{superattracting} $2$-cycle (Lyapunov constant $\chi(\{0,-1\})=0$).
 
 The orbit of the second critical point: $f(\infty)=1$, $f(1)=0$, and
 from that point on the orbit follows the $2$-cycle.  Thus \emph{both}
@@ -2005,8 +2011,8 @@ of period $>P$.  However, $P$ is computed via a finite warmup (default
 $N_{\mathrm{warm}}=300$), so if the warmup is insufficient for a
 slowly-converging attracting cycle, $P$ may be underestimated.
 A conservative use of the bound requires checking that the
-Lyapunov constant satisfies $c(\Gamma_p)\ll 1$; near a parabolic
-parameter where $c(\Gamma_p)\to 1$, the warmup must be increased substantially.
+Lyapunov constant satisfies $\chi(\Gamma_p)\ll 1$; near a parabolic
+parameter where $\chi(\Gamma_p)\to 1$, the warmup must be increased substantially.
 More generally, the completeness of Corollary~\ref{cor:complete} is a
 mathematical statement; its numerical counterpart depends on the warmup
 length, on the tolerance $10^{-5}$ used to detect periods and on the
