@@ -30,7 +30,8 @@ const RHO = (-2.2, 0.35)               # log|z|
 num = zeros(ComplexF64, 9); num[1] = 0.001; num[9] = 1
 den = zeros(ComplexF64, 9); den[5] = 1
 
-t = @elapsed T = cubical_tower(num, den; levels = maximum(LEVELS))
+t = @elapsed T = cubical_tower(num, den; levels = maximum(LEVELS),
+                               rcap = 0.05)   # certificate of v1.1 (published figure)
 println("tower to level $(maximum(LEVELS)) in $(round(t, digits = 1)) s")
 
 # point of the unit sphere → cell of level s (same faces as `_face_point`)

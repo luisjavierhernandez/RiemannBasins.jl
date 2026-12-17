@@ -243,7 +243,7 @@ end
 
 """
     cubical_tower(num, den; levels=8, s0=2, period=1, samples=3,
-                  maxiter=200, margin=2.0, rcap=0.05) -> CubicalTower
+                  maxiter=200, margin=2.0, rcap=0.5) -> CubicalTower
 
 Certified cubical tower K_{s0} ⊃ … ⊃ K_{s_max} (`s_max = levels`) approximating
 the Julia set of `f = num/den` from outside.  The attractors are the attracting
@@ -255,6 +255,11 @@ refined.  Here r_n is the radius of the image of the sample's neighbourhood,
 propagated with an upper estimate of the spherical derivative on the current
 ball; the propagation is trusted only while r_n ≤ `rcap`.  `K_s` consists of the remaining cells.
 
+Default `rcap = 0.5` (version 1.2).  Version 1.1 used `rcap = 0.05`, which
+left K_s up to three times thicker than the cells that meet J; pass
+`rcap = 0.05` to reproduce results obtained with it.  Larger values do not
+change the tower once r_n is limited by the size of the trapping discs.
+
 Hypothesis for `∩ K_s = J(f)`: the Fatou set is the union of the basins of
 attracting cycles of period dividing `period` (no parabolic basins, Siegel
 discs or Herman rings).  The certificate is numerical (first-order derivative
@@ -265,7 +270,7 @@ See [`tower_summary`](@ref), [`tower_betti`](@ref), [`tower_persistence`](@ref).
 function cubical_tower(num::AbstractVector, den::AbstractVector;
                        levels::Int = 8, s0::Int = 2, period::Int = 1,
                        samples::Int = 3, maxiter::Int = 200,
-                       margin::Float64 = 2.0, rcap::Float64 = 0.05)
+                       margin::Float64 = 2.0, rcap::Float64 = 0.5)
     s0 >= 0 && levels >= s0 || throw(ArgumentError("need 0 ≤ s0 ≤ levels"))
     samples >= 2 || throw(ArgumentError("samples must be ≥ 2"))
     cn0, cd0, _ = _pad_pair(ComplexF64.(num), ComplexF64.(den))

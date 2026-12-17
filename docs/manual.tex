@@ -1155,7 +1155,7 @@ period-5 centre).
 \begin{lstlisting}
 cubical_tower(num, den; levels = 8, s0 = 2, period = 1,
               samples = 3, maxiter = 200, margin = 2.0,
-              rcap = 0.05)
+              rcap = 0.5)
 \end{lstlisting}
 
 Builds a decreasing sequence of closed cubical complexes
@@ -1168,7 +1168,15 @@ included), together with chordal neighbourhoods that cover the cell, are
 mapped by some iterate of $g$ into the trapping disc of that attractor with a
 margin.  The radius $r_n$ of the image of each neighbourhood is propagated
 with an upper estimate of the spherical derivative on the current ball, and
-trusted only while $r_n\le\texttt{rcap}$.  Certified cells are not refined;
+trusted only while $r_n\le\texttt{rcap}$: beyond that radius the image of
+the neighbourhood need not be close to a disc, and the cell is left to the
+next level.  The default \texttt{rcap = 0.5} is new in version~1.2; version~1.1
+used $0.05$, which is needlessly cautious (for Newton's method on $z^3-1$ at
+level $8$ it leaves $68\,816$ cells instead of $38\,372$, with no wrongly
+certified point in either case among $2\cdot10^5$ random test points).  Pass
+\texttt{rcap = 0.05} to reproduce results computed with version~1.1; more
+samples (\texttt{samples = 5}) and \texttt{margin = 1.0} thin the tower
+further at about twice the cost per cell.  Certified cells are not refined;
 $K_s$ consists of the cells that are not certified, and only their children
 are examined at level $s+1$.
 

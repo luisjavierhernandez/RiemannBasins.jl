@@ -103,7 +103,8 @@ end
 println("E1: Newton on z^3 - 1")
 n1 = ComplexF64[1, 0, 0, 2]; d1 = ComplexF64[0, 0, 3, 0]
 roots1 = [hom(cis(2π * k / 3)) for k in 0:2]
-t = @elapsed T1 = cubical_tower(n1, d1; levels = SMAX_TOWER)
+t = @elapsed T1 = cubical_tower(n1, d1; levels = SMAX_TOWER,
+                          rcap = 0.05)   # certificate of v1.1 (published numbers)
 @printf("  tower up to level %d in %.1f s\n", SMAX_TOWER, t)
 g1 = [("root$k", [nearest(T1.attractors, roots1[k])]) for k in 1:3]
 h, r = tower_rows(T1, g1); write_csv("E1_newton_z3_tower.csv", h, r)
@@ -116,7 +117,8 @@ println("E2: Newton on (z-1)(z^2+z+λc), period-2 centre")
 nE2 = ComplexF64[λc, 0, 0, 2]; dE2 = ComplexF64[λc - 1, 0, 3, 0]
 sq  = sqrt(complex(1 - 4λc))
 roots2 = [hom(1.0), hom((-1 + sq) / 2), hom((-1 - sq) / 2)]
-t = @elapsed T2 = cubical_tower(nE2, dE2; levels = SMAX_TOWER, period = 2)
+t = @elapsed T2 = cubical_tower(nE2, dE2; levels = SMAX_TOWER, period = 2,
+                          rcap = 0.05)   # certificate of v1.1 (published numbers)
 @printf("  tower up to level %d in %.1f s\n", SMAX_TOWER, t)
 iroots = [nearest(T2.attractors, p) for p in roots2]
 icycle = setdiff(eachindex(T2.attractors), iroots)

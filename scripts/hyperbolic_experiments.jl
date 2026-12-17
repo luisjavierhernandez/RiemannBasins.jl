@@ -153,7 +153,8 @@ cases = [
 for (name, num, den, period, z0, npre) in cases
     println("== $name")
     # tower (box dimension from cells certainly meeting J)
-    t = @elapsed T = cubical_tower(num, den; levels = SMAX_TOWER, period = period)
+    t = @elapsed T = cubical_tower(num, den; levels = SMAX_TOWER, period = period,
+                                   rcap = 0.05)   # certificate of v1.1 (published numbers)
     S = tower_summary(T)
     @printf("  tower up to level %d in %.1f s\n", SMAX_TOWER, t)
     write_csv("E_$(name)_tower.csv", ["s", "N", "N_mixed", "A"],

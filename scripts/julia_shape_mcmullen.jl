@@ -48,7 +48,8 @@ cp = ["case,s,persist,component,cells,beta1,beta1_persistent"]
 pr = ["case,s_birth,s_end,rank0,rank1"]
 for (name, q, λ) in cases
     num, den = mcmullen(q, λ)
-    t = @elapsed T = cubical_tower(num, den; levels = LEVELS)
+    t = @elapsed T = cubical_tower(num, den; levels = LEVELS,
+                                   rcap = 0.05)   # certificate of v1.1 (published numbers)
     B = tower_betti(T)
     @printf("%-10s tower to level %d in %.1f s (%d cells)\n", name, LEVELS, t, length(T.cells[end]))
     for (ℓ, s) in enumerate(T.levels)
