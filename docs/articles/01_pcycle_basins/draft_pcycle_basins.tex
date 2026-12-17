@@ -100,10 +100,7 @@ $S^2$ via a parametric grid and stereographic projection, and introduce a
 normalised Shannon entropy $H_{\mathrm{norm}}\in[0,1]$ as a quantitative
 measure of the spherical balance of the portrait.
 
-The projective model also yields a clean two-chart formula for the spherical
-derivative $\fsh$ in terms of the Wronskian of $(F,G)$, together with a
-bihomogeneous reformulation~\cite{AlvarezAparicio2023} that is globally defined
-on $\Pone$ without chart branching (\S\ref{subsec:sphderiv}).
+The projective model yields a clean two-chart formula for the spherical derivative $\fsh$ that handles the point at infinity on equal footing with finite points; we also recall a single globally-defined expression on $\Pone$, based on homogeneous coordinates, developed in~\cite{AlvarezAparicio2023} (\S\ref{subsec:sphderiv}).
 \end{abstract}
 
 \tableofcontents
@@ -151,7 +148,7 @@ or superattracting cycles, and tracing the orbit of each critical point
 reveals every such cycle.
 
 Our implementation in the Julia package \texttt{RiemannBasins.jl}
-\cite{RiemannBasins} exposes this theory through two related function groups.
+\cite{RiemannBasins2026} exposes this theory through two related function groups.
 The first, \texttt{basin\_portrait\_pcycle}, visualises the basin of every
 $p$-cycle for a user-supplied period $p$.  The second, the
 \texttt{critical\_orbit\_analysis} family, implements
@@ -436,11 +433,12 @@ at $\infty$ and throughout $\Pone$.
 
 \begin{definition}\label{def:classification}
 Let $c=c(\Gamma_p)$ be the Lyapunov constant of a $p$-cycle.
+The cycle is called:
 \begin{itemize}[noitemsep]
-  \item $c=0$: \emph{superattracting} cycle.
-  \item $0<c<1$: \emph{attracting} cycle.
-  \item $c>1$: \emph{repelling} cycle.
-  \item $c=1$: \emph{indifferent} cycle.
+  \item $c=0$: \emph{superattracting}.
+  \item $0<c<1$: \emph{attracting}.
+  \item $c>1$: \emph{repelling}.
+  \item $c=1$: \emph{indifferent}.
 \end{itemize}
 \end{definition}
 
@@ -620,7 +618,7 @@ only if $(f^{n})'(z)=0$ for some $n$, i.e.\ only if some $f^{j}(z)$ is a
 critical point of $f$ in $B^0_{z_0}$; by hypothesis that critical point is
 $z_0$, which would force $G(z)=-\infty$.  Hence $G$ has no critical points
 at finite level.  For $s<0$ let $V_s$ be the connected component of
-$\{G<s\}$ containing $z_0$.  For $s$ very negative, $\phi$ maps $V_s$
+$\{z\mid G(z)<s\}$ containing $z_0$.  For $s$ very negative, $\phi$ maps $V_s$
 conformally onto the disc $\mathbb{D}_{e^{s}}$; as $s$ increases, the
 topology of $V_s$ can only change when $\partial V_s$ meets a critical
 point of $G$ (compare \cite[Lemma~17.2]{Milnor1990}), so $\phi$ continues
@@ -791,24 +789,25 @@ multipliers are accurate.  To apply them uniformly on $\Pone$, including
 at $\infty$, we use the following chart-free expression of the multiplier.
 
 \begin{proposition}\label{prop:multiplier_hom}
-Let $[a:b]$ be a fixed point of $f=\hpair$ of degree $d$, so that
-$(F,G)(a,b)=\mu\,(a,b)$ with $\mu\neq0$.  Then its multiplier is
+Let $[a:b]$ be a fixed point of $f=\hpair$ of degree $d$, and let
+$\mu\neq0$ be the scalar defined by $(F,G)(a,b)=\mu\,(a,b)$.
+Then its multiplier is
 \[
-  \lambda = \frac{J(a,b)}{d\,\mu^{2}},
+  \lambda = \frac{J(a,b)}{d\cdot\mu^{2}},
 \]
 where $J$ is the Jacobian determinant of Definition~\ref{def:critical}.
 The right-hand side does not depend on the representative $(a,b)$.
 \end{proposition}
 
 \begin{proof}
-Let $H=(F,G)$.  By Euler's identity $DH(a,b)\,(a,b)^{T}=d\,H(a,b)=d\mu\,(a,b)^{T}$,
-so $(a,b)$ is an eigenvector of $DH(a,b)$ with eigenvalue $d\mu$; let
-$\nu$ be the other eigenvalue, so that $J(a,b)=\det DH(a,b)=d\mu\nu$.
+Let $H=(F,G)$.  By Euler's identity $DH(a,b)\,(a,b)^{T}=d\,H(a,b)=d\cdot\mu\,(a,b)^{T}$,
+so $(a,b)$ is an eigenvector of $DH(a,b)$ with eigenvalue $d\cdot\mu$; let
+$\nu$ be the other eigenvalue, so that $J(a,b)=\det DH(a,b)=d\cdot\mu\nu$.
 The tangent space of $\Pone$ at $[a:b]$ is $\C^2/\langle(a,b)\rangle$,
 and since $f$ is induced by $H$ followed by the projection, which near
 $H(a,b)=\mu(a,b)$ rescales by $\mu^{-1}$, the derivative of $f$ at the
 fixed point is the map induced by $\mu^{-1}DH(a,b)$ on this quotient,
-that is, multiplication by $\nu/\mu = J(a,b)/(d\mu^2)$.  Replacing $(a,b)$
+that is, multiplication by $\nu/\mu = J(a,b)/(d\cdot\mu^2)$.  Replacing $(a,b)$
 by $s(a,b)$ multiplies $J$ by $s^{2d-2}$ and $\mu$ by $s^{d-1}$.
 \end{proof}
 
@@ -1207,7 +1206,7 @@ The colour is then
 
 We illustrate the algorithms on eight maps from four families, with
 particular attention to the quadratic family $f_c(z)=z^2+c$.  All
-computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins}.
+computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins2026}.
 
 \subsection{The quadratic family $f_c(z)=z^2+c$ and the Mandelbrot set}
 \label{subsec:mandelbrot}
@@ -1311,7 +1310,7 @@ coordinate is a conformal isomorphism $\Phi_c\colon B_\infty\to
 \{|w|>1\}\cup\{\infty\}$; hence $B_\infty$ is simply connected, its
 complement $K_c$ is connected, and so is $J_c=\partial K_c$.  If
 $c\notin\mathcal{M}$, then $0\in B_\infty$, $\Phi_c$ extends only to
-$\{G_c>G_c(0)\}$, and pulling back the region $\{G_c\le G_c(0)\}$ (a
+$\{z\mid G_c(z)>G_c(0)\}$, and pulling back the region $\{z\mid G_c(z)\le G_c(0)\}$ (a
 figure-eight and its two bounded complementary discs) under the iterates
 of $f_c$ produces nested families of disjoint discs whose intersection is
 a Cantor set (compare \cite[Thm.~17.3]{Milnor1990}).
@@ -1323,7 +1322,7 @@ a Cantor set (compare \cite[Thm.~17.3]{Milnor1990}).
   \caption{The basin of $\infty$ for $f_c(z)=z^2+c$ with
            $c=0.45+0.6i\notin\mathcal{M}$, rendered by
            \texttt{green\_portrait} with \texttt{critical\_levels=true}.
-           Dark curves: equipotentials $\{G_c=\mathrm{const}\}$;
+           Dark curves: equipotentials $\{z\mid G_c(z)=\mathrm{const}\}$;
            alternating cells: binary decomposition, whose boundaries are
            external rays.  Orange: the critical equipotentials
            $G_c=2^kG_c(0)$.  The level $G_c=G_c(0)$ is the figure-eight
@@ -1350,7 +1349,7 @@ The \emph{B\"ottcher coordinate at $\infty$} of $f_c$ defines the
   \qquad z\in B^0_\infty,
 \]
 which satisfies $G_c(f_c(z))=2G_c(z)$ and $G_c(z)\to 0$ as
-$z\to\partial B^0_\infty=J_c$.  Level sets $\{G_c=r\}$ are
+$z\to\partial B^0_\infty=J_c$.  Level sets $\{z\mid G_c(z)=r\}$ are
 \emph{equipotential curves}; gradient lines of $G_c$ are the
 \emph{external rays} $\mathcal{R}_c(\theta)$ (at angle $\theta\in[0,1)$).
 When $c\in\mathcal{M}$, every rational ray $\mathcal{R}_c(p/q)$ lands
@@ -2034,7 +2033,7 @@ test), which will be described elsewhere.
 
 For a one-parameter family $f_c$ (e.g., $z^2+c$),
 the function $c\mapsto P(c)$ records the attracting period.  In the
-interior of $\mathcal{M}$, the level set $\{P=p\}$ is the union of the
+interior of $\mathcal{M}$, the level set $\{c\mid P(c)=p\}$ is the union of the
 \emph{hyperbolic components} of period $p$
 (Section~\ref{subsec:mandelbrot}, \cite{DouadyHubbard1985}), while $P(c)=0$ on the exterior
 of $\mathcal{M}$ (escaping parameters) and on the boundary
@@ -2131,9 +2130,9 @@ avoiding unnecessary computation at every stage.
 \bigskip
 \noindent\textbf{Acknowledgements.}
 This work is a continuation of the program
-initiated in \cite{Extremiana2019,AlvarezAparicio2023}.  Computations were
+initiated in \cite{Extremiana2018Shape,Extremiana2018SelfOverlays,AlvarezAparicio2023}.  Computations were
 performed using the Julia language \cite{Julia2017} with the
-\texttt{RiemannBasins.jl} package \cite{RiemannBasins}.
+\texttt{RiemannBasins.jl} package \cite{RiemannBasins2026}.
 L.\,J.\,H.-P.\ acknowledges support from project REGI25/61 of the
 Universidad de La Rioja.
 
