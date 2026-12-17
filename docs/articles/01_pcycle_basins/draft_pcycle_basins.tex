@@ -406,7 +406,7 @@ the \emph{Lyapunov constant} of the cycle, introduced in
 which uses the chart-independent spherical derivative $\fsh$ and is defined
 uniformly for all cycle points, including $\infty$.  The name reflects the
 fact that the Lyapunov function
-$L_f(\fsh)(z)=\lim_{n\to\infty}\bigl(\prod_{k=0}^{n-1}\fsh(f^k(z))\bigr)^{1/n}$
+$L_f(\fsh)(z)=\lim_{n\to+\infty}\bigl(\prod_{k=0}^{n-1}\fsh(f^k(z))\bigr)^{1/n}$
 is constant, equal to $\chi(\Gamma_p)$, almost everywhere on the basin of an
 attracting cycle $\Gamma_p$ \cite{AlvarezAparicio2023}.  Its logarithm
 $\log \chi(\Gamma_p)$ is the Lyapunov exponent of the cycle, and
@@ -524,7 +524,7 @@ Let $\Gamma_p=\{z_0,\ldots,z_{p-1}\}$ be an attracting or superattracting
 $p$-cycle.  The \emph{basin of attraction} of $\Gamma_p$ is
 \begin{equation}\label{eq:basin}
   \Bf(\Gamma_p) = \bigl\{z\in\Pone : \sigma(f^{np}(z),\Gamma_p)\to 0
-                           \text{ as }n\to\infty\bigr\}.
+                           \text{ as }n\to+\infty\bigr\}.
 \end{equation}
 The \emph{immediate basin} of $z_k$ is the connected component $B^0_{z_k}$
 of $\Bf(\Gamma_p)$ containing $z_k$.
@@ -649,7 +649,7 @@ $\phi(z_0)=0$ and $\phi'(z_0)=1$, satisfying the Schröder equation
   \phi(f(z)) = \lambda\,\phi(z).
 \end{equation}
 In an affine chart containing $z_0$, $\phi$ is the locally uniform limit
-$\phi(z) = \lim_{n\to\infty} (f^n(z)-z_0)/\lambda^n$, and the relation
+$\phi(z) = \lim_{n\to+\infty} (f^n(z)-z_0)/\lambda^n$, and the relation
 $\phi(z)=\lambda^{-n}\phi(f^n(z))$ extends it to a holomorphic map
 $\phi\colon B^0_{z_0}\to\C$ satisfying~\eqref{eq:koenigs} on all of
 $B^0_{z_0}$ \cite[Thm.~6.1, Cor.~6.4]{Milnor1990}.  This extension is not injective,
@@ -1050,10 +1050,10 @@ $\{x_3=1\}$ has solid angle
 The estimator is deterministic: each cell is assigned according to the
 orbit of its centre, so the error comes only from the cells that meet the
 boundary of the basin, i.e.\ the Julia set.  When $\Jf$ has zero area
-(e.g.\ for hyperbolic maps) the error tends to $0$ as $n\to\infty$, at a
+(e.g.\ for hyperbolic maps) the error tends to $0$ as $n\to+\infty$, at a
 rate governed by the box-counting dimension of $\Jf$ rather than by a
 Lipschitz bound.  Weighting all cells equally by $4\pi/M$ would add a bias
-that does \emph{not} vanish as $n\to\infty$: for a spherical cap of
+that does \emph{not} vanish as $n\to+\infty$: for a spherical cap of
 area~$\pi$ it is about $+12\%$ when the cap is centred at the centre of a
 face of the cube and $-6\%$ when it is centred at a vertex, at every
 level~$n$.  At $n=5$ ($M=6{,}144$ cells) the mean cell area is
@@ -1092,7 +1092,7 @@ then its full basin $\mathcal{B}(\Gamma_p)$ splits into $p$
 \[
   \mathcal{B}_j(\Gamma_p)
     = \bigl\{z\in\Pone :
-        \sigma(f^{np}(z),\,a_j)\to 0 \text{ as } n\to\infty\bigr\},
+        \sigma(f^{np}(z),\,a_j)\to 0 \text{ as } n\to+\infty\bigr\},
   \quad j=0,\ldots,p-1,
 \]
 cyclically permuted by $f$: $f(\mathcal{B}_j)=\mathcal{B}_{j+1\bmod p}$.
@@ -1352,7 +1352,7 @@ consist of simply connected domains with no ``holes''.
 The \emph{B\"ottcher coordinate at $\infty$} of $f_c$ defines the
 \emph{Green's function}
 \[
-  G_c(z) = \lim_{n\to\infty} \frac{1}{2^n}\log|f_c^n(z)|,
+  G_c(z) = \lim_{n\to+\infty} \frac{1}{2^n}\log|f_c^n(z)|,
   \qquad z\in B^0_\infty,
 \]
 which satisfies $G_c(f_c(z))=2G_c(z)$ and tends to $0$ as $z$ approaches
