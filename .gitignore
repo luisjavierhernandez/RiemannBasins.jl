@@ -71,3 +71,4 @@ animations/*.pdf
 # preprint), se mueve a docs/articles/NN_nombre/ y se hace commit.
 # Antes de cada release de Zenodo, comprobar que nada privado está versionado.
 /docs/ideas/
+docs/figures/towers/*.html

@@ -968,3 +968,202 @@ function tower_growth(T::CubicalTower; from::Int = first(T.levels) + 3)
 end
 
 export tower_raster, tower_soundness, tower_growth
+
+# ──────────────────────────────────────────────────────────────────────────────
+# §21f  Interactive picture of the tower on the sphere (self-contained HTML)
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Cells as UInt16 records (face, level, i, j, label), little endian, base64.
+function _cells_b64(recs::Vector{NTuple{5,Int}})
+    v = Vector{UInt16}(undef, 5 * length(recs))
+    for (q, r) in enumerate(recs), k in 1:5
+        v[5 * (q - 1) + k] = UInt16(r[k])
+    end
+    return Base64.base64encode(reinterpret(UInt8, v))
+end
+
+_rgb_js(c) = "[" * join(round.((red(c), green(c), blue(c)), digits = 4), ",") * "]"
+
+"""
+    tower_sphere_html(T::CubicalTower; levels = max(first(T.levels), last(T.levels) - 5):last(T.levels),
+                      path = "tower_sphere.html", title = "Certified cubical tower",
+                      refine_to = 6, lang = :en, three_dir = nothing) -> String
+
+Writes a self-contained HTML page (Three.js, loaded from unpkg.com) with the
+tower on the sphere, to be rotated and zoomed with the mouse in any browser —
+no Julia needed, e.g. for talks.  A slider selects the level s among
+`levels`: the certified leaves of level ≤ s are drawn in light colours of
+their basins and the cells of K_s in a dark colour; check boxes switch on the
+colours of the components of K_s and the cell boundaries.  The cells are
+stored as integers and the geometry is built in the browser, so the file
+stays small (about 10 bytes per cell).  `lang = :es` gives Spanish labels.
+
+By default three.js r128 is loaded from unpkg.com, so the page needs internet.
+For a room without network pass `three_dir`, a folder holding `three.min.js`
+and `OrbitControls.js` of three.js r128 (from `npm pack three@0.128.0`:
+`package/build/three.min.js`, `package/examples/js/controls/OrbitControls.js`);
+both are then embedded in the page (about 630 kB more).
+Returns `path`.
+"""
+function tower_sphere_html(T::CubicalTower;
+        levels = max(first(T.levels), last(T.levels) - 5):last(T.levels),
+        path::AbstractString = "tower_sphere.html",
+        title::AbstractString = "Certified cubical tower",
+        refine_to::Int = 6, lang::Symbol = :en, three_dir = nothing)
+    levels = sort!(collect(Int, levels))
+    all(in(T.levels), levels) || throw(ArgumentError("levels must be levels of the tower"))
+    smax = last(levels)
+    leaves = NTuple{5,Int}[(Int(c[1]), lv, Int(c[2]), Int(c[3]), k)
+                           for (lv, c, k) in T.leaves if lv <= smax]
+    sort!(leaves; by = r -> r[2])                    # by level, for prefix drawing
+    kb64 = String[]; nK = Int[]; ncomp = Int[]
+    for s in levels
+        ℓ = findfirst(==(s), T.levels); K = T.cells[ℓ]
+        lab, nc = _complex_components(K, s)
+        sizes = zeros(Int, nc); foreach(l -> sizes[l] += 1, lab)
+        rank = invperm(sortperm(sizes; rev = true))
+        push!(kb64, _cells_b64([(Int(c[1]), s, Int(c[2]), Int(c[3]), min(rank[lab[q]], 65535))
+                                for (q, c) in enumerate(K)]))
+        push!(nK, length(K)); push!(ncomp, nc)
+    end
+    okabe = okabe_ito_colors()
+    pal = [c for c in okabe if !(red(c) < 0.05 && green(c) < 0.05 && blue(c) < 0.05)]
+    light(c) = RGB(0.55 + 0.45red(c), 0.55 + 0.45green(c), 0.55 + 0.45blue(c))
+    basin = [light(pal[mod1(k, length(pal))]) for k in 1:max(1, length(T.traps))]
+    comp  = [RGB(0.7red(c), 0.7green(c), 0.7blue(c)) for c in
+             (pal[mod1(k + length(T.traps), length(pal))] for k in 1:length(pal))]
+    es = lang === :es
+    L = (level = es ? "nivel" : "level",
+         cells = es ? "celdas de K" : "cells of K",
+         comps = es ? "componentes" : "components",
+         showc = es ? "colorear componentes" : "colour components",
+         edges = es ? "aristas" : "cell edges",
+         help  = es ? "arrastrar: girar · rueda: zoom" : "drag: rotate · wheel: zoom",
+         nothree = es ? "No se pudo cargar three.js (¿sin internet?). Genera la página con three_dir = ... para incrustarlo." :
+                        "three.js could not be loaded (no internet?). Write the page with three_dir = ... to embed it.")
+    if three_dir === nothing
+        three_tags = """<script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>"""
+    else
+        f1 = joinpath(three_dir, "three.min.js"); f2 = joinpath(three_dir, "OrbitControls.js")
+        (isfile(f1) && isfile(f2)) || throw(ArgumentError("three_dir must contain three.min.js and OrbitControls.js (three.js r128)"))
+        three_tags = "<script>\n" * read(f1, String) * "\n</script>\n<script>\n" * read(f2, String) * "\n</script>"
+    end
+
+    js_levels = "[" * join(levels, ",") * "]"
+    js_K = "[" * join(("\"" * b * "\"" for b in kb64), ",") * "]"
+    html = """
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>$(title)</title>
+<style>
+ body{margin:0;overflow:hidden;background:#ffffff;font-family:Helvetica,Arial,sans-serif}
+ #ui{position:absolute;top:12px;left:12px;background:rgba(255,255,255,0.88);
+     padding:10px 14px;border-radius:8px;font-size:15px;line-height:1.6}
+ #ui h1{font-size:17px;margin:0 0 6px 0}
+ #info{color:#444}
+</style></head><body>
+<div id="ui"><h1>$(title)</h1>
+ <label>$(L.level) s = <b id="sval"></b></label><br>
+ <input type="range" id="slider" min="0" max="$(length(levels)-1)" step="1" value="$(length(levels)-1)" style="width:220px"><br>
+ <label><input type="checkbox" id="ccomp"> $(L.showc)</label><br>
+ <label><input type="checkbox" id="cedge" checked> $(L.edges)</label><br>
+ <span id="info"></span><br><span style="color:#888;font-size:13px">$(L.help)</span>
+</div>
+$(three_tags)
+<script>
+if(typeof THREE==='undefined'||typeof THREE.OrbitControls==='undefined'){
+  document.getElementById('info').innerHTML='<b style="color:#b00">$(L.nothree)</b>';
+  throw new Error('three.js not loaded');}
+const LEVELS = $(js_levels), NK = [$(join(nK, ","))], NCOMP = [$(join(ncomp, ","))];
+const REFINE = $(refine_to);
+const BASIN = [$(join(_rgb_js.(basin), ","))], COMP = [$(join(_rgb_js.(comp), ","))];
+const JCOL = [0.13,0.13,0.16];
+const LEAVES_B64 = "$(_cells_b64(leaves))";
+const K_B64 = $(js_K);
+function dec(b64){const s=atob(b64),u=new Uint8Array(s.length);
+  for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Uint16Array(u.buffer);}
+function fp(f,u,v){switch(f){case 1:return[u,v,1];case 2:return[u,v,-1];case 3:return[1,u,v];
+  case 4:return[-1,u,v];case 5:return[u,1,v];default:return[u,-1,v];}}
+function P(f,u,v){const p=fp(f,u,v),r=Math.hypot(p[0],p[1],p[2]);return[p[0]/r,p[1]/r,p[2]/r];}
+// geometry of a list of cells; returns mesh data, edge data and, for each level,
+// the number of indices / edge vertices up to that level (for prefix drawing)
+function build(cells, colour){
+  const n=cells.length/5; let nq=0;
+  for(let c=0;c<n;c++){const q=1<<Math.max(0,REFINE-cells[5*c+1]);nq+=q*q;}
+  const pos=new Float32Array(12*nq),col=new Float32Array(12*nq),idx=new Uint32Array(6*nq);
+  let ne=0; for(let c=0;c<n;c++){ne+=4*(1<<Math.max(0,REFINE-cells[5*c+1]));}
+  const epos=new Float32Array(6*ne);
+  let vq=0,ve=0; const upto={}, eupto={};
+  for(let c=0;c<n;c++){
+    const f=cells[5*c],lv=cells[5*c+1],i=cells[5*c+2],j=cells[5*c+3],lab=cells[5*c+4];
+    const q=1<<Math.max(0,REFINE-lv),st=2/(1<<lv),h=st/q,u0=-1+i*st,v0=-1+j*st;
+    const rgb=colour(lab);
+    for(let a=0;a<q;a++)for(let b=0;b<q;b++){
+      const u=u0+a*h,v=v0+b*h,cs=[P(f,u,v),P(f,u+h,v),P(f,u+h,v+h),P(f,u,v+h)];
+      for(let k=0;k<4;k++){pos.set(cs[k],12*vq+3*k);col.set(rgb,12*vq+3*k);}
+      const o=4*vq,A=cs[0],B=cs[1],C=cs[2];
+      const nx=(B[1]-A[1])*(C[2]-A[2])-(B[2]-A[2])*(C[1]-A[1]),ny=(B[2]-A[2])*(C[0]-A[0])-(B[0]-A[0])*(C[2]-A[2]),
+            nz=(B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]);
+      idx.set(nx*A[0]+ny*A[1]+nz*A[2]>0?[o,o+1,o+2,o,o+2,o+3]:[o,o+2,o+1,o,o+3,o+2],6*vq); vq++;}
+    for(let side=0;side<4;side++)for(let a=0;a<q;a++){
+      let A,B; const t0=a*h,t1=(a+1)*h;
+      if(side==0){A=[u0+t0,v0];B=[u0+t1,v0];} else if(side==1){A=[u0+st,v0+t0];B=[u0+st,v0+t1];}
+      else if(side==2){A=[u0+t0,v0+st];B=[u0+t1,v0+st];} else {A=[u0,v0+t0];B=[u0,v0+t1];}
+      const pa=P(f,A[0],A[1]),pb=P(f,B[0],B[1]);
+      epos.set([1.002*pa[0],1.002*pa[1],1.002*pa[2],1.002*pb[0],1.002*pb[1],1.002*pb[2]],6*ve); ve++;}
+    upto[lv]=6*vq; eupto[lv]=2*ve;}
+  return {pos,col,idx,epos,upto,eupto};}
+function meshOf(d){const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(d.pos,3));
+  g.setAttribute('normal',new THREE.BufferAttribute(d.pos,3));
+  g.setAttribute('color',new THREE.BufferAttribute(d.col,3));
+  g.setIndex(new THREE.BufferAttribute(d.idx,1));
+  return new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));}
+function edgesOf(d){const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(d.epos,3));
+  return new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:0.3}));}
+
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0xffffff);
+const camera=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,0.1,100);
+camera.up.set(0,0,1); camera.position.set(3.2,2.4,1.6);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const controls=new THREE.OrbitControls(camera,renderer.domElement); controls.enableDamping=true;
+scene.add(new THREE.AmbientLight(0xffffff,0.78));
+const light=new THREE.DirectionalLight(0xffffff,0.3); camera.add(light); scene.add(camera);
+
+const leavesD=build(dec(LEAVES_B64),lab=>BASIN[(lab-1)%BASIN.length]);
+const leafMesh=meshOf(leavesD), leafEdges=edgesOf(leavesD);
+scene.add(leafMesh); scene.add(leafEdges);
+const K=[]; // per level: {dark, comp, edges}
+for(let l=0;l<LEVELS.length;l++){
+  const cells=dec(K_B64[l]);
+  const dd=build(cells,lab=>JCOL), dc=build(cells,lab=>COMP[(lab-1)%COMP.length]);
+  const o={dark:meshOf(dd),comp:meshOf(dc),edges:edgesOf(dd)};
+  scene.add(o.dark); scene.add(o.comp); scene.add(o.edges); K.push(o);}
+function prefix(map,s){let v=0;for(const k in map){if(+k<=s)v=Math.max(v,map[k]);}return v;}
+const slider=document.getElementById('slider'),ccomp=document.getElementById('ccomp'),
+      cedge=document.getElementById('cedge');
+function update(){const l=+slider.value,s=LEVELS[l];
+  document.getElementById('sval').textContent=s;
+  leafMesh.geometry.setDrawRange(0,prefix(leavesD.upto,s));
+  leafEdges.geometry.setDrawRange(0,prefix(leavesD.eupto,s));
+  leafEdges.visible=cedge.checked;
+  K.forEach((o,m)=>{o.dark.visible=(m==l)&&!ccomp.checked;o.comp.visible=(m==l)&&ccomp.checked;
+                    o.edges.visible=(m==l)&&cedge.checked;});
+  document.getElementById('info').textContent=
+    NK[l]+' $(L.cells)_'+s+' · '+NCOMP[l]+' $(L.comps)';}
+slider.oninput=update; ccomp.onchange=update; cedge.onchange=update; update();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);});
+(function anim(){requestAnimationFrame(anim);controls.update();renderer.render(scene,camera);})();
+</script></body></html>
+"""
+    open(path, "w") do io
+        write(io, html)
+    end
+    return path
+end
+
+export tower_sphere_html

@@ -1016,4 +1016,16 @@ using Colors
         @test_throws ArgumentError tower_raster(T; chart = :polar)
     end
 
+@testset "§21f tower_sphere_html" begin
+    T = cubical_tower(ComplexF64[1, 0, 0, 2], ComplexF64[0, 0, 3, 0]; levels = 5)
+    p = tower_sphere_html(T; levels = 3:5, path = joinpath(mktempdir(), "t.html"), lang = :es)
+    s = read(p, String)
+    @test startswith(s, "<!DOCTYPE html>")
+    @test occursin("const LEVELS = [3,4,5]", s)
+    @test occursin("unpkg.com/three@0.128.0", s)
+    @test occursin("nivel", s)
+    @test_throws ArgumentError tower_sphere_html(T; levels = 3:6, path = joinpath(mktempdir(), "u.html"))
+    @test_throws ArgumentError tower_sphere_html(T; path = joinpath(mktempdir(), "v.html"), three_dir = mktempdir())
+end
+
 end

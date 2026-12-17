@@ -78,6 +78,7 @@ Add `colorblind = true` to any function for the Okabe–Ito accessible palette.
 | `uncertainty_fraction` | Uncertainty exponent from random pairs of points on the sphere |
 | `tower_sphere_portrait` | Pictures of the tower on the sphere (needs a Makie backend) |
 | `tower_raster`, `tower_soundness`, `tower_growth` | Raster of the tower in an affine or log chart; empirical test of the certificate; growth exponents |
+| `tower_sphere_html` | Self-contained HTML page (three.js) with the tower on a rotatable sphere and a level slider, for talks |
 | `topological_pressure`, `pressure_tree` | Pressure P(t) of −t log f^# from preimage trees |
 | `bowen_dimension` | Zero of the pressure: dim_H J for hyperbolic maps |
 | `escape_rate` | Area of the points not yet captured after n steps and its decay rate (≈ P(2)) |
