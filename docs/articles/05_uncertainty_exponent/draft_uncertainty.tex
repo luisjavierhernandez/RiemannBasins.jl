@@ -594,11 +594,11 @@ exponents $\alpha(\lambda_0,r)$ on parameter discs; numerical study.}
 \label{sec:experiments}
 
 All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins2026}
-(\S21 for the towers, \S15 for the centre estimates) and the scripts in
+(\S21 for the towers, \S22 for pressure and escape rate, \S15 for the centre estimates) and the scripts in
 its folder \texttt{scripts/}; the data are in the folder \texttt{data/} of
 this article in the repository.  The tower is built
 with the numerical certificate of version 1.1 ($3\times3$ samples per cell,
-margin $2$, $r_{\mathrm{cap}}=0.05$; Section~\ref{sec:algorithms}).  We
+margin $2$, $r_{\mathrm{cap}}=0.05$; Section~\ref{sec:algorithms}; the default of version 1.2 is $r_{\mathrm{cap}}=0.5$).  We
 write $N_s$ for the number of cells of $K_s$, $N^{\mathrm{mix}}_s$ for the
 number of cells with samples in two different basins (these certainly meet
 $J$, so $N^{\mathrm{mix}}_s\le N_s(J)\le N_s$), and $A_s=\area(K_s)$, which
