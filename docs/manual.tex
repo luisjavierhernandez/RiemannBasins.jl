@@ -1359,6 +1359,51 @@ tower_sphere_portrait(T; levels = [4, 6, 8], components = true,
 \includegraphics[width=\textwidth]{figures/towers/tower_sphere_mcmullen.png}
 \end{center}
 
+\subsection{Interactive picture for talks: \fn{tower\_sphere\_html}}
+
+\begin{lstlisting}
+tower_sphere_html(T; levels = (last(T.levels) - 5):last(T.levels),
+    path = "tower_sphere.html", title = "Certified cubical tower",
+    refine_to = 6, lang = :en, three_dir = nothing)
+\end{lstlisting}
+
+Writes a self-contained HTML page with the tower on the sphere, which any
+browser opens without \pkg{Julia}: dragging rotates the sphere and the wheel
+zooms.  A slider selects the level $s$ among \texttt{levels}; as in
+\fn{tower\_sphere\_portrait}, the certified leaves of level $\le s$ are drawn in
+light colours of their basins and $K_s$ in a dark colour, so the tower can be
+seen shrinking towards $J$.  Two check boxes colour the components of $K_s$
+and show the cell boundaries, and a line gives $N_s$ and $\beta_0(K_s)$.
+\texttt{lang = :es} gives Spanish labels.  The cells are stored as integers
+(face, level, $i$, $j$, label) and the geometry is built in the browser,
+about $10$ bytes per cell: Newton's method on $z^3-1$ with levels $4$--$9$
+gives a page of $3.9$\,MB, the McMullen map with levels $5$--$10$ one of
+$9.3$\,MB (about $3$\,MB together once zipped).  The function needs no
+\pkg{Makie}.
+
+The page is drawn with \pkg{three.js} r128.  By default it is loaded from
+\texttt{unpkg.com}, so the page needs internet, and shows a warning if it
+cannot be loaded.  For a talk without network pass \texttt{three\_dir}, a
+folder holding \texttt{three.min.js} and \texttt{OrbitControls.js}; both are
+then embedded in the page (about $630$\,kB more).  The repository keeps them
+in \texttt{docs/figures/towers/three\_r128}, and the script
+\texttt{scripts/tower\_sphere\_html.jl} writes the two pages below with them.
+
+\begin{lstlisting}
+T = cubical_tower(ComplexF64[1, 0, 0, 2],
+                  ComplexF64[0, 0, 3, 0]; levels = 9)
+tower_sphere_html(T; levels = 4:9, path = "newton.html",
+                  title = "Newton z^3 - 1", lang = :es,
+                  three_dir = "docs/figures/towers/three_r128")
+\end{lstlisting}
+
+\begin{center}
+\includegraphics[width=\textwidth]{figures/towers/tower_sphere_html.png}\\
+{\small Two pages in a browser: Newton's method on $z^3-1$ at level $9$
+(left) and $z^4+0.001/z^4$ at level $7$ with its five components coloured
+(right).}
+\end{center}
+
 \subsection{Utilities: \fn{tower\_raster}, \fn{tower\_soundness}, \fn{tower\_growth}}
 
 \begin{lstlisting}
@@ -1699,7 +1744,7 @@ Working directly in CIE $L^*a^*b^*$ and modulating $L^*$ alone guarantees:
 
 All exported functions and types of version~1.1.0, grouped by topic, and
 the functions added after it (\fn{tower\_component\_betti},
-\fn{uncertainty\_fraction}, \fn{tower\_sphere\_portrait}, the tower
+\fn{uncertainty\_fraction}, \fn{tower\_sphere\_portrait}, \fn{tower\_sphere\_html}, the tower
 utilities and the functions of Section~\ref{sec:pressure}).
 Coefficients are always given constant term first
 (Section~\ref{sec:coefficients}).
@@ -1770,6 +1815,7 @@ Function / type & Purpose \\
 \fn{tower\_component\_betti} & $\beta_1$ of each component, with a persistence filter.\\
 \fn{uncertainty\_fraction} & Uncertainty exponent from random pairs on the sphere.\\
 \fn{tower\_sphere\_portrait} & Pictures of the tower on the sphere (any \pkg{Makie} backend).\\
+\fn{tower\_sphere\_html} & Rotatable page with the tower and a level slider, for talks.\\
 \fn{tower\_raster} & Raster of $K_s$ and of the basins in an affine or logarithmic chart.\\
 \fn{tower\_soundness} & Empirical test of the certificate (wrongly certified points).\\
 \fn{tower\_growth} & Growth exponents of $N_s$, $N^{\mathrm{mix}}_s$ and $\beta_0(K_s)$.\\
