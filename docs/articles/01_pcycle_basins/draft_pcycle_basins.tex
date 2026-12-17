@@ -45,8 +45,9 @@
 \newcommand{\Pone}{\mathbf{P}^1(\C)}
 \newcommand{\Poneplus}{\mathbf{P}^{1+}(\C)}
 \newcommand{\fsh}{f^{\#}}
-\newcommand{\Ff}{F(f)}
-\newcommand{\Jf}{J(f)}
+\newcommand{\Ff}{\mathcal{F}(f)}
+\newcommand{\Jf}{\mathcal{J}(f)}
+\newcommand{\Jac}{\operatorname{Jac}}
 \newcommand{\Bf}{B_f}
 \newcommand{\Bfp}{B_f^{(p)}}
 \newcommand{\Bfzero}{B_f^0}
@@ -460,17 +461,17 @@ in~\eqref{eq:lyapunov} vanishes.
 A point $z_0=[z:t]\in\Pone$ is a \emph{critical point} of $f=\hpair$ of
 degree $d\geq 1$ if the Jacobian determinant
 \[
-  J(z,t) = \frac{\partial F}{\partial z}\,\frac{\partial G}{\partial t}
+  \Jac(z,t) = \frac{\partial F}{\partial z}\,\frac{\partial G}{\partial t}
          - \frac{\partial F}{\partial t}\,\frac{\partial G}{\partial z}
 \]
 vanishes at $(z,t)$.
 \end{definition}
 
-The polynomial $J$ is homogeneous of degree $2d-2$ and not identically
+The polynomial $\Jac$ is homogeneous of degree $2d-2$ and not identically
 zero, so $f$ has exactly $2d-2$ critical points counted with
 multiplicity.  Euler's identity gives
 \[
-  d\,W_z = t\,J, \qquad d\,W_t = -z\,J,
+  d\,W_z = t\,\Jac, \qquad d\,W_t = -z\,\Jac,
 \]
 so away from $\infty$ the critical points are the zeros of $W_z$, and
 away from $0$ the zeros of $W_t$; the factor $t$ explains why $W_z$
@@ -792,22 +793,22 @@ Let $[a:b]$ be a fixed point of $f=\hpair$ of degree $d$, and let
 $\mu\neq0$ be the scalar defined by $(F,G)(a,b)=\mu\,(a,b)$.
 Then its multiplier is
 \[
-  \lambda = \frac{J(a,b)}{d\cdot\mu^{2}},
+  \lambda = \frac{\Jac(a,b)}{d\cdot\mu^{2}},
 \]
-where $J$ is the Jacobian determinant of Definition~\ref{def:critical}.
+where $\Jac$ is the Jacobian determinant of Definition~\ref{def:critical}.
 The right-hand side does not depend on the representative $(a,b)$.
 \end{proposition}
 
 \begin{proof}
 Let $H=(F,G)$.  By Euler's identity $DH(a,b)\,(a,b)^{T}=d\,H(a,b)=d\cdot\mu\,(a,b)^{T}$,
 so $(a,b)$ is an eigenvector of $DH(a,b)$ with eigenvalue $d\cdot\mu$; let
-$\nu$ be the other eigenvalue, so that $J(a,b)=\det DH(a,b)=d\cdot\mu\nu$.
+$\nu$ be the other eigenvalue, so that $\Jac(a,b)=\det DH(a,b)=d\cdot\mu\nu$.
 The tangent space of $\Pone$ at $[a:b]$ is $\C^2/\langle(a,b)\rangle$,
 and since $f$ is induced by $H$ followed by the projection, which near
 $H(a,b)=\mu(a,b)$ rescales by $\mu^{-1}$, the derivative of $f$ at the
 fixed point is the map induced by $\mu^{-1}DH(a,b)$ on this quotient,
-that is, multiplication by $\nu/\mu = J(a,b)/(d\cdot\mu^2)$.  Replacing $(a,b)$
-by $s(a,b)$ multiplies $J$ by $s^{2d-2}$ and $\mu$ by $s^{d-1}$.
+that is, multiplication by $\nu/\mu = \Jac(a,b)/(d\cdot\mu^2)$.  Replacing $(a,b)$
+by $s(a,b)$ multiplies $\Jac$ by $s^{2d-2}$ and $\mu$ by $s^{d-1}$.
 \end{proof}
 
 \begin{theorem}[{\cite[Lemma~9.1, Thm.~9.2]{Milnor1990}}]\label{thm:index}
@@ -1405,7 +1406,7 @@ has infinitely many bounded complementary components
   using RiemannBasins
   num = complex([-1.0, 0.0, 1.0]);  den = complex([1.0])
   print_critical_orbit_summary(num, den)
-  # → P = 2 (superattracting 2-cycle, c = 0.0)
+  # → P = 2 (superattracting 2-cycle, χ = 0.0)
   basin_portrait_pcycle(num, den, 2; iter=400, show_plot=true)
 \end{verbatim}
 \end{example}
@@ -1608,7 +1609,7 @@ each element of the 3-cycle, together with the basin of $\infty$.
       end
   num = complex([c, 0.0, 1.0]);  den = complex([1.0])
   print_critical_orbit_summary(num, den)
-  # → P = 3 (superattracting 3-cycle, c = 0.0)
+  # → P = 3 (superattracting 3-cycle, χ = 0.0)
   basin_portrait_pcycle(num, den, 3; iter=400, show_plot=true)
 \end{verbatim}
 \end{example}
