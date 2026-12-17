@@ -76,6 +76,10 @@ Add `colorblind = true` to any function for the Okabe–Ito accessible palette.
 | `tower_betti`, `tower_persistence` | Betti numbers of the tower (Euler and Alexander duality) and their persistence |
 | `tower_component_betti` | First Betti number of each component of the tower, with a persistence filter |
 | `uncertainty_fraction` | Uncertainty exponent from random pairs of points on the sphere |
+| `tower_sphere_portrait` | Pictures of the tower on the sphere (needs a Makie backend) |
+| `topological_pressure`, `pressure_tree` | Pressure P(t) of −t log f^# from preimage trees |
+| `bowen_dimension` | Zero of the pressure: dim_H J for hyperbolic maps |
+| `escape_rate` | Area of the points not yet captured after n steps and its decay rate (≈ P(2)) |
 
 ---
 

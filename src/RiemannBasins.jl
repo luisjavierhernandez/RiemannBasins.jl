@@ -4206,6 +4206,9 @@ export ParameterPlaneData, parameter_plane, parameter_portrait, bad_parameter_ar
 # §21  Certified cubical towers (articles 05 and 06)
 include("tower.jl")
 
+# §22  Hyperbolic maps: pressure, Bowen dimension, escape rate (article 05)
+include("hyperbolic.jl")
+
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Precompilation workload — reduces TTFX (time-to-first-execution)

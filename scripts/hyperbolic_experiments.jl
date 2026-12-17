@@ -49,88 +49,8 @@ function write_csv(name, header, rows)
     println("  wrote ", joinpath(OUT, name))
 end
 
-# ---------------------------------------------------------------------------
-# Preimage tree.  Level n holds the d^n preimages y of z0 under f^n with
-# L(y) = log (f^n)^#(y) = log f^#(y) + L(f(y)).  Preimages of z: roots of
-# p(y) − z q(y) (affine chart); a missing root (degree drop) is ∞.
-function preimages(cn, cd, d, z::ComplexF64)
-    c = abs(z) <= 1 ? cn .- z .* cd : cn ./ z .- cd
-    P = Polynomial(c)
-    r = degree(P) >= 1 ? roots(P) : ComplexF64[]
-    pts = Tuple{ComplexF64,ComplexF64}[(ComplexF64(y), complex(1.0)) for y in r]
-    while length(pts) < d
-        push!(pts, (complex(1.0), complex(0.0)))
-    end
-    return pts
-end
-
-function pressure_tree(num, den, z0; nmax::Int, ts)
-    cn, cd, d = RB._pad_pair(ComplexF64.(num), ComplexF64.(den))
-    pts = [ (ComplexF64(z0), complex(1.0)) ]
-    L   = [0.0]
-    logZ = zeros(nmax + 1, length(ts))       # row n+1: level n
-    for n in 1:nmax
-        newpts = Vector{Tuple{ComplexF64,ComplexF64}}(undef, d * length(pts))
-        newL   = Vector{Float64}(undef, d * length(pts))
-        Threads.@threads for i in eachindex(pts)
-            z, t = pts[i]
-            zz = abs(t) > 1e-300 ? z / t : complex(Inf)
-            pre = isfinite(zz) ? preimages(cn, cd, d, zz) :
-                                 [(y, complex(1.0)) for y in roots(Polynomial(cd))]
-            while length(pre) < d; push!(pre, (complex(1.0), complex(0.0))); end
-            for (j, y) in enumerate(pre[1:d])
-                k = (i - 1) * d + j
-                newpts[k] = y
-                newL[k] = log(max(RB._sph_deriv_hom(cn, cd, d, y[1], y[2]), 1e-300)) + L[i]
-            end
-        end
-        pts, L = newpts, newL
-        for (q, t) in enumerate(ts)
-            m = maximum(-t .* L)
-            logZ[n + 1, q] = m + log(sum(exp.(-t .* L .- m)))
-        end
-        @printf("    level %2d: %8d preimages\n", n, length(pts))
-    end
-    return logZ
-end
-
-# zero of a function given on a grid (linear interpolation)
-function grid_zero(ts, P)
-    for k in 1:length(ts) - 1
-        if P[k] >= 0 && P[k+1] < 0
-            return ts[k] + P[k] * (ts[k+1] - ts[k]) / (P[k] - P[k+1])
-        end
-    end
-    return NaN
-end
-
-# ---------------------------------------------------------------------------
-# Escape rate from the centres of the cubic subdivision of level s.
-function escape_areas(num, den; s::Int, nmax::Int = 60, period::Int = 1)
-    cn, cd, _ = RB._pad_pair(ComplexF64.(num), ComplexF64.(den))
-    gn, gd = period == 1 ? (cn, cd) : RB._rational_iterate(cn, cd, period)
-    gn, gd, dg = RB._pad_pair(gn, gd)
-    _, infixed, fl = fixed_points(gn, gd)
-    cand = Tuple{ComplexF64,ComplexF64}[fl...]
-    infixed && push!(cand, (complex(1.0), complex(0.0)))
-    traps = filter(tr -> tr.radius > 0, RB._trapping_discs(gn, gd, cand))
-    hpair = RB._pair_of_functions(cn, cd)            # iterate f, not g
-    pts = RB._cubic_sphere_points(s); w = RB._cubic_sphere_weights(s)
-    entry = fill(typemax(Int), length(pts))
-    Threads.@threads for q in eachindex(pts)
-        x = RB._homogeneous_normalize(RB._sphere_to_homogeneous(pts[q]))
-        for n in 0:nmax
-            # V = union of the trapping discs of g = f^p (around the points of
-            # the attracting cycles); n = first time the f-orbit enters V
-            if RB._in_trap(traps, x) > 0
-                entry[q] = n; break
-            end
-            x = RB._homogeneous_normalize(RB._rational_function(hpair, x))
-        end
-    end
-    area = [sum(w[q] for q in eachindex(w) if entry[q] > n; init = 0.0) for n in 0:nmax]
-    return area
-end
+# Pressure trees and escape areas: functions of the package (§22,
+# src/hyperbolic.jl): pressure_tree, escape_rate.
 
 function fit_slope(ns, ys)
     A = [ones(length(ns)) ns]
@@ -163,7 +83,7 @@ for (name, num, den, period, z0, npre) in cases
     dim_box = fit_slope(S.levels[sel], S.N_mixed[sel] .* 1.0) / log(2)
     alpha_A = -fit_slope(S.levels[sel], S.area[sel]) / log(2)
     # pressure
-    t = @elapsed logZ = pressure_tree(num, den, z0; nmax = npre, ts = ts)
+    t = @elapsed logZ = pressure_tree(num, den; nmax = npre, ts = ts, z0 = z0).logZ
     @printf("  pressure tree (n = %d) in %.1f s\n", npre, t)
     # averaged over M levels: P_n(t) oscillates with the combinatorics of J
     # (period 3 for the rabbit, whose fixed point α has rotation number 1/3)
@@ -172,14 +92,14 @@ for (name, num, den, period, z0, npre) in cases
     Pn1 = (logZ[end-1, :] .- logZ[end-1-M, :]) ./ M
     write_csv("E_$(name)_pressure.csv", ["t", "P_n", "P_nminus1"],
               [(ts[k], Pn[k], Pn1[k]) for k in eachindex(ts)])
-    δ  = grid_zero(ts, Pn); δ1 = grid_zero(ts, Pn1)
+    δ  = RB._grid_zero(ts, Pn); δ1 = RB._grid_zero(ts, Pn1)
     k2 = findfirst(≈(2.0), ts)
     P2 = Pn[k2]
     dP(k) = (Pn[k+1] - Pn[k-1]) / (ts[k+1] - ts[k-1])
     kδ = argmin(abs.(ts .- δ))
     χδ = -dP(kδ); χ2 = -dP(k2)
     # escape rate
-    t = @elapsed area = escape_areas(num, den; s = ESC_LEVEL, period = period)
+    t = @elapsed area = escape_rate(num, den; level = ESC_LEVEL, nmax = 60, period = period).area
     @printf("  escape areas (level %d) in %.1f s\n", ESC_LEVEL, t)
     write_csv("E_$(name)_escape.csv", ["n", "area_E_n"], [(n - 1, area[n]) for n in eachindex(area)])
     cellA = 4π / (6 * 4^ESC_LEVEL)

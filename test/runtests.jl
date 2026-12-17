@@ -979,4 +979,20 @@ using Colors
         @test_throws ArgumentError tower_component_betti(T; level = 11)
     end
 
+    @testset "§22 pressure, Bowen dimension, escape rate" begin
+        z2n, z2d = ComplexF64[0, 0, 1], ComplexF64[1, 0, 0]
+        r = topological_pressure(z2n, z2d; nmax = 10, ts = [0.0, 1.0, 2.0])
+        @test r.P ≈ [log(2), 0.0, -log(2)] atol = 1e-8        # P(t) = (1 − t) log 2
+        @test abs(bowen_dimension(z2n, z2d; nmax = 10) - 1) < 1e-6
+        tr = pressure_tree(z2n, z2d; nmax = 4, ts = [0.0])
+        @test tr.logZ[:, 1] ≈ (0:4) .* log(2)                  # 2ⁿ preimages
+        e = escape_rate(z2n, z2d; level = 6, nmax = 30)
+        @test e.area[1] <= 4π + 1e-9
+        @test issorted(e.area; rev = true)
+        @test abs(e.rate + log(2)) < 0.1                       # P(2) = −log 2
+        nw, dw = ComplexF64[1, 0, 0, 2], ComplexF64[0, 0, 3, 0]
+        @test abs(topological_pressure(nw, dw; nmax = 7, ts = [0.0]).P[1] - log(3)) < 1e-6
+        @test_throws ArgumentError topological_pressure(z2n, z2d; nmax = 3, window = 5)
+    end
+
 end
