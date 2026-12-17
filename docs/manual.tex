@@ -253,6 +253,19 @@ cube roots of unity $1,\,\omega,\,\omega^2$ with $\omega = e^{2\pi i/3}$.
 It depends on the registered packages
 \pkg{Polynomials.jl} (v3+), \pkg{Colors.jl}, and \pkg{Plots.jl}.
 
+\paragraph{Optional graphics packages}  Two package extensions load
+automatically when their trigger package is loaded; neither is installed
+with \pkg{RiemannBasins.jl}:
+\begin{itemize}
+\item \pkg{GLMakie} (interactive OpenGL windows), for\\
+  \fn{basin\_relief\_3d\_makie} and \fn{basin\_sphere\_portrait\_3d};
+\item any \pkg{Makie} backend, \pkg{CairoMakie} (static PNG, PDF and SVG
+  files, no window or OpenGL) or \pkg{GLMakie}: \fn{tower\_sphere\_portrait}.
+\end{itemize}
+Install them once in your default environment, for example
+\texttt{Pkg.add("CairoMakie")}, and load them before calling these
+functions (\texttt{using CairoMakie}).
+
 \paragraph{From a local clone (development mode)}
 \begin{lstlisting}
 # In the Julia REPL, activate the package environment:
@@ -1304,6 +1317,48 @@ r = uncertainty_fraction(ComplexF64[1, 0, 0, 2],
 r.alpha                 # about 0.555
 \end{lstlisting}
 
+\subsection{Pictures of the tower on the sphere: \fn{tower\_sphere\_portrait}}
+
+\begin{lstlisting}
+tower_sphere_portrait(T; levels = [last(T.levels)],
+    components = false, edges = true,
+    azimuth = 0.3pi, elevation = 0.12pi,
+    show_plot = true, savepath = "",
+    px_per_unit = 2, panel_size = 420, titles = true)
+\end{lstlisting}
+
+Draws a certified tower on the sphere, one panel per level in
+\texttt{levels}: each certified leaf of level $\le s$ in a light colour of its
+basin, the cells of $K_s$ in a dark colour (or one colour per component with
+\texttt{components = true}) and, with \texttt{edges = true}, the boundaries of
+all cells.  The large certified cells far from $J$ and the small cells next
+to it show the adaptivity of the tower.  The view direction is given by
+\texttt{azimuth} and \texttt{elevation} (radians); only the hemisphere facing
+the viewer is drawn.  Requires a \pkg{Makie} backend (installation
+section); returns a \pkg{Makie} \texttt{Figure}.  The script
+\texttt{scripts/tower\_sphere\_figures.jl} draws the two examples below.
+
+\begin{lstlisting}
+using CairoMakie, RiemannBasins
+T = cubical_tower(ComplexF64[1, 0, 0, 2],
+                  ComplexF64[0, 0, 3, 0]; levels = 8)
+tower_sphere_portrait(T; levels = [4, 6, 8], show_plot = false,
+                      savepath = "tower_sphere_newton.png")
+# McMullen z^4 + 0.001/z^4: the circles of J lie in the
+# southern hemisphere, so look from below
+num = zeros(ComplexF64, 9); num[1] = 0.001; num[9] = 1
+den = zeros(ComplexF64, 9); den[5] = 1
+T = cubical_tower(num, den; levels = 8)
+tower_sphere_portrait(T; levels = [4, 6, 8], components = true,
+                      elevation = -0.3pi, show_plot = false,
+                      savepath = "tower_sphere_mcmullen.png")
+\end{lstlisting}
+
+\begin{center}
+\includegraphics[width=\textwidth]{figures/towers/tower_sphere_newton.png}\\[4pt]
+\includegraphics[width=\textwidth]{figures/towers/tower_sphere_mcmullen.png}
+\end{center}
+
 \clearpage
 % ------------------------------------------------------------
 \section{Examples}
@@ -1542,8 +1597,8 @@ Working directly in CIE $L^*a^*b^*$ and modulating $L^*$ alone guarantees:
 % ------------------------------------------------------------
 
 All exported functions and types of version~1.1.0, grouped by topic, and
-the two functions added after it (\fn{tower\_component\_betti},
-\fn{uncertainty\_fraction}).
+the functions added after it (\fn{tower\_component\_betti},
+\fn{uncertainty\_fraction}, \fn{tower\_sphere\_portrait}).
 Coefficients are always given constant term first
 (Section~\ref{sec:coefficients}).
 
@@ -1602,6 +1657,7 @@ Function / type & Purpose \\
 \fn{tower\_persistence} & Ranks of the maps induced by the inclusions.\\
 \fn{tower\_component\_betti} & $\beta_1$ of each component, with a persistence filter.\\
 \fn{uncertainty\_fraction} & Uncertainty exponent from random pairs on the sphere.\\
+\fn{tower\_sphere\_portrait} & Pictures of the tower on the sphere (any \pkg{Makie} backend).\\
 \bottomrule
 \end{tabular}
 \end{center}
