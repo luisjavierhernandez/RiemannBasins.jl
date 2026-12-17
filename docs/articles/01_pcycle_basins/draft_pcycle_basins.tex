@@ -749,7 +749,7 @@ attracting period (if any), and computes the Lyapunov constant.
 \State \textbf{Step 5: Lyapunov constant.}
   Compute
   \[
-    c = \exp\!\biggl(\frac{1}{p}\sum_{k=0}^{p-1}
+    \chi = \exp\!\biggl(\frac{1}{p}\sum_{k=0}^{p-1}
                      \log\max(\fsh(y_k),\,10^{-300})\biggr),
   \]
   using the two-chart formula~\eqref{eq:sphderiv_hom}.
@@ -763,7 +763,7 @@ attracting period (if any), and computes the Lyapunov constant.
   \end{itemize}
 
 \State \Return list of structs
-  $(\phi_j, \mathrm{label}, p, \{y_0,\ldots,y_{p-1}\}, c)$.
+  $(\phi_j, \mathrm{label}, p, \{y_0,\ldots,y_{p-1}\}, \chi)$.
 \end{algorithmic}
 \end{algorithm}
 
