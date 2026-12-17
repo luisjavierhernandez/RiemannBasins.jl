@@ -1359,6 +1359,107 @@ tower_sphere_portrait(T; levels = [4, 6, 8], components = true,
 \includegraphics[width=\textwidth]{figures/towers/tower_sphere_mcmullen.png}
 \end{center}
 
+\subsection{Utilities: \fn{tower\_raster}, \fn{tower\_soundness}, \fn{tower\_growth}}
+
+\begin{lstlisting}
+tower_raster(T, s = last(T.levels); chart = :affine,
+             xlims = nothing, ylims = nothing,
+             width = 600, height = 600)
+tower_soundness(T; npts = 100_000, seed = 1, maxiter = 3000)
+tower_growth(T; from = first(T.levels) + 3)
+\end{lstlisting}
+
+\fn{tower\_raster} samples level $s$ of the tower on a pixel grid of a chart:
+\texttt{chart = :affine} uses $z=x+iy$, and \texttt{chart = :log} uses
+$z=e^{y+ix}$, so that $x=\arg z$ and $y=\log|z|$; in the logarithmic chart
+the circles of a McMullen map are horizontal lines.  It returns two
+$\texttt{height}\times\texttt{width}$ matrices of bytes, \texttt{component}
+(rank of the component of $K_s$ containing the pixel, $1$ for the largest,
+or $0$ in a certified leaf) and \texttt{basin} (attractor of the leaf, $0$
+inside $K_s$), with row $1$ at the top.
+
+\fn{tower\_soundness} tests the numerical certificate: it draws random points
+in the certified leaves and iterates them without any certificate until they
+enter a trapping disc; \texttt{wrong} counts the points that end in another
+basin than the one certified for their leaf.  Since small leaves near $J$ are
+the most numerous, the test concentrates where errors would occur.  It was
+used to choose the default \texttt{rcap = 0.5} (Section~\ref{sec:towers}).
+
+\fn{tower\_growth} returns the least-squares slopes, over the levels
+$s\ge\texttt{from}$, of $\log_2N_s$, $\log_2N^{\mathrm{mix}}_s$ and
+$\log_2\beta_0(K_s)$, with the local slopes.  For hyperbolic maps the first two
+estimate $\dim_BJ$; for the Cantor sets of circles of $z^n+\lambda/z^n$ the
+third estimates $\log2/\log n$.
+
+\begin{lstlisting}
+T = cubical_tower(ComplexF64[1, 0, 0, 2],
+                  ComplexF64[0, 0, 3, 0]; levels = 8)
+tower_growth(T; from = 5).slope_N_mixed   # about 1.44
+tower_soundness(T).wrong                  # 0
+R = tower_raster(T; width = 400, height = 400)
+R.basin                                   # 1, 2, 3 or 0 (in K_8)
+\end{lstlisting}
+
+% ------------------------------------------------------------
+\section{Hyperbolic Maps: Pressure, Bowen Dimension, Escape Rate}
+\label{sec:pressure}
+% ------------------------------------------------------------
+
+For a hyperbolic rational map $f$ of degree $d$ and $t\ge0$ the
+\emph{topological pressure} of $-t\log f^\#$ is
+\[
+  P(t)=\lim_{n\to\infty}\frac1n\log Z_n(t),\qquad
+  Z_n(t)=\sum_{y\in f^{-n}(z_0)}\bigl((f^n)^\#(y)\bigr)^{-t},
+\]
+for any $z_0$ away from the closure of the postcritical set.  $P$ is convex
+and strictly decreasing, $P(0)=\log d$, and its unique zero $\delta$ is the
+Hausdorff (and box) dimension of $J(f)$ (Bowen, Ruelle).  The area of the
+points that have not entered the trapping discs after $n$ iterations decays
+like $e^{nP(2)}$.
+
+\begin{lstlisting}
+pressure_tree(num, den; nmax = 14, ts = 0:0.02:2.5, z0 = nothing)
+topological_pressure(num, den; nmax = 14, window = 6,
+                     ts = 0:0.02:2.5, z0 = nothing)
+bowen_dimension(num, den; nmax = 14, window = 6, z0 = nothing,
+                tmax = 2.5, dt = 0.005)
+escape_rate(num, den; level = 8, nmax = 60, period = 1,
+            fit = nothing)
+\end{lstlisting}
+
+\fn{pressure\_tree} builds the tree of the $d^n$ preimages of $z_0$, solving
+$F(y)-z\,G(y)=0$ at each step, accumulates
+$\log(f^n)^\#(y)=\log f^\#(y)+\log(f^{n-1})^\#(f(y))$, and returns
+$\log Z_n(t)$ for $n=0,\dots,\texttt{nmax}$ and $t$ in \texttt{ts}.
+\fn{topological\_pressure} estimates
+$P(t)\approx(\log Z_n-\log Z_{n-w})/w$ with $n=\texttt{nmax}$ and
+$w=\texttt{window}$: averaging over $w$ levels removes oscillations whose
+period divides $w$ (period $3$ for Douady's rabbit).  It also returns
+\texttt{delta}, the zero of $P$, and \texttt{entropy}$=P(0)$, which must be
+$\log d$.  \fn{bowen\_dimension} returns only $\delta$.  The default $z_0$ is
+the repelling fixed point of largest multiplier; the limit does not depend on
+$z_0$, but the speed of convergence does (for Newton's method on $z^3-1$ a
+generic point such as $0.4+0.3i$ is better than $\infty$).
+
+\fn{escape\_rate} computes the area of
+$E_n=\{x: f^k(x)\notin V,\ 0\le k\le n\}$, where $V$ is the union of the
+trapping discs of the attracting fixed points of $g=f^{\texttt{period}}$, on
+the centres of the cubic subdivision of level \texttt{level} with exact
+weights, and the least-squares slope of $\log\operatorname{area}(E_n)$ against
+$n$ (by default over $n\ge3$ and areas above $200$ mean cells), an estimate
+of $P(2)$.
+
+\begin{lstlisting}
+nw, dw = ComplexF64[1, 0, 0, 2], ComplexF64[0, 0, 3, 0]
+r = topological_pressure(nw, dw; nmax = 14, z0 = 0.4 + 0.3im)
+r.delta                 # 1.4429  (cell count of the tower: 1.4422)
+r.entropy               # log 3
+escape_rate(nw, dw).rate                # -0.2872  (P(2) = -0.2845)
+c = -0.12256116687665 + 0.74486176661974im      # Douady's rabbit
+bowen_dimension(ComplexF64[c, 0, 1], ComplexF64[1, 0, 0];
+                nmax = 22)              # 1.3893  (McMullen: 1.3934)
+\end{lstlisting}
+
 \clearpage
 % ------------------------------------------------------------
 \section{Examples}
@@ -1598,7 +1699,8 @@ Working directly in CIE $L^*a^*b^*$ and modulating $L^*$ alone guarantees:
 
 All exported functions and types of version~1.1.0, grouped by topic, and
 the functions added after it (\fn{tower\_component\_betti},
-\fn{uncertainty\_fraction}, \fn{tower\_sphere\_portrait}).
+\fn{uncertainty\_fraction}, \fn{tower\_sphere\_portrait}, the tower
+utilities and the functions of Section~\ref{sec:pressure}).
 Coefficients are always given constant term first
 (Section~\ref{sec:coefficients}).
 
@@ -1649,6 +1751,16 @@ Function / type & Purpose \\
 \fn{parameter\_portrait} & Picture of a parameter plane.\\
 \fn{bad\_parameter\_area} & Area of the parameters with an extraneous attracting cycle.\\
 \fn{mandelbrot\_portrait} & Mandelbrot set of $z^2+c$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{p{5.2cm}p{9.3cm}}
+\toprule
+Function / type & Purpose \\
 \midrule
 \multicolumn{2}{l}{\emph{Cubical towers} (Section~\ref{sec:towers})}\\
 \fn{cubical\_tower}, \texttt{CubicalTower} & Certified cubical complexes $K_s\supset K_{s+1}\supset\cdots$ around $J$.\\
@@ -1658,6 +1770,15 @@ Function / type & Purpose \\
 \fn{tower\_component\_betti} & $\beta_1$ of each component, with a persistence filter.\\
 \fn{uncertainty\_fraction} & Uncertainty exponent from random pairs on the sphere.\\
 \fn{tower\_sphere\_portrait} & Pictures of the tower on the sphere (any \pkg{Makie} backend).\\
+\fn{tower\_raster} & Raster of $K_s$ and of the basins in an affine or logarithmic chart.\\
+\fn{tower\_soundness} & Empirical test of the certificate (wrongly certified points).\\
+\fn{tower\_growth} & Growth exponents of $N_s$, $N^{\mathrm{mix}}_s$ and $\beta_0(K_s)$.\\
+\midrule
+\multicolumn{2}{l}{\emph{Hyperbolic maps} (Section~\ref{sec:pressure})}\\
+\fn{pressure\_tree} & $\log Z_n(t)$ from the tree of preimages.\\
+\fn{topological\_pressure} & Pressure $P(t)$, its zero $\delta$ and $P(0)$.\\
+\fn{bowen\_dimension} & Zero of the pressure: $\dim_HJ$ for hyperbolic maps.\\
+\fn{escape\_rate} & Area not yet captured after $n$ steps and its decay rate.\\
 \bottomrule
 \end{tabular}
 \end{center}

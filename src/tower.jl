@@ -823,3 +823,148 @@ before calling this function.
 end
 
 export tower_sphere_portrait
+
+# ──────────────────────────────────────────────────────────────────────────────
+# §21e  Utilities for towers: rasters in a chart, soundness test, growth
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Cell of level s that contains the point x of the unit sphere (same face
+# conventions as `_face_point`).
+function _cell_of_point(p::NTuple{3,Float64}, s::Int)::_CellKey
+    a = argmax(abs.(p)); m = abs(p[a])
+    face, u, v = if a == 3
+        (p[3] > 0 ? 1 : 2, p[1] / m, p[2] / m)
+    elseif a == 1
+        (p[1] > 0 ? 3 : 4, p[2] / m, p[3] / m)
+    else
+        (p[2] > 0 ? 5 : 6, p[1] / m, p[3] / m)
+    end
+    n = 2^s
+    i = clamp(floor(Int, (u + 1) / 2 * n), 0, n - 1)
+    j = clamp(floor(Int, (v + 1) / 2 * n), 0, n - 1)
+    return (Int32(face), Int32(i), Int32(j))
+end
+
+_point_of_affine(z::ComplexF64) = begin
+    r2 = abs2(z)
+    (2real(z) / (1 + r2), 2imag(z) / (1 + r2), (r2 - 1) / (1 + r2))
+end
+
+"""
+    tower_raster(T::CubicalTower, s = last(T.levels); chart = :affine,
+                 xlims = nothing, ylims = nothing, width = 600, height = 600)
+        -> NamedTuple (component, basin, xlims, ylims, ncomp)
+
+Raster picture of level `s` of the tower in a chart of the sphere.  With
+`chart = :affine` the pixel (x, y) is the point z = x + iy; with
+`chart = :log` it is z = exp(y + ix), i.e. x = arg z and y = log|z| (the
+natural chart for maps commuting with rotations, such as McMullen maps, whose
+Julia circles become horizontal lines).  Default limits: `[-2, 2]²` for
+`:affine`, `x ∈ [0, 2π]`, `y ∈ [-3, 3]` for `:log`.
+
+`component[r, c]` is the rank of the component of K_s containing the pixel
+(1 = largest, capped at 255) or 0 if the pixel lies in a certified leaf, and
+`basin[r, c]` the attractor of that leaf (0 inside K_s).  Row 1 is the top of
+the picture (largest y).  The matrices are `height × width`.
+"""
+function tower_raster(T::CubicalTower, s::Int = last(T.levels); chart::Symbol = :affine,
+                      xlims = nothing, ylims = nothing, width::Int = 600, height::Int = 600)
+    ℓ = findfirst(==(s), T.levels)
+    ℓ === nothing && throw(ArgumentError("level $s is not in the tower"))
+    chart in (:affine, :log) || throw(ArgumentError("chart must be :affine or :log"))
+    xl = xlims === nothing ? (chart === :affine ? (-2.0, 2.0) : (0.0, 2π)) : Float64.(xlims)
+    yl = ylims === nothing ? (chart === :affine ? (-2.0, 2.0) : (-3.0, 3.0)) : Float64.(ylims)
+    K = T.cells[ℓ]
+    lab, nc = _complex_components(K, s)
+    sizes = zeros(Int, nc); foreach(l -> sizes[l] += 1, lab)
+    rank = invperm(sortperm(sizes; rev = true))
+    comp = Dict{_CellKey,UInt8}(c => UInt8(min(rank[lab[q]], 255)) for (q, c) in enumerate(K))
+    leaf = Dict{Tuple{Int,_CellKey},Int}()
+    for (lv, c, k) in T.leaves
+        lv <= s && (leaf[(lv, c)] = k)
+    end
+    s0 = first(T.levels)
+    C = zeros(UInt8, height, width); B = zeros(UInt8, height, width)
+    Threads.@threads for r in 1:height
+        y = yl[2] - (r - 0.5) / height * (yl[2] - yl[1])
+        for c in 1:width
+            x = xl[1] + (c - 0.5) / width * (xl[2] - xl[1])
+            z = chart === :affine ? complex(x, y) : exp(complex(y, x))
+            cell = _cell_of_point(_point_of_affine(z), s)
+            k = get(comp, cell, 0x00)
+            if k > 0
+                C[r, c] = k
+            else
+                for d in 0:(s - s0)
+                    b = get(leaf, (s - d, _cell_ancestor(cell, d)), 0)
+                    b > 0 && (B[r, c] = UInt8(min(b, 255)); break)
+                end
+            end
+        end
+    end
+    return (component = C, basin = B, xlims = xl, ylims = yl, ncomp = nc)
+end
+
+"""
+    tower_soundness(T::CubicalTower; npts = 100_000, seed = 1, maxiter = 3000)
+        -> NamedTuple (wrong, undecided, npts)
+
+Empirical test of the numerical certificate: `npts` random points are drawn
+in the certified leaves (a leaf uniformly at random, then a point uniformly
+in its face coordinates) and iterated without any certificate until they
+enter a trapping disc.  `wrong` counts the points that end in a basin other
+than the one certified for their leaf; `undecided` those that do not reach a
+trap within `maxiter` iterations.  A sound tower has `wrong == 0`.  Leaves
+near J are small and numerous, so the test concentrates where errors would
+occur.
+"""
+function tower_soundness(T::CubicalTower; npts::Int = 100_000, seed::Integer = 1,
+                         maxiter::Int = 3000)
+    cn, cd = T.period == 1 ? (T.num, T.den) : _rational_iterate(T.num, T.den, T.period)
+    cn, cd, _ = _pad_pair(cn, cd); hpair = _pair_of_functions(cn, cd)
+    L = T.leaves; isempty(L) && return (wrong = 0, undecided = 0, npts = 0)
+    bad = Threads.Atomic{Int}(0); unk = Threads.Atomic{Int}(0)
+    Threads.@threads for q in 1:npts
+        h = hash((seed, q))
+        s, c, k = L[(h % length(L)) + 1]; step = 2.0 / 2^s
+        u = -1 + (c[2] + ((h >> 20) % 10007) / 10007) * step
+        v = -1 + (c[3] + ((h >> 40) % 10009) / 10009) * step
+        x = _homogeneous_normalize(_sphere_to_homogeneous(_unit(_face_point(c[1], u, v))))
+        kk = 0
+        for _ in 1:maxiter
+            kk = _in_trap(T.traps, x); kk > 0 && break
+            x = _homogeneous_normalize(_rational_function(hpair, x))
+        end
+        kk == 0 ? Threads.atomic_add!(unk, 1) : (kk != k && Threads.atomic_add!(bad, 1))
+    end
+    return (wrong = bad[], undecided = unk[], npts = npts)
+end
+
+"""
+    tower_growth(T::CubicalTower; from = first(T.levels) + 3)
+        -> NamedTuple (levels, N, N_mixed, beta0, slope_N, slope_N_mixed,
+                       slope_beta0, local_N, local_beta0)
+
+Growth exponents of the tower: least-squares slopes, over the levels
+`s ≥ from`, of log₂ N_s (cells of K_s), log₂ N^mix_s (cells certainly
+meeting J) and log₂ β₀(K_s), with the local slopes between consecutive
+levels.  For hyperbolic maps the first two estimate dim_B J; for a Cantor set
+of circles of z^n + λ/z^n, `slope_beta0` estimates log 2 / log n (article 06).
+"""
+function tower_growth(T::CubicalTower; from::Int = first(T.levels) + 3)
+    S = tower_summary(T); B = tower_betti(T)
+    lv = collect(S.levels)
+    fitslope(y) = begin
+        idx = findall(k -> lv[k] >= from && y[k] > 0, eachindex(lv))
+        length(idx) < 2 && return NaN
+        A = [ones(length(idx)) lv[idx]]
+        (A \ log2.(Float64.(y[idx])))[2]
+    end
+    loc(y) = [y[k] > 0 && y[k+1] > 0 ? log2(y[k+1] / y[k]) : NaN for k in 1:length(y)-1]
+    return (levels = lv, N = S.N, N_mixed = S.N_mixed, beta0 = B.beta0,
+            slope_N = fitslope(S.N), slope_N_mixed = fitslope(S.N_mixed),
+            slope_beta0 = fitslope(B.beta0),
+            local_N = loc(S.N), local_beta0 = loc(B.beta0))
+end
+
+export tower_raster, tower_soundness, tower_growth

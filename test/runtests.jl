@@ -995,4 +995,25 @@ using Colors
         @test_throws ArgumentError topological_pressure(z2n, z2d; nmax = 3, window = 5)
     end
 
+    @testset "§21e tower utilities" begin
+        T = cubical_tower(ComplexF64[0, 0, 1], ComplexF64[1, 0, 0]; levels = 7)   # z², J = unit circle
+        R = tower_raster(T; width = 101, height = 101)                           # affine chart [-2, 2]²
+        @test size(R.component) == (101, 101)
+        @test R.component[51, 51] == 0 && R.basin[51, 51] > 0                    # z ≈ 0: certified
+        @test R.component[51, 76] == 1                                           # z ≈ 1: on J
+        @test R.basin[51, 51] != R.basin[1, 1]                                   # 0 and ∞ differ
+        L = tower_raster(T; chart = :log, width = 40, height = 61, ylims = (-1.5, 1.5))
+        @test all(L.component[31, :] .== 1)                                      # log|z| = 0 is J
+        S = tower_soundness(T; npts = 20_000)
+        @test S.wrong == 0 && S.undecided == 0
+        G = tower_growth(T; from = 4)
+        @test abs(G.slope_N - 1) < 0.1 && all(==(1), G.beta0[3:end])            # dim J = 1
+        nw = cubical_tower(ComplexF64[1, 0, 0, 2], ComplexF64[0, 0, 3, 0]; levels = 8)
+        Gn = tower_growth(nw; from = 5)
+        @test abs(Gn.slope_N_mixed - 1.44) < 0.03
+        @test tower_soundness(nw; npts = 20_000).wrong == 0
+        @test_throws ArgumentError tower_raster(T, 12)
+        @test_throws ArgumentError tower_raster(T; chart = :polar)
+    end
+
 end
