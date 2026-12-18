@@ -361,10 +361,14 @@ used in this paper.
   shape of a point ($F$ connected, e.g.\ a dendrite), of a circle (two Fatou
   components, e.g.\ $z^2$ or a quasicircle) or of the Hawaiian earring
   (infinitely many Fatou components, e.g.\ the basilica, Douady's rabbit or
-  Newton's method on $z^3-1$).  Within the last class shape does not
-  distinguish further; finer invariants are needed, for example the growth of
-  the number of holes with the resolution
-  (Section~\ref{sec:growth}).
+  Newton's method on $z^3-1$).  Since $\#\pi_0(F)\in\{0,1,2,\infty\}$, a
+  Julia set never has the shape of a wedge of $k\ge2$ circles.  Within the
+  last class shape does not distinguish further: Newton's method on $z^3-1$
+  and a Sierpi\'nski carpet have the same shape
+  (Proposition~\ref{prop:newton-contacts}).  Finer invariants are needed, for
+  example the growth of the number of holes with the resolution
+  (Section~\ref{sec:growth}) or the contacts between holes
+  (Section~\ref{sec:contacts}).
 \item If $J$ is disconnected, its components can be points, Jordan curves or
   more complicated continua; for geometrically finite maps every wandering
   component is a point or a Jordan curve \cite{PilgrimTan2000}.  Typical
@@ -428,6 +432,73 @@ has $k=2$, $d_1=d_2=n$, hence
 The components of $J$ are the circles over the points of $\mathcal{C}$, and
 they are separated by an infinite family of Fatou annuli; in
 Section~\ref{sec:growth} we count them by their moduli.
+
+\paragraph{Sierpi\'nski carpets.}  A \emph{Sierpi\'nski curve} (or carpet) is
+a space homeomorphic to the standard Sierpi\'nski carpet.  By Whyburn's
+theorem \cite{Whyburn1958}, a set $S\subset\Sph$ is a Sierpi\'nski curve if
+and only if it has empty interior and $\Sph\setminus S=\bigcup_kD_k$, where
+the $D_k$ are infinitely many Jordan domains with pairwise disjoint closures
+and $\operatorname{diam}D_k\to0$ (we use the formulation of
+\cite[\S1]{BonkLyubichMerenkov2016}).  The boundaries $\partial D_k$ are the
+\emph{peripheral circles}.  For $F_\lambda(z)=z^n+\lambda/z^n$, $n\ge2$, the
+free critical values are $\pm v_\lambda$ with $v_\lambda=2\sqrt\lambda$; let
+$B_\lambda$ be the immediate basin of $\infty$ and, when it is different from
+$B_\lambda$, let the \emph{trap door} $T_\lambda$ be the component of
+$F_\lambda^{-1}(B_\lambda)$ that contains $0$.  The \emph{escape trichotomy}
+\cite{DevaneyLookUminsky2005}, in the form stated in
+\cite[\S2]{Devaney2013}, says that if the critical orbits tend to $\infty$
+then: if $v_\lambda\in B_\lambda$, $J$ is a Cantor set; if $v_\lambda\in
+T_\lambda$, $J$ is a Cantor set of circles (for $n>2$); in all other cases
+$J$ is connected, and it is a Sierpi\'nski curve if
+$F_\lambda^k(v_\lambda)\in T_\lambda$ for some $k\ge1$.
+
+\begin{example}\label{ex:carpet}
+Let $n=3$ and $\lambda=i/8$, so that $F(z)=(z^6+\lambda)/z^3$.  Then
+$v=2\sqrt\lambda=(1+i)/2$ and $v^6=-i/8=-\lambda$, hence
+$F(\pm v)=0$ and $F(0)=\infty$.  The six free critical points $c$, $c^6=\lambda$,
+satisfy $F(c)=2c^3=\pm v$.  Since $0\in T_\lambda$ and $T_\lambda\cap
+B_\lambda=\emptyset$, neither $v$ (whose image is $0$) nor its image lies in
+$B_\lambda$, and $v\notin T_\lambda$ because $F(v)\notin B_\lambda$; the
+third case applies with $k=1$, and $J(F)$ is a Sierpi\'nski curve.  The map is
+postcritically finite and hyperbolic: its postcritical set is
+$\{\pm v,0,\infty\}$ and the only periodic Fatou component is $B_\lambda$.
+It is the cubic analogue of $z^2-1/(16z^2)$, whose critical values are also
+mapped to $0$ and which is the example of \cite{BonkLyubichMerenkov2016}.
+\end{example}
+
+\begin{proposition}\label{prop:newton-contacts}
+Let $N(z)=(2z^3+1)/(3z^2)$ be Newton's method for $z^3-1$.  The closures of the
+immediate basins of the three roots all contain $0$ and $\infty$.  Hence the
+Fatou components of $N$ do not have pairwise disjoint closures and $J(N)$ is
+not a Sierpi\'nski curve, although $J(N)$ and the Julia set of
+Example~\ref{ex:carpet} both have the shape of the Hawaiian earring.
+\end{proposition}
+
+\begin{proof}
+For $x>0$, $N(x)-1=(x-1)^2(2x+1)/(3x^2)\ge0$ and, for $x>1$,
+$N(x)-x=(1-x^3)/(3x^2)<0$.  Hence $N$ maps $(0,\infty)$ into $[1,\infty)$ and
+every orbit starting in $(0,\infty)$ decreases to $1$ from its first iterate
+on.  So $(0,\infty)$ is a connected subset of the basin of $1$ that meets a
+neighbourhood of $1$, and it lies in the immediate basin $U_1$.  Since $N$
+commutes with $z\mapsto\omega z$, $\omega=e^{2\pi i/3}$, the rays
+$\omega(0,\infty)$ and $\omega^2(0,\infty)$ lie in the immediate basins of
+$\omega$ and $\omega^2$.  All three rays accumulate at $0$ and at $\infty$.
+Both Julia sets are connected and have infinitely many Fatou components, so
+the last assertion follows from Borsuk's theorem
+(Section~\ref{sec:prelim}).
+\end{proof}
+
+The quantitative counterpart of disjoint closures is the following.  The
+\emph{relative distance} of two continua $E$, $E'$ is
+$\Delta(E,E')=\operatorname{dist}(E,E')/\min\{\operatorname{diam}E,
+\operatorname{diam}E'\}$, and the peripheral circles of a carpet are
+\emph{uniformly relatively separated} if $\Delta\ge\delta$ for some $\delta>0$
+and every pair of them \cite{Bonk2011}.  Bonk, Lyubich and Merenkov
+\cite[Theorem~1.10]{BonkLyubichMerenkov2016} proved that if $f$ is
+subhyperbolic and $J(f)$ is a Sierpi\'nski carpet, its peripheral circles are
+uniform quasicircles and are uniformly relatively separated; this applies to
+Example~\ref{ex:carpet}.  In Section~\ref{sec:contacts} we read these contacts
+from the tower.
 
 %% ===========================================================================
 \section{Certified cubical towers as shape expansions}
@@ -590,6 +661,57 @@ level $p$, that side is not counted.  For $p$ a few levels below $s$ it
 reaches its final value as soon as both sides are certified; in our
 experiments $p=s-3$ suffices from $s=8$ on.
 \end{remark}
+
+\subsection{Contacts between holes}
+\label{sec:contacts}
+
+A \emph{hole} of $K_s$ is a component of $\Sph\setminus K_s$.  It is a union
+of cells of level $s$ (the certified leaves, subdivided) and, being a
+connected subset of the Fatou set, it lies in a single Fatou component.  Since
+$K_m\subset K_n$ for $n\le m$, every hole of $K_n$ lies in a hole of $K_m$, so
+holes can be followed through the levels by any of their cells.  For two holes
+$H$, $H'$ of $K_s$ let the \emph{gap} $g_s(H,H')$ be the least number of
+cells in a sequence of level-$s$ cells of $K_s$, consecutive ones sharing an
+edge, whose first cell shares an edge with a cell of $H$ and whose last cell
+shares an edge with a cell of $H'$.  We compute it for all pairs of
+\emph{neighbouring} holes by a breadth-first search through the cells of $K_s$
+started at all holes at once: every cell $c$ of $K_s$ receives the nearest
+hole and its distance $d(c)\ge1$, two holes are neighbours when their regions
+touch, and $g_s$ is the least value of $d(c)+d(c')$ over adjacent cells (or of
+$d(c)$, if $c'$ is a cell of the other hole) with different labels.  A pair of
+holes of $K_{s_1}$ is then followed for $s\ge s_1$; it can stop being a pair
+of neighbours because a new hole appears between them.
+
+\begin{proposition}\label{prop:gap-growth}
+Let $D\ne D'$ be Fatou components with disjoint closures, and let $H_s\subset
+D$ and $H'_s\subset D'$ be holes of $K_s$.  Then
+\[
+  g_s(H_s,H'_s)\ \ge\ 2^{s-3/2}\operatorname{dist}(\bar D,\bar D').
+\]
+If $D$ and $D'$ are peripheral domains of a carpet whose peripheral circles
+are $\delta$-relatively separated, the right-hand side is at least
+$2^{s-3/2}\,\delta\min\{\operatorname{diam}D,\operatorname{diam}D'\}$.
+\end{proposition}
+
+\begin{proof}
+Let $P_1,\dots,P_m$ be a sequence of cells realising $g_s=m$.  Their union is
+connected and meets $\bar H_s$ and $\bar H'_s$ (an edge shared with a cell of
+a hole lies in the closure of the hole), so its diameter is at least
+$\operatorname{dist}(\bar H_s,\bar H'_s)\ge\operatorname{dist}(\bar
+D,\bar D')$ and at most $m\eta_s$, where $\eta_s$ is the largest chordal
+diameter of a cell of level $s$.  A cell is the radial projection of a square
+of side $2^{1-s}$ on the surface of $[-1,1]^3$, and radial projection is
+$1$-Lipschitz outside the open unit ball, so $\eta_s\le\sqrt2\,2^{1-s}$.
+\end{proof}
+
+When the closures of $D$ and $D'$ meet, nothing forces $g_s$ to grow; it stays
+bounded as long as $K_s$ lies within a bounded number of cells of $J$ near a
+common boundary point, which is what we observe
+(Section~\ref{sec:carpet-experiments}).  Proposition~\ref{prop:gap-growth}
+and Proposition~\ref{prop:newton-contacts} make the persistent pairs of holes
+at bounded gap a computable invariant that separates Newton's method on
+$z^3-1$ from a carpet; a proof that bounded gaps detect contacts would require
+a bound on the thickness of $K_s$, which the certificate does not give.
 
 %% ===========================================================================
 \section{Growth exponents}
@@ -806,6 +928,73 @@ $s\ge6$ lie between $1.60$ and $1.67$ for both maps with $n=3$
 for $n=4$, with mean $1.49$, against $1+\alpha=1.5$.  Both observations support
 Conjecture~\ref{conj:growth}.
 
+\subsection{A Sierpi\'nski carpet and contacts between holes}
+\label{sec:carpet-experiments}
+
+The towers of this subsection use the certificate of version~1.2
+($r_{\mathrm{cap}}=0.5$) and the scripts \texttt{julia\_shape\_carpet.jl},
+\texttt{tower\_holes.jl} and \texttt{julia\_shape\_carpet\_figures.py}.  For
+the map of Example~\ref{ex:carpet} we computed the tower to level $10$ ($79$\,s
+with two threads); $10^5$ random points of the certified leaves, iterated
+without certificate, all reach $\infty$ (\texttt{tower\_soundness}).
+$K_s$ is connected at every level, and
+$\beta_1(K_s)=1,5,13,57,115,353,1037,2913$ for $s=3,\dots,10$ (the Euler
+characteristic and Alexander duality agree).  $N_s$ grows from $656$ at $s=4$
+to $389\,800$ at $s=10$; the least-squares slope of $\log_2N_s$ over
+$s=5,\dots,10$ is $1.538$ (local slopes $1.52$--$1.55$), and that of
+$\log_2\beta_1(K_s)$ is $1.52$.  Figure~\ref{fig:carpet} shows the Julia set
+and the tower.
+
+At a fixed level the two maps cannot be told apart by gaps: for both Newton's
+method on $z^3-1$ (tower of the same certificate, to level $10$) and the
+carpet, neighbouring holes of $K_s$ with at least $4$ cells are $2$ to $16$
+cells apart, with median $4$--$6$, which is the thickness of $K_s$ on both
+sides of $J$.  The difference appears when pairs are followed
+(Figure~\ref{fig:contacts}).  We took the pairs of holes of $K_6$ with at
+least $4$ cells each and $g_6\le5$.  For Newton's method, at every level from $7$
+to $10$, $31$ of the $33$ pairs are at most $5$ cells apart and all are at most
+$6$ cells apart, and no pair stops being a pair of neighbours.  For the carpet, the gaps of the $12$ pairs grow,
+from $4$--$5$ cells to $6$--$8$, and before level $9$ another hole has appeared
+between the two holes of every pair.  Starting from $K_5$ the result is the
+same: all $13$ pairs of Newton's method are at most $5$ cells apart at level
+$10$, none of the $22$ pairs of the carpet.  This is what
+Propositions~\ref{prop:newton-contacts} and~\ref{prop:gap-growth} predict:
+the persistent pairs at bounded gap are the contacts between the closures of
+Fatou components.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}[c]{0.36\textwidth}\centering
+\includegraphics[width=\linewidth]{figures/fig_carpet_plane.png}\\
+{\small (a)}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.62\textwidth}\centering
+\includegraphics[width=\linewidth]{figures/tower_sphere_carpet.png}\\
+{\small (b)}
+\end{minipage}
+\caption{The Sierpi\'nski carpet of Example~\ref{ex:carpet},
+$z^3+(i/8)/z^3$.  (a) Points of $[-1.35,1.35]^2$ coloured by the number of
+iterates needed to reach $|z|>4$: the outer domain and the trap door escape
+after one iterate, their preimages after two, three, \dots; dark points have
+not escaped after $12$ iterates.  The Fatou components are Jordan domains with
+disjoint closures.  (b) The tower on the sphere at levels $4$, $6$ and $8$,
+seen from below (the carpet lies around the southern hemisphere): certified
+leaves in light colour, $K_s$ in dark.  Scripts
+\texttt{julia\_shape\_carpet\_figures.py} and \texttt{tower\_sphere\_portrait}.}
+\label{fig:carpet}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_hole_contacts.png}
+\caption{Gaps (cells of $K_s$ between two holes) of the pairs of holes of $K_6$
+with at least $4$ cells and gap at most $5$, followed to finer levels.  (a)
+Newton's method on $z^3-1$: the gaps stay bounded.  (b) The carpet of
+Example~\ref{ex:carpet}: the gaps grow until another hole appears between the
+two holes ($\times$).  A small vertical jitter separates equal values.}
+\label{fig:contacts}
+\end{figure}
+
 %% ===========================================================================
 \section{Discussion and further work}
 \label{sec:discussion}
@@ -816,11 +1005,14 @@ Conjecture~\ref{conj:growth}.
   at least $22$ components, each of which separates the sphere'' become
   computer-assisted proofs.  Completeness is not needed for such lower
   bounds.
-\item \emph{Sierpi\'nski carpets and Cantor sets.}  McMullen maps with escaping
-  critical points also produce Sierpi\'nski carpets and Cantor sets
-  \cite{DevaneyLookUminsky2005,QiuYangYin2018}; a carpet has the shape of the
-  Hawaiian earring, and the growth of $r_1$ should measure the
-  distribution of the sizes of its holes.
+\item \emph{Sierpi\'nski carpets.}  The carpet of Example~\ref{ex:carpet}
+  is the centre of a Sierpi\'nski hole of the parameter plane
+  \cite{Devaney2013}; other holes, and the carpets of \cite{QiuYangYin2018},
+  would test whether the growth of $\beta_1(K_s)$ (slope $1.52$ here) and of
+  $r_1$ measure the distribution of the sizes of the holes.  A proof that
+  persistent pairs at bounded gap correspond exactly to contacts between
+  closures of Fatou components (Section~\ref{sec:contacts}) needs a bound on
+  the thickness of $K_s$.
 \item \emph{Local shape.}  The components of $J\cap\bar B(x,r)$ can be read
   from the restriction of the tower to a ball; their number as $r\to0$ is a
   computational indicator of local connectivity.
@@ -828,7 +1020,7 @@ Conjecture~\ref{conj:growth}.
   extending the towers to geometrically finite maps.
 \end{itemize}
 
-\todo{Planned: Sierpi\'nski-carpet example; growth of $r_1$ for the basilica
+\todo{Planned: growth of $r_1$ for the basilica
 and Newton's method; precise statement and proof of
 Conjecture~\ref{conj:growth}; check the citations marked above.}
 
