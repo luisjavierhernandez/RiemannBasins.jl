@@ -52,7 +52,6 @@
        via the Hopf Fibration and Birkhoff Averages}
 
 \author{V.\ \'Alvarez-Aparicio \and
-        J.\,M.\ Garc\'ia-Calcines \and
         L.\,J.\ Hern\'andez-Paricio \and
         M.\,T.\ Rivas-Rodr\'iguez}
 
@@ -94,7 +93,9 @@ several families of rational maps.
 %% ==========================================================================
 
 The Fatou--Julia classification of periodic Fatou components of a rational
-map $f\colon\Pone\to\Pone$ distinguishes five types
+map $f\colon\Pone\to\Pone$ (the Riemann sphere, equivalently
+$\hat{\mathbb{C}}=\mathbb{C}\cup\{\infty\}$ or the round sphere $S^2$)
+distinguishes five types
 \cite{Fatou1919,Fatou1920,Julia1918}:
 attracting basins, superattracting basins, parabolic basins, Siegel disks,
 and Herman rings \cite{Sullivan1983,Milnor2006}.
@@ -204,9 +205,10 @@ In the irrationally indifferent case the number $\rot$ is the
 \medskip
 
 The current \texttt{RiemannBasins.jl} pipeline computes the \emph{spherical
-cycle multiplier}
-$c = \bigl(\prod_{j=1}^r \fsh(z_j)\bigr)^{1/r}$
-and labels any cycle with $c > 0.9999$ as \texttt{:indeterminate} (after
+cycle multiplier} (also called the \emph{Lyapunov constant} in
+\cite{FatouHopf2026,PcycleBasins2026})
+$\chi = \bigl(\prod_{j=1}^r \fsh(z_j)\bigr)^{1/r}$
+and labels any cycle with $\chi > 0.9999$ as \texttt{:indeterminate} (after
 attempting parabolic detection via Birkhoff averages \cite{FatouHopf2026}).
 The goal of this paper is to refine this label for Siegel and Herman
 components.
@@ -729,7 +731,7 @@ Algorithm~\ref{alg:topology} and Algorithm~\ref{alg:spectral} both label it
     $B_a(z)=e^{2\pi i\rho}\,z(z-a)/(1-az)$ with $a=0.7$,
     $\rho=(\sqrt{5}-1)/2$.  The unit circle $|z|=1$ (green) is invariant
     and forms the equator of the Herman ring~$A$.
-    Dark-blue pixels escape to~$\infty$; dark-red pixels collapse to~$0$;
+    Pink pixels escape to~$\infty$; blue pixels collapse to~$0$;
     white pixels lie in the Herman ring.
     In $S^3$, $q^{-1}(A)$ is a thickened torus $S^1\times S^1\times(-1,1)$.%
   }
