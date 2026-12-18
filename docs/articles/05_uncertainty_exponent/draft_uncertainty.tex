@@ -128,7 +128,8 @@ sphere already used for basin measures in \texttt{RiemannBasins.jl}
 \item for hyperbolic maps, the relation between $\alpha$, the topological
   pressure and the escape rate (Section~\ref{sec:hyperbolic});
 \item numerical experiments on Newton's method for $z^3-1$, a bad cubic
-  and Douady's rabbit, including a check of the hyperbolic theory
+  and Douady's rabbit, including a check of the thermodynamic formalism on
+  a hyperbolic map (the rabbit) and a subhyperbolic one (Newton's method)
   (Section~\ref{sec:experiments}).
 \end{enumerate}
 
@@ -417,7 +418,8 @@ statement follows from the definition of $\alpha_*$ and $h_s=2^{1-s}$.
 \begin{remark}[What is new for the computations]
 \begin{enumerate}[label=(\alph*)]
 \item If $J(f)$ has positive area the bound gives nothing, and indeed
-  $\alpha_*(f)=0$.  For hyperbolic maps $\dimH J(f)=\dimB J(f)<2$
+  $\alpha_*(f)=0$.  For hyperbolic maps, and for subhyperbolic maps such as
+  Newton's method on $z^3-1$, $\dimH J(f)=\dimB J(f)<2$
   (Section~\ref{sec:hyperbolic}), so $\alpha(f)>0$ and the convergence is
   geometric in $s$.
 \item The error of $\mu_s$ may have either sign and may cancel; the bound
@@ -458,7 +460,13 @@ corners'' left open in article~04.
 \label{sec:hyperbolic}
 
 Let $f$ be hyperbolic, i.e.\ every critical point is attracted to an
-attracting cycle.  We use the spherical derivative
+attracting cycle.  More generally, $f$ is \emph{subhyperbolic} if every
+critical point in the Fatou set is attracted to an attracting cycle and
+every critical point in $J(f)$ is eventually periodic.  Newton's method
+$N(z)=(2z^3+1)/(3z^2)$ for $z^3-1$ is subhyperbolic but not hyperbolic: its
+critical points are the three roots and the double pole $0$, and $0\in J(N)$
+is mapped to the repelling fixed point $\infty$, of multiplier $3/2$.  We use
+the spherical derivative
 \[
   f^\#(z)=\frac{|f'(z)|\,(1+|z|^2)}{1+|f(z)|^2},
 \]
@@ -482,6 +490,31 @@ $-t\log f^\#$ and $\chi(\nu)=\int\log f^\#\,d\nu$ is the Lyapunov exponent.
 References: \cite{Bowen1979,Ruelle1982,PrzytyckiUrbanski2010}.
 \todo{check the precise statements: equality with the box dimension and
 $\delta<2$ for hyperbolic rational maps.}
+
+\begin{remark}[Subhyperbolic maps]\label{rem:subhyperbolic}
+Part of Theorem~\ref{thm:bowen} holds for every rational map.  For $t\ge0$
+the tree pressure $\limsup_n\frac1n\log\sum_{f^n(x)=z}|(f^n)'(x)|^{-t}$
+(spherical derivative) does not depend on $z$ outside a set of Hausdorff
+dimension $0$ that contains the postcritical set, it coincides with the
+hyperbolic, variational and conformal pressures, and its first zero is the
+hyperbolic dimension of $J(f)$, the supremum of the Hausdorff dimensions of
+its hyperbolic subsets \cite[Theorem~A and Remark~2.3]{PrzytyckiRiveraLetelierSmirnov2004}.
+If moreover the critical points $c\in J(f)$ satisfy a growth condition
+$|(f^n)'(f(c))|\ge C_Q e^{Q\sqrt n}$ and there are no parabolic cycles, the
+hyperbolic dimension equals $\dimH J(f)$ and the box dimension
+\cite[Theorem~A]{Przytycki1998}.  If $f$ satisfies the Collet--Eckmann
+condition $|(f^n)'(f(c))|\ge C\lambda^n$ ($\lambda>1$) for the critical
+points in $J(f)$, has no parabolic cycles and $J(f)\neq\Sph$, then $J(f)$ is
+mean porous and $\dimB J(f)<2$ \cite{PrzytyckiRohde1998}.  For Newton's method
+on $z^3-1$ the only critical point in $J$ is $0$, and
+$|(N^n)'(N(0))|=(3/2)^n$; hence $\delta=\dimH J(N)=\dimB J(N)<2$.  The real
+analyticity of $P$ and the formula $P'(t)=-\chi(\nu_t)$, which
+Corollary~\ref{cor:rates} uses, and Proposition~\ref{prop:escape} are only
+claimed here for hyperbolic maps; for Newton's method on $z^3-1$ they are
+tested numerically in Section~\ref{sec:exp-hyperbolic}.  The base point $z_0$
+of the tree must avoid the postcritical set, which for $N$ contains
+$\infty\in J(N)$.
+\end{remark}
 
 Let $V$ be a forward-invariant neighbourhood of the attracting cycles (for
 example the union of the trapping discs), and let
@@ -697,15 +730,15 @@ $5$--$8$).}
 \label{fig:convergence}
 \end{figure}
 
-\subsection{E3: hyperbolic maps --- dimension, pressure and escape rate}
+\subsection{E3: dimension, pressure and escape rate}
 \label{sec:exp-hyperbolic}
 
 To test Section~\ref{sec:hyperbolic} we compare three independent
-computations for two hyperbolic maps (script
+computations for a hyperbolic and a subhyperbolic map (script
 \texttt{scripts/hyperbolic\_experiments.jl}): Douady's rabbit
 $f(z)=z^2+c$ with $f^3(0)=0$ ($c\approx-0.12256+0.74486\,i$), whose Julia
 set has $\dimH J\approx1.3934$ \cite{McMullen1998}, and Newton's method on
-$z^3-1$.
+$z^3-1$, which is subhyperbolic (Remark~\ref{rem:subhyperbolic}).
 \begin{enumerate}[label=(\roman*)]
 \item \emph{Cell counting} (Proposition~\ref{prop:counting}): the slope of
   $\log_2N^{\mathrm{mix}}_s$ over $s=7,\dots,11$ in the certified tower (built for
@@ -745,20 +778,23 @@ bounds for $-P(2)$ (Corollary~\ref{cor:rates}) & $[0.124,\,0.188]$ & $[0.239,\,0
 The three computations agree.  For the rabbit, cell counting and Bowen's
 formula are within $0.002$ and $0.005$ of McMullen's value (the pressure
 estimate still increases with the depth of the tree, from below); for
-Newton's method they agree with each other to $0.001$, which confirms
-$\dimB J=\dimH J$ in both cases, as Theorem~\ref{thm:bowen} asserts for
-hyperbolic maps.  The decay rate of the area not yet captured matches
+Newton's method they agree with each other to $0.001$, as they must:
+$\dimB J=\dimH J=\delta$ by Theorem~\ref{thm:bowen} for the rabbit and by
+Remark~\ref{rem:subhyperbolic} for Newton's method.  The decay rate of the area not yet captured matches
 $P(2)$ to within $0.003$ and lies inside the interval of
 Corollary~\ref{cor:rates}, computed with $\chi(\nu_2)=-P'(2)$ and
 $\chi(\nu_\delta)=-P'(\delta)$ from the same pressure curve
-(Figure~\ref{fig:pressure}).  For Newton's method the measured area
+(Figure~\ref{fig:pressure}).  For Newton's method Proposition~\ref{prop:escape}
+and Corollary~\ref{cor:rates} are not proved here; the agreement suggests
+that they extend to subhyperbolic maps.  For Newton's method the measured area
 reaches the resolution of the level-$8$ grid after about $36$ iterations;
 the slope is fitted before that.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_pressure_escape.png}
-\caption{Hyperbolic maps.  (a)~Pressure $P(t)$ of $-t\log f^\#$ for
+\caption{Douady's rabbit (hyperbolic) and Newton's method on $z^3-1$
+(subhyperbolic).  (a)~Pressure $P(t)$ of $-t\log f^\#$ for
 Newton's method on $z^3-1$ and for Douady's rabbit, from preimage trees
 averaged over six levels; the dots are the zeros $\delta=\dimH J$, the
 dotted line is McMullen's value $1.3934$ for the rabbit.  (b)~Area of the
