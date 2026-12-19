@@ -1,6 +1,7 @@
 using Test
 using RiemannBasins
 using Colors
+using IntervalArithmetic          # extension: cubical_tower(...; certificate = :rigorous)
 
 @testset "RiemannBasins unit tests" begin
 
@@ -1026,6 +1027,39 @@ using Colors
     @test occursin("nivel", s)
     @test_throws ArgumentError tower_sphere_html(T; levels = 3:6, path = joinpath(mktempdir(), "u.html"))
     @test_throws ArgumentError tower_sphere_html(T; path = joinpath(mktempdir(), "v.html"), three_dir = mktempdir())
+end
+
+@testset "§21g cubical_tower(...; certificate = :rigorous)" begin
+    num = ComplexF64[1, 0, 0, 2]; den = ComplexF64[0, 0, 3, 0]
+    @test_throws ArgumentError cubical_tower(num, den; levels = 3, certificate = :exact)
+    T = cubical_tower(num, den; levels = 6, certificate = :rigorous)
+    @test T.certificate === :rigorous
+    @test length(T.traps) == 3
+    S = tower_summary(T)
+    # rigorous bounds contain the exact basin areas 4π/3
+    @test all(S.basin_lower[end, :] .<= 4π / 3 .<= S.basin_upper[end, :])
+    @test all(S.basin_lower[end, :] .> 2.5)
+    # the numerical certificate leaves fewer cells, but of the same order
+    Tn = cubical_tower(num, den; levels = 6)
+    @test Tn.certificate === :numerical
+    @test length(Tn.cells[end]) <= length(T.cells[end]) <= 2 * length(Tn.cells[end])
+    # centres of rigorous leaves converge to the root of their trap
+    N(z) = (2z^3 + 1) / (3z^2)
+    ok = true
+    for (s, c, k) in T.leaves[1:37:end]
+        u = -1 + (c[2] + 0.5) * 2 / 2^s; v = -1 + (c[3] + 0.5) * 2 / 2^s
+        h = RiemannBasins._sphere_to_homogeneous(RiemannBasins._unit(RiemannBasins._face_point(c[1], u, v)))
+        z = h[1] / h[2]
+        for _ in 1:200; z = N(z); end
+        a = T.attractors[k]
+        ok &= abs(z - a[1] / a[2]) < 1e-8
+    end
+    @test ok
+    # z²: two basins of area 2π
+    T2 = cubical_tower(ComplexF64[0, 0, 1], ComplexF64[1, 0, 0]; levels = 6, certificate = :rigorous)
+    S2 = tower_summary(T2)
+    @test all(S2.basin_lower[end, :] .<= 2π .<= S2.basin_upper[end, :])
+    @test tower_betti(T2).beta1[end] == 1
 end
 
 end

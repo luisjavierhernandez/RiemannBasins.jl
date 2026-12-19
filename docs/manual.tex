@@ -1168,7 +1168,7 @@ period-5 centre).
 \begin{lstlisting}
 cubical_tower(num, den; levels = 8, s0 = 2, period = 1,
               samples = 3, maxiter = 200, margin = 2.0,
-              rcap = 0.5)
+              rcap = 0.5, certificate = :numerical, subcells = 4)
 \end{lstlisting}
 
 Builds a decreasing sequence of closed cubical complexes
@@ -1195,15 +1195,78 @@ are examined at level $s+1$.
 
 If the Fatou set is the union of the basins of attracting cycles of period
 dividing \texttt{period} (no parabolic basins, Siegel discs or Herman rings),
-then $\bigcap_s K_s=J(f)$.  The certificate is numerical (first-order
-derivative bound and sampled trapping discs), not an interval-arithmetic
-proof.
+then $\bigcap_s K_s=J(f)$.  By default the certificate is numerical
+(first-order derivative bound and sampled trapping discs); with
+\texttt{certificate = :rigorous} it is a computer-assisted proof
+(Section~\ref{sec:rigorous}).
 
 The result is a \texttt{CubicalTower} with fields \texttt{num},
 \texttt{den}, \texttt{period}, \texttt{attractors}, \texttt{traps},
 \texttt{levels}, \texttt{cells} (the cells $(\textit{face},i,j)$ of each
 $K_s$), \texttt{mixed} (cells with samples in two different basins, which
-certainly meet $J$), \texttt{certified\_area} and \texttt{leaves}.
+certainly meet $J$), \texttt{certified\_area}, \texttt{leaves} and
+\texttt{certificate} (\texttt{:numerical} or \texttt{:rigorous}).
+
+\subsection{Rigorous certificate}
+\label{sec:rigorous}
+
+With \texttt{certificate = :rigorous} the classification of the cells is a
+computer-assisted proof.  It needs \pkg{IntervalArithmetic.jl}, loaded as an
+extension:
+\begin{lstlisting}
+using RiemannBasins, IntervalArithmetic
+T = cubical_tower(ComplexF64[1, 0, 0, 2], ComplexF64[0, 0, 3, 0];
+                  levels = 8, certificate = :rigorous)
+tower_summary(T).basin_lower[end, :]     # 3.719 (each)
+tower_summary(T).basin_upper[end, :]     # 5.125 (each); 4pi/3 = 4.189
+\end{lstlisting}
+Every set is enclosed by a disc in one of the two charts $u=z/t$,
+$w=t/z$.  If $f$ reads $N/D$ from one chart to the other, the image of a disc
+$B(c,r)$ is enclosed by
+\[
+  B\Bigl(f(c),\ \varepsilon+\frac{\max_{B(c,r)}|Q|}{|D(c)|\,\min_{B(c,r)}|D|}\Bigr),
+  \qquad Q=N\,D(c)-N(c)\,D,
+\]
+where the bounds of $|Q|$ and $|D|$ come from their Taylor coefficients at
+$c$, computed with interval arithmetic ($\sum_j|b_j|r^j$), and $\varepsilon$
+bounds the rounding of $f(c)$.  The iterate $g=f^{\texttt{period}}$ is followed
+by applying $f$ \texttt{period} times, so the coefficients of $g$ are never
+rounded.  Around each attracting fixed point of $g$ a disc $T$ with
+$g(T)\subset\operatorname{int}T$ is verified; by the Schwarz--Pick lemma every
+orbit that enters $T$ converges to the fixed point.  Each cell is split into
+$\texttt{subcells}\times\texttt{subcells}$ squares, enclosed exactly; the cell
+is certified when all of them are mapped into the same trap.  Hence every
+certified cell lies in the basin of its attractor and $J(f)\subset K_s$;
+\texttt{certified\_area} holds lower bounds of the basin areas (solid angles
+evaluated with intervals, sums rounded down) and \texttt{basin\_upper} in
+\fn{tower\_summary} is rounded up.  The field \texttt{mixed} still comes from
+the numerical test.  The statements concern the map with the given
+floating-point coefficients, and assume the correctness of the directed
+rounding of \pkg{IntervalArithmetic.jl}.
+
+Cost and thickness, at level $8$ (two threads):
+\begin{center}
+\small
+\begin{tabular}{lcccc}
+\toprule
+map & \multicolumn{2}{c}{numerical} & \multicolumn{2}{c}{rigorous}\\
+ & time & $N_8$ & time & $N_8$\\
+\midrule
+Newton, $z^3-1$ & $4.8$\,s & $38\,372$ & $18.9$\,s & $43\,248$\\
+Newton, $\lambda_c$ (\texttt{period = 2}) & $3.9$\,s & $26\,711$ & $16.8$\,s & $33\,404$\\
+$z^4+0.001/z^4$ & $5.0$\,s & $37\,172$ & $24.7$\,s & $39\,084$\\
+$z^3+(i/8)/z^3$ & $5.7$\,s & $46\,202$ & $20.5$\,s & $54\,482$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For Newton's method on $p_\lambda(z)=(z-1)(z^2+z+\lambda)$ with
+$\lambda_c\approx0.31944846+1.63317024\,i$, the centre of the period-2 copy of
+the Mandelbrot set in that family (whose free critical point $0$ is periodic of
+period $2$; coefficients $[\lambda,0,0,2]$ and $[\lambda-1,0,3,0]$), the
+rigorous tower at level $8$ proves
+$1.42\%\le P_{\mathrm{fail}}\le11.17\%$.  At a given level a rigorous $K_s$ may
+also have a few more components than the numerical one (Fatou regions not yet
+certified); this does not affect $J\subset K_s$.
 
 \subsection{Metric data: \fn{tower\_summary}}
 
@@ -1808,7 +1871,7 @@ Function / type & Purpose \\
 Function / type & Purpose \\
 \midrule
 \multicolumn{2}{l}{\emph{Cubical towers} (Section~\ref{sec:towers})}\\
-\fn{cubical\_tower}, \texttt{CubicalTower} & Certified cubical complexes $K_s\supset K_{s+1}\supset\cdots$ around $J$.\\
+\fn{cubical\_tower}, \texttt{CubicalTower} & Certified cubical complexes $K_s\supset K_{s+1}\supset\cdots$ around $J$ (numerical or rigorous certificate).\\
 \fn{tower\_summary} & Box dimension, uncertainty exponent, basin bounds.\\
 \fn{tower\_betti} & Betti numbers (Euler and Alexander duality).\\
 \fn{tower\_persistence} & Ranks of the maps induced by the inclusions.\\
