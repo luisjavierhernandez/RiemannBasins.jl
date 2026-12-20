@@ -1,6 +1,6 @@
 # Experimento 9 — máximo 2D de P_fail para Halley (copias de periodo 2)
 
-Generado por `scripts/cubic_halley_max2d.jl` (10 hilos).
+Generado por `scripts/04_cubic_failure/cubic_halley_max2d.jl` (10 hilos).
 
 ## Copia R (centro 1.49889895 +0.00000000i)
 

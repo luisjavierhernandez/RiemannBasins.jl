@@ -1,6 +1,6 @@
 # Experimento 1 — Newton sobre p_λ(z) = (z−1)(z²+z+λ)
 
-Generado por `scripts/cubic_newton.jl` (10 hilos).
+Generado por `scripts/04_cubic_failure/cubic_newton.jl` (10 hilos).
 
 ## Área del conjunto malo en [-2,3]×[-2.5,2.5]
 

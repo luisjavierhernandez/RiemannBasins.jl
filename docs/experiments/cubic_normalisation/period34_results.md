@@ -1,6 +1,6 @@
 # Experimento 14 — P_fail (normalización max) en centros de periodo 3 y 4
 
-Generado por `scripts/cubic_period34_centres.jl` (10 hilos). λ = representante con max|r_j| = 1 de cada clase (cúbica). Clasificación verificada en el centro (etiqueta −1 y periodo).
+Generado por `scripts/04_cubic_failure/cubic_period34_centres.jl` (10 hilos). λ = representante con max|r_j| = 1 de cada clase (cúbica). Clasificación verificada en el centro (etiqueta −1 y periodo).
 
 | método | q | λ centro | crítico | clasif. (lab, q) | P_fail n=8 | P_fail n=9 | P_rms n=9 |
 |---|---|---|---|---|---|---|---|

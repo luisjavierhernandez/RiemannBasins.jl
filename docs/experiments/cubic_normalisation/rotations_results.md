@@ -1,6 +1,6 @@
 # Experimento 15 — error de discretización por rotaciones aleatorias
 
-Generado por `scripts/cubic_rotations.jl` (10 hilos). Normalización de la Def. 3.1; 10 rotaciones de Haar en SU(2) por caso (semilla 20261208).
+Generado por `scripts/04_cubic_failure/cubic_rotations.jl` (10 hilos). Normalización de la Def. 3.1; 10 rotaciones de Haar en SU(2) por caso (semilla 20261208).
 
 Comprobación de la conjugación: max |g(z₀) − U⁻¹f(U z₀)| = 7.9e-16.
 

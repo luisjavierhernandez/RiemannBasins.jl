@@ -1,6 +1,6 @@
 # Experimento 3 — máximo de la probabilidad de fallo de Newton en cúbicas
 
-Generado por `scripts/cubic_newton_refine.jl` (10 hilos).
+Generado por `scripts/04_cubic_failure/cubic_newton_refine.jl` (10 hilos).
 
 ## 1. Barrido global (malla 1/128, 146 parámetros malos, n = 5)
 

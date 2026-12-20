@@ -1,6 +1,6 @@
 # Experimento 14 — P_fail normalizado en todos los parámetros malos (Newton)
 
-Generado por `scripts/cubic_other_components.jl` (10 hilos).
+Generado por `scripts/04_cubic_failure/cubic_other_components.jl` (10 hilos).
 
 ## 1. Resumen (malla 1/128, 146 parámetros malos, n = 5)
 

@@ -1,6 +1,6 @@
 # Experimento 7 — Halley sobre p_λ(z) = (z−1)(z²+z+λ)
 
-Generado por `scripts/cubic_halley.jl` (10 hilos).
+Generado por `scripts/04_cubic_failure/cubic_halley.jl` (10 hilos).
 
 Puntos críticos libres c± = ±√((λ−1)/6). Rama principal de √: c₊ y c₋ se intercambian al cruzar λ ∈ (−∞, 1); por eso los planos individuales tienen un corte en el eje real λ < 1 y el plano combinado no.
 

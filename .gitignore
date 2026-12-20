@@ -78,3 +78,6 @@ docs/figures/towers/*.html
 
 # Material de uso personal (no publicar)
 docs/articles/04_cubic_failure/draft_conceptual.tex
+
+# Ficheros vacíos que deja la compilación de LaTeX en las sesiones con Claude
+*.tmp

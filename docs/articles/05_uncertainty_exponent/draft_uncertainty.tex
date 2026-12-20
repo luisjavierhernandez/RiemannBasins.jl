@@ -628,7 +628,7 @@ exponents $\alpha(\lambda_0,r)$ on parameter discs; numerical study.}
 
 All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins2026}
 (\S21 for the towers, \S22 for pressure and escape rate, \S15 for the centre estimates) and the scripts in
-its folder \texttt{scripts/}; the data are in the folder \texttt{data/} of
+its folder \nolinkurl{scripts/05_uncertainty_exponent/}; the data are in the folder \texttt{data/} of
 this article in the repository.  The tower is built
 with the numerical certificate of version 1.1 ($3\times3$ samples per cell,
 margin $2$, $r_{\mathrm{cap}}=0.05$; Section~\ref{sec:algorithms}; the default of version 1.2 is $r_{\mathrm{cap}}=0.5$).  We
@@ -735,7 +735,7 @@ $5$--$8$).}
 
 To test Section~\ref{sec:hyperbolic} we compare three independent
 computations for a hyperbolic and a subhyperbolic map (script
-\texttt{scripts/hyperbolic\_experiments.jl}): Douady's rabbit
+\nolinkurl{scripts/05_uncertainty_exponent/hyperbolic_experiments.jl}): Douady's rabbit
 $f(z)=z^2+c$ with $f^3(0)=0$ ($c\approx-0.12256+0.74486\,i$), whose Julia
 set has $\dimH J\approx1.3934$ \cite{McMullen1998}, and Newton's method on
 $z^3-1$, which is subhyperbolic (Remark~\ref{rem:subhyperbolic}).
@@ -812,7 +812,7 @@ data.}
 Algorithm (A2) gives an estimate of $\alpha$ that shares no code with the
 towers of E1--E3 beyond the classification of single points.  We used
 $2\cdot10^5$ pairs for each $\varepsilon=2^{-3},\dots,2^{-14}$ and at most
-$600$ iterations (script \texttt{scripts/uncertainty\_pairs\_experiments.jl},
+$600$ iterations (script \nolinkurl{scripts/05_uncertainty_exponent/uncertainty_pairs_experiments.jl},
 data \texttt{A2\_pairs.csv}).
 
 \emph{Control.}  For $f(z)=z^2$ the Julia set is a great circle.  A pair at

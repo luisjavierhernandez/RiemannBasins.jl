@@ -1,6 +1,6 @@
 # Experimento 13 — P_fail con normalización intrínseca (revisión M1)
 
-Generado por `scripts/cubic_normalisation.jl` (10 hilos).
+Generado por `scripts/04_cubic_failure/cubic_normalisation.jl` (10 hilos).
 
 ## A. Representantes del centro de periodo 2 de Newton (n = 9)
 

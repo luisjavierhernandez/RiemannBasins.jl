@@ -1399,7 +1399,7 @@ to it show the adaptivity of the tower.  The view direction is given by
 \texttt{azimuth} and \texttt{elevation} (radians); only the hemisphere facing
 the viewer is drawn.  Requires a \pkg{Makie} backend (installation
 section); returns a \pkg{Makie} \texttt{Figure}.  The script
-\texttt{scripts/tower\_sphere\_figures.jl} draws the two examples below.
+\texttt{scripts/package/tower\_sphere\_figures.jl} draws the two examples below.
 
 \begin{lstlisting}
 using CairoMakie, RiemannBasins
@@ -1450,7 +1450,7 @@ cannot be loaded.  For a talk without network pass \texttt{three\_dir}, a
 folder holding \texttt{three.min.js} and \texttt{OrbitControls.js}; both are
 then embedded in the page (about $630$\,kB more).  The repository keeps them
 in \texttt{docs/figures/towers/three\_r128}, and the script
-\texttt{scripts/tower\_sphere\_html.jl} writes the two pages below with them.
+\texttt{scripts/package/tower\_sphere\_html.jl} writes the two pages below with them.
 
 \begin{lstlisting}
 T = cubical_tower(ComplexF64[1, 0, 0, 2],

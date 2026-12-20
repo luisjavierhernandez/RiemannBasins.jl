@@ -1,6 +1,6 @@
 # Áreas de cuencas recalculadas (celdas con peso exacto)
 
-Generado por `scripts/recompute_measures.jl`. Claves: 1..r = ciclos atractores (o puntos fijos si p=1), última = ∞, 0 = sin converger.
+Generado por `scripts/01_pcycle_basins/recompute_measures.jl`. Claves: 1..r = ciclos atractores (o puntos fijos si p=1), última = ∞, 0 = sin converger.
 
 ## Subdivisión n = 5  (M = 6144 celdas)
 

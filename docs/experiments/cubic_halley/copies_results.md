@@ -1,6 +1,6 @@
 # Experimento 8 — copias malas de Halley y P_fail en sus centros
 
-Generado por `scripts/cubic_halley_copies.jl` (10 hilos).
+Generado por `scripts/04_cubic_failure/cubic_halley_copies.jl` (10 hilos).
 
 ## Ventana R_real: [1,2.6]×[-0.06,0.06], paso 1/512
 
