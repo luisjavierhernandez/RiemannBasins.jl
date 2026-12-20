@@ -51,8 +51,7 @@
 %% ---------------------------------------------------------------------------
 \title{\textbf{How Often Do Newton's and Halley's Methods Fail on a Cubic?\\
         An Experimental Study of the Spherical Measure\\
-        of Non-Convergent Initial Points}\\[6pt]
-       {\large (Working draft --- December 2026)}}
+        of Non-Convergent Initial Points}}
 
 \author{V.~\'Alvarez-Aparicio\thanks{Departamento de Matem\'aticas y
 Computaci\'on, Universidad de La Rioja, Logro\~no, Spain.} \and
@@ -96,9 +95,9 @@ the dependence on the scale.
 
 \noindent\textbf{Keywords:} Newton's method; Halley's method; cubic
 polynomials; parameter plane; basins of attraction; spherical measure;
-experimental mathematics.
+computer-assisted proof; interval arithmetic; experimental mathematics.
 
-\noindent\textbf{MSC 2020:} 37F10, 37F46, 65H05, 37M99.
+\noindent\textbf{MSC 2020:} 37F10, 37F46, 65H05, 65G40, 37M99.
 
 %% ===========================================================================
 \section{Introduction}\label{sec:intro}
@@ -707,8 +706,10 @@ homogeneous coordinates on $\Pone$ and is described in detail in
 \paragraph{Parameter planes.}  For each $\lambda$ on a grid, the orbit of
 the free critical point is iterated (up to $400$--$600$ steps).  It is
 assigned to a root when it enters a \emph{trapping disc} of that root,
-i.e.\ a disc $D$ around the root with $T(D)$ strictly inside $D$.  By the
-maximum modulus principle such a disc guarantees convergence; in the
+i.e.\ a disc $D$ around the root, containing no pole of $T$, with
+$T(\partial D)$ strictly inside $D$.  By the maximum modulus principle
+$T(D)$ then lies inside $D$, and by the Schwarz lemma every orbit that
+enters $D$ converges to the root; in the
 current implementation the defining inequality is checked at $512$
 points of the boundary circle (see the section on trapping discs in
 \cite{PcycleBasins2026}).  Otherwise the final segment of the orbit is
@@ -763,7 +764,8 @@ percentage points between $n=7$ and $n=8$, and by at most $0.007$ between
 $n=8$ and $n=9$ (Table~\ref{tab:newton_centre}); the means over rotations
 change by at most $0.001$ percentage points (Table~\ref{tab:rotations}).
 We therefore quote the results at $n=9$ with an uncertainty of about
-$\pm0.005$ percentage points.
+$\pm0.005$ percentage points.  Increasing the iteration budget from $400$
+to $1000$ changed no value, so the budget is not a source of error.
 
 \begin{table}[ht]
 \centering
@@ -787,9 +789,7 @@ Halley, maximum & $1.5009-0.0005i$ & 8 & 0.1745 & $0.1764\pm0.0015$ & 0.1734--0.
 measure on $SU(2)$, the same rotations in all rows), in the normalisation
 of Definition~\ref{def:pfail}.}
 \label{tab:rotations}
-\end{table}  Increasing
-the iteration budget from $400$ to $1000$ changed no value, so the budget
-is not a source of error.
+\end{table}
 
 %% ===========================================================================
 \section{Newton's method}\label{sec:newton}
@@ -917,7 +917,7 @@ roots; black: basin of the superattracting extraneous $2$-cycle
 For Newton's method on cubics normalised with barycentre $0$ and maximal
 root modulus $1$,
 \[
-  \sup_p\Pfail(p)\approx1.09\%.
+  \sup_p\Pfail(p)\approx1.09\%\qquad(\pm0.005\ \text{percentage points}).
 \]
 The supremum is attained in the period-$2$ hyperbolic component, near but
 not at its centre, where $\Pfail\approx1.075\%$; the maximiser lies
@@ -973,7 +973,11 @@ output of steps (i)--(iii) at level $11$ (Table~\ref{tab:rigorous}),
 rounded outwards.  Verified discs: radius $0.125$ around the complex
 roots, $0.35$ around $1$, $0.03$ around $0$ and $0.0055$ around the other
 point of the cycle, which lies at distance $0.10$ from a pole of
-$N_{\lambda^*}$.
+$N_{\lambda^*}$.  The computation uses release v1.3.1 of
+\texttt{RiemannBasins.jl} with \texttt{IntervalArithmetic.jl} (script
+\texttt{pfail\_rigorous.jl}, Section~\ref{sec:repro}; about $12$ minutes
+per cubic with two threads), and its correctness rests on the directed
+rounding of interval arithmetic.
 \end{proof}
 
 \begin{table}[ht]
@@ -996,11 +1000,15 @@ level $11$ takes about $12$ minutes with two threads.}
 
 The lower bound is about $0.1$ percentage points below the numerical
 value of Experimental Result~\ref{res:newton}, and its increments shrink
-($0.12$, $0.08$, $0.05$ points per level); the upper bound decreases only
-by a factor of about $1.4$ per level, because the uncertified area
-$\operatorname{area}(K_s)$ decays like $2^{-\alpha s}$ with an exponent
-$\alpha$ fixed by the Julia set (about $0.6$ for this cubic; see
-\cite{Article05}, where it is studied in the CGS coordinates).  A proof that the supremum is
+($0.12$, $0.08$, $0.05$ points per level).  The gap between the two
+bounds, the normalised area of the uncertified cells, decreases only by a
+factor of about $1.5$ per level ($9.68$, $6.31$, $4.14$, $2.71$ points for
+$\lambda^*$), in agreement with a decay like $2^{-\alpha s}$ with an
+exponent $\alpha\approx0.6$ fixed by the Julia set (see
+\cite{Article05}, where this cubic is studied in the CGS coordinates).
+Since the number of cells grows by a factor of about $2.6$ per level,
+reducing the gap to $0.2$ points would need about six more levels and
+some $300$ times more cells.  A proof that the supremum is
 close to $1.09\%$ would also need an upper bound valid on the whole
 parameter plane, which this method does not give.
 
@@ -1137,7 +1145,7 @@ extraneous $2$-cycle through the free critical point
 For Halley's method on cubics normalised with barycentre $0$ and maximal
 root modulus $1$,
 \[
-  \sup_p\Pfail(p)\approx0.18\%,
+  \sup_p\Pfail(p)\approx0.18\%\qquad(\pm0.005\ \text{percentage points}),
 \]
 attained in the period-$2$ hyperbolic component of class III, on which
 $\Pfail$ is constant within numerical accuracy ($0.175$--$0.177\%$).  With

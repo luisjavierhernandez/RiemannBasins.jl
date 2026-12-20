@@ -51,8 +51,7 @@
 %% ---------------------------------------------------------------------------
 \title{\textbf{¿Con qué frecuencia fallan los métodos de Newton y de Halley\\
         en una cúbica? Un estudio experimental de la medida esférica\\
-        de los puntos iniciales que no convergen}\\[6pt]
-       {\large (Borrador de trabajo --- diciembre de 2026)}}
+        de los puntos iniciales que no convergen}}
 
 \author{V.~\'Alvarez-Aparicio\thanks{Departamento de Matem\'aticas y
 Computaci\'on, Universidad de La Rioja, Logro\~no, España.} \and
@@ -104,9 +103,10 @@ la dependencia respecto de la escala.
 
 \noindent\textbf{Palabras clave:} método de Newton; método de Halley;
 polinomios cúbicos; plano de parámetros; cuencas de atracción; medida
-esférica; matemática experimental.
+esférica; demostración asistida por ordenador; aritmética de intervalos;
+matemática experimental.
 
-\noindent\textbf{MSC 2020:} 37F10, 37F46, 65H05, 37M99.
+\noindent\textbf{MSC 2020:} 37F10, 37F46, 65H05, 65G40, 37M99.
 
 %% ===========================================================================
 \section{Introducción}\label{sec:intro}
@@ -732,9 +732,10 @@ coordenadas homogéneas en $\Pone$ y se describe en detalle en
 \paragraph{Planos de parámetros.}  Para cada $\lambda$ de una malla, se
 itera la órbita del punto crítico libre (hasta $400$--$600$ pasos).  Se
 asigna a una raíz cuando entra en un \emph{disco atrapante} de esa raíz, es
-decir, un disco $D$ alrededor de la raíz con $T(D)$ estrictamente contenido
-en $D$.  Por el principio del módulo máximo, tal disco garantiza la
-convergencia; en la implementación actual la desigualdad que lo define se
+decir, un disco $D$ alrededor de la raíz, sin polos de $T$, con
+$T(\partial D)$ estrictamente contenido en $D$.  Por el principio del
+módulo máximo, $T(D)$ está entonces contenido en $D$, y por el lema de
+Schwarz toda órbita que entra en $D$ converge a la raíz; en la implementación actual la desigualdad que lo define se
 comprueba en $512$ puntos de la circunferencia frontera (véase la sección
 sobre discos atrapantes de \cite{PcycleBasins2026}).  En otro caso se busca
 un ciclo periódico (de periodo $\le30$) en el tramo final de la órbita; si
@@ -789,7 +790,9 @@ entre $n=7$ y $n=8$, y como mucho $0.007$ entre $n=8$ y $n=9$
 (Tabla~\ref{tab:newton_centre}); las medias sobre rotaciones cambian como
 mucho $0.001$ puntos porcentuales (Tabla~\ref{tab:rotations}).  Por ello
 damos los resultados con $n=9$ con una incertidumbre de unos $\pm0.005$
-puntos porcentuales.
+puntos porcentuales.  Aumentar el número máximo de iteraciones de $400$ a
+$1000$ no cambió ningún valor, de modo que ese límite no es fuente de
+error.
 
 \begin{table}[ht]
 \centering
@@ -813,9 +816,7 @@ Halley, máximo & $1.5009-0.0005i$ & 8 & 0.1745 & $0.1764\pm0.0015$ & 0.1734--0.
 (medida de Haar en $SU(2)$, las mismas rotaciones en todas las filas), con
 la normalización de la Definición~\ref{def:pfail}.}
 \label{tab:rotations}
-\end{table}  Aumentar el
-número máximo de iteraciones de $400$ a $1000$ no cambió ningún valor, de
-modo que ese límite no es fuente de error.
+\end{table}
 
 %% ===========================================================================
 \section{El método de Newton}\label{sec:newton}
@@ -947,7 +948,7 @@ tres raíces; negro: cuenca del $2$-ciclo ajeno superatractor
 Para el método de Newton sobre cúbicas normalizadas con baricentro $0$ y
 módulo máximo de las raíces igual a $1$,
 \[
-  \sup_p\Pfail(p)\approx1.09\%.
+  \sup_p\Pfail(p)\approx1.09\%\qquad(\pm0.005\ \text{puntos porcentuales}).
 \]
 El supremo se alcanza en la componente hiperbólica de periodo $2$, cerca
 de su centro pero no en él, donde $\Pfail\approx1.075\%$; el maximizador
@@ -1004,6 +1005,11 @@ $11$ (Tabla~\ref{tab:rigorous}), redondeadas hacia fuera.  Discos
 verificados: radio $0.125$ alrededor de las raíces complejas, $0.35$
 alrededor de $1$, $0.03$ alrededor de $0$ y $0.0055$ alrededor del otro
 punto del ciclo, que está a distancia $0.10$ de un polo de $N_{\lambda^*}$.
+El cálculo usa la versión v1.3.1 de \texttt{RiemannBasins.jl} con
+\texttt{IntervalArithmetic.jl} (script \texttt{pfail\_rigorous.jl},
+Sección~\ref{sec:repro}; unos $12$ minutos por cúbica con dos hilos), y
+su corrección descansa en el redondeo dirigido de la aritmética de
+intervalos.
 \end{proof}
 
 \begin{table}[ht]
@@ -1026,12 +1032,15 @@ Cada torre hasta el nivel $11$ tarda unos $12$ minutos con dos hilos.}
 
 La cota inferior queda aproximadamente una décima de punto por debajo del valor
 numérico del Resultado experimental~\ref{res:newton}, y sus incrementos
-disminuyen ($0.12$, $0.08$, $0.05$ puntos por nivel); la cota superior solo
-baja en un factor de aproximadamente $1.4$ por nivel, porque el área no
-certificada $\operatorname{area}(K_s)$ decae como $2^{-\alpha s}$ con un
-exponente $\alpha$ fijado por el conjunto de Julia (aproximadamente $0.6$
-para esta cúbica; véase \cite{Article05}, donde se estudia en las
-coordenadas CGS).  Demostrar que el supremo está cerca de $1.09\%$
+disminuyen ($0.12$, $0.08$, $0.05$ puntos por nivel).  La distancia entre
+las dos cotas, el área normalizada de las celdas no certificadas, solo
+disminuye en un factor de aproximadamente $1.5$ por nivel ($9.68$, $6.31$,
+$4.14$, $2.71$ puntos para $\lambda^*$), de acuerdo con un decaimiento como
+$2^{-\alpha s}$ con un exponente $\alpha\approx0.6$ fijado por el
+conjunto de Julia (véase \cite{Article05}, donde esta cúbica se estudia
+en las coordenadas CGS).  Como el número de celdas crece en un factor de
+aproximadamente $2.6$ por nivel, reducir la distancia a $0.2$ puntos
+exigiría unos seis niveles más y unas $300$ veces más celdas.  Demostrar que el supremo está cerca de $1.09\%$
 exigiría además una cota superior válida en todo el plano de parámetros,
 que este método no da.
 
@@ -1172,7 +1181,7 @@ $2$-ciclo ajeno que pasa por el punto crítico libre
 Para el método de Halley sobre cúbicas normalizadas con baricentro $0$ y
 módulo máximo de las raíces igual a $1$,
 \[
-  \sup_p\Pfail(p)\approx0.18\%,
+  \sup_p\Pfail(p)\approx0.18\%\qquad(\pm0.005\ \text{puntos porcentuales}),
 \]
 alcanzado en la componente hiperbólica de periodo $2$ de la clase III, en
 la que $\Pfail$ es constante dentro de la precisión numérica
