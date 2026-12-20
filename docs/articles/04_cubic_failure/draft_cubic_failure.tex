@@ -80,7 +80,8 @@ to rotation.  We show that the classical parametrisation
 $p_\lambda(z)=(z-1)(z^2+z+\lambda)$ of Curry, Garnett and Sullivan does not
 have this property: the three period-$2$ centres of the Newton family are
 the same cubic, although their failure measures in that parametrisation
-are $1.80\%$ and $1.07\%$.  Computing the normalised failure probability
+are $1.80\%$ at the two complex-conjugate centres and $1.07\%$ at the real
+one.  Computing the normalised failure probability
 $\Pfail$ with a cubic subdivision of the sphere with exact solid-angle
 weights and trapping-disc stopping, we find $\sup\Pfail\approx1.09\%$ for
 Newton's method, attained in the period-$2$ hyperbolic component, slightly
@@ -162,7 +163,9 @@ findings are:
   whose roots lie on a circle centred at the barycentre and the third on a
   circle of radius $1.664$ times larger (Proposition~\ref{prop:newton_p2}).
   In the parametrisation $p_\lambda$ its failure probability appears as
-  $1.80\%$ or $1.07\%$ depending on the representative.
+  $1.80\%$ at the complex-conjugate centres $\lambda_c$, $\bar\lambda_c$
+  (which give the same value, since conjugation is an isometry of the
+  sphere) and as $1.07\%$ at the real centre $\lambda_R$.
 \item \textbf{Newton} (Section~\ref{sec:newton},
   Experimental Result~\ref{res:newton}).
   $\sup\Pfail\approx1.09\%$, attained in the period-$2$ hyperbolic
@@ -839,14 +842,17 @@ the centre.
 
 \paragraph{Other components.}  We computed $\Pfail$, $\Prms$ and $\Pcgs$
 ($n=5$) at all $146$ bad grid points of step $1/128$ in the window of
-Figure~\ref{fig:newton_plane}.  Of these, $99$ have an extraneous cycle of
-period $2$; since $\lambda_R$, $\lambda_c$ and $\bar\lambda_c$ are the
-only period-$2$ centres (Proposition~\ref{prop:newton_p2}), they lie in
-the period-$2$ component.  At the other $47$ points $\Pfail\le0.66\%$ and
-$\Prms\le0.94\%$.  The largest values occur in small components of
-periods $10$ and $4$ adjacent to the copy at $\lambda_c$ ($\Pfail=0.66\%$
-at $\lambda\approx0.3047+1.6641i$ and $\lambda\approx0.2813+1.6484i$), and
-in the period-$3$ copy near $1.016+0.953i$ ($0.57\%$).  At $n=5$ the
+Figure~\ref{fig:newton_plane}.  Of these, $101$ have an extraneous cycle
+of period $2$ (two of them, near the boundary of the component, where the
+multiplier has modulus $0.97$, converge too slowly for the $600$
+iterations of the scan, which assigned them period $10$);
+since $\lambda_R$, $\lambda_c$ and $\bar\lambda_c$ are the only
+period-$2$ centres (Proposition~\ref{prop:newton_p2}), they lie in the
+period-$2$ component.  At the other $45$ points $\Pfail\le0.66\%$ and
+$\Prms\le0.94\%$.  The largest values occur in a small component of
+period $4$ adjacent to the copy at $\lambda_c$ ($\Pfail=0.66\%$ at
+$\lambda\approx0.2813+1.6484i$) and in the period-$3$ copy near
+$1.016+0.953i$ ($0.57\%$).  At $n=5$ the
 error is about $0.1$ percentage points, well below the gap to the value
 $1.07\%$ of the period-$2$ component.  At $144$ of the $146$ points
 $\Pfail\le\Pcgs$; at the other two the excess is $0.006$ percentage

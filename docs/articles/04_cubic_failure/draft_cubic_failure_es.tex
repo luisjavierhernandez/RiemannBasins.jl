@@ -88,7 +88,7 @@ Mostramos que la parametrización clásica
 $p_\lambda(z)=(z-1)(z^2+z+\lambda)$ de Curry, Garnett y Sullivan no tiene
 esta propiedad: los tres centros de periodo $2$ de la familia de Newton son
 la misma cúbica, aunque en esa parametrización sus medidas de fallo son
-$1.80\%$ y $1.07\%$.  Calculando la probabilidad de fallo normalizada
+$1.80\%$ en los dos centros complejos conjugados y $1.07\%$ en el real.  Calculando la probabilidad de fallo normalizada
 $\Pfail$ mediante una subdivisión cúbica de la esfera con pesos exactos de
 ángulo sólido y parada por discos atrapantes, obtenemos
 $\sup\Pfail\approx1.09\%$ para el método de Newton, alcanzado en la
@@ -172,8 +172,10 @@ resultados principales son:
   raíces están en una circunferencia centrada en el baricentro y la tercera
   en una circunferencia de radio $1.664$ veces mayor
   (Proposición~\ref{prop:newton_p2}).  En la parametrización $p_\lambda$ su
-  probabilidad de fallo aparece como $1.80\%$ o $1.07\%$ según el
-  representante.
+  probabilidad de fallo aparece como $1.80\%$ en los centros complejos
+  conjugados $\lambda_c$, $\bar\lambda_c$ (que dan el mismo valor, porque la
+  conjugación es una isometría de la esfera) y como $1.07\%$ en el centro
+  real $\lambda_R$.
 \item \textbf{Newton} (Sección~\ref{sec:newton},
   Resultado experimental~\ref{res:newton}).
   $\sup\Pfail\approx1.09\%$, alcanzado en la componente hiperbólica de
@@ -868,15 +870,18 @@ $\lambda\approx0.3242+1.6292i$, frente a $1.395\%$ en el centro.
 
 \paragraph{Otras componentes.}  Hemos calculado $\Pfail$, $\Prms$ y
 $\Pcgs$ ($n=5$) en los $146$ puntos malos de la malla de paso $1/128$ de
-la ventana de la Figura~\ref{fig:newton_plane}.  De ellos, $99$ tienen un
-ciclo extraño de periodo $2$; como $\lambda_R$, $\lambda_c$ y
+la ventana de la Figura~\ref{fig:newton_plane}.  De ellos, $101$ tienen
+un ciclo extraño de periodo $2$ (dos, cerca del borde de la componente,
+donde el multiplicador tiene módulo $0.97$, convergen demasiado
+despacio para las $600$ iteraciones del barrido, que les asignó periodo
+$10$); como $\lambda_R$, $\lambda_c$ y
 $\bar\lambda_c$ son los únicos centros de periodo $2$
 (Proposición~\ref{prop:newton_p2}), están en la componente de periodo $2$.
-En los otros $47$ puntos, $\Pfail\le0.66\%$ y $\Prms\le0.94\%$.  Los
-valores mayores aparecen en componentes pequeñas de periodos $10$ y $4$
-adyacentes a la copia de $\lambda_c$ ($\Pfail=0.66\%$ en
-$\lambda\approx0.3047+1.6641i$ y $\lambda\approx0.2813+1.6484i$), y en la
-copia de periodo $3$ cercana a $1.016+0.953i$ ($0.57\%$).  Con $n=5$ el
+En los otros $45$ puntos, $\Pfail\le0.66\%$ y $\Prms\le0.94\%$.  Los
+valores mayores aparecen en una componente pequeña de periodo $4$
+adyacente a la copia de $\lambda_c$ ($\Pfail=0.66\%$ en
+$\lambda\approx0.2813+1.6484i$) y en la copia de periodo $3$ cercana a
+$1.016+0.953i$ ($0.57\%$).  Con $n=5$ el
 error es de unos $0.1$ puntos porcentuales, muy inferior a la distancia al
 valor $1.07\%$ de la componente de periodo $2$.  En $144$ de los $146$
 puntos se cumple $\Pfail\le\Pcgs$; en los otros dos el exceso es de

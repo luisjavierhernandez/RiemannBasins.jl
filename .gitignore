@@ -75,3 +75,6 @@ docs/figures/towers/*.html
 
 # Ficheros apartados para borrar (revisar y borrar a mano)
 /_to_delete/
+
+# Material de uso personal (no publicar)
+docs/articles/04_cubic_failure/draft_conceptual.tex
