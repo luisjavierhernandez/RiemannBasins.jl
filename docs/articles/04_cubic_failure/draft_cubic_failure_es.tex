@@ -513,6 +513,11 @@ máximo cumple $R=1$, y en él $\Pcgs=\Pfail$.
 \item Los tres centros son la misma cúbica: las
   aplicaciones~\eqref{eq:reps} envían $\lambda_c$ a $\bar\lambda_c$ y a
   $\lambda_R$.
+\item Toda componente hiperbólica de periodo $2$, es decir, toda
+  componente conexa $W$ del abierto de los $\lambda\in\C\setminus\{-2,\tfrac14\}$
+  para los que $N_\lambda$ tiene un ciclo atractor de periodo $2$,
+  contiene uno de los centros de (a), y su clausura no contiene $-2$ ni
+  $\tfrac14$.
 \end{enumerate}
 \end{proposition}
 
@@ -544,6 +549,41 @@ rotación mueve la raíz $1$), es $\bar\lambda_c$.  Enviar a $1$ la raíz de
 módulo $|\lambda_c|$ da raíces de módulos
 $1/|\lambda_c|,1/|\lambda_c|,1$, es decir, el centro real $\lambda_R$, y en
 efecto $\sqrt{\lambda_R}=1/|\lambda_c|$.
+
+(d) Por la Sección~\ref{sec:setting}, $N_\lambda$ tiene a lo sumo un ciclo
+atractor de periodo $2$, así que su multiplicador $\rho(\lambda)$ es una
+función holomorfa de $W$ en el disco unidad $\mathbb{D}$.  Eliminando los puntos del ciclo con
+resultantes (álgebra computacional), los multiplicadores de los tres
+ciclos de periodo $2$ de $N_\lambda$ son las raíces de
+\begin{multline*}
+  F(\lambda,\rho)=(\lambda+2)^2(4\lambda-1)\,\rho^3
+  -18\,(10\lambda^3-3\lambda^2+30\lambda-10)\,\rho^2\\
+  +81\,(17\lambda^3-15\lambda^2+51\lambda-17)\,\rho
+  -2916\,(\lambda^3-\lambda^2+3\lambda-1).
+\end{multline*}
+Veamos que $\rho\colon W\to\mathbb{D}$ es propia.  Sea $\lambda_n\in W$
+con $\lambda_n\to\lambda_0\in\partial W$.  Si
+$\lambda_0\notin\{-2,\tfrac14\}$, el coeficiente principal de $F$ no se
+anula en $\lambda_0$, así que, pasando a una subsucesión,
+$\rho(\lambda_n)\to\rho_0$, raíz de $F(\lambda_0,\cdot)$ con
+$|\rho_0|\le1$, y los ciclos convergen a un conjunto invariante de
+$N_{\lambda_0}$.  Si $|\rho_0|<1$ ese conjunto es un ciclo atractor de
+periodo $2$: un ciclo de periodo $2$ solo puede colapsar sobre un punto
+fijo de multiplicador $-1$, y entonces $\rho_0=1$.  Ese ciclo persiste
+para parámetros próximos, luego $\lambda_0\in W$, una contradicción; por
+tanto $|\rho(\lambda_n)|\to1$.  En los puntos excluidos los límites
+finitos de las raíces de $F(\lambda,\cdot)$ son $4$ y $19/4$ cuando
+$\lambda\to-2$ o $\lambda\to\tfrac14$ (allí
+$F(\lambda_0,\rho)=c\,(\rho-4)(4\rho-19)$ con $c\neq0$, y la tercera raíz
+tiende a $\infty$), y $36$ y $9/2$ cuando $\lambda\to\infty$ (el
+coeficiente de $\lambda^3$ es $(\rho-36)(2\rho-9)^2$).  Todos tienen
+módulo mayor que $1$, así que ninguna sucesión de $W$ tiende a $-2$,
+$\tfrac14$ o $\infty$: $W$ es acotada, su clausura evita los parámetros
+degenerados y $\rho$ es propia en $W$.  Una aplicación holomorfa propia
+en el disco es sobreyectiva, así que $\rho$ se anula en algún
+$\lambda\in W$.  Allí el ciclo contiene un punto crítico de $N_\lambda$,
+que tiene que ser el punto crítico libre $0$ (las raíces son puntos
+fijos), luego $N_\lambda^2(0)=0$ y $\lambda$ es un centro.
 \end{proof}
 
 En particular, $\Pfail(p_{\lambda_c})=\Pcgs(\lambda_R)$, y el valor
@@ -878,7 +918,10 @@ donde el multiplicador tiene módulo $0.97$, convergen demasiado
 despacio para las $600$ iteraciones del barrido, que les asignó periodo
 $10$); como $\lambda_R$, $\lambda_c$ y
 $\bar\lambda_c$ son los únicos centros de periodo $2$
-(Proposición~\ref{prop:newton_p2}), están en la componente de periodo $2$.
+y toda componente de periodo $2$ contiene uno de ellos
+(Proposición~\ref{prop:newton_p2}), estos puntos están en las componentes
+de $\lambda_R$, $\lambda_c$ y $\bar\lambda_c$, relacionadas por las
+aplicaciones~\eqref{eq:reps}.
 En los otros $45$ puntos, $\Pfail\le0.66\%$ y $\Prms\le0.94\%$.  Los
 valores mayores aparecen en una componente pequeña de periodo $4$
 adyacente a la copia de $\lambda_c$ ($\Pfail=0.66\%$ en
@@ -1067,7 +1110,9 @@ Tabla~\ref{tab:halley_p2}.  Son los centros de todas las componentes de
 periodo $2$, siempre que cada una contenga un centro; esto se cumple si el
 multiplicador del ciclo ajeno es una aplicación propia de la componente
 sobre el disco unidad, lo que no hemos verificado cerca de los parámetros
-degenerados.
+degenerados (para el método de Newton es la
+Proposición~\ref{prop:newton_p2}(d); para el de Halley el polinomio de
+multiplicadores análogo es mucho mayor).
 
 \begin{table}[ht]
 \centering
@@ -1207,8 +1252,11 @@ hiperbólica de periodo $2$.
 \item La búsqueda es numérica.  No podemos excluir una componente
   demasiado pequeña para detectarla con nuestros pasos de malla y con una
   $\Pfail$ mayor.  Las listas de centros son completas para los periodos
-  $2$--$4$ (Newton) y $2$--$3$ (Halley), salvo la hipótesis de propiedad
-  indicada tras la Proposición~\ref{prop:halley_p2}; comparamos valores en
+  $2$--$4$ (Newton) y $2$--$3$ (Halley).  Que toda componente contenga un
+  centro está demostrado para el periodo $2$ de Newton
+  (Proposición~\ref{prop:newton_p2}(d)); en los demás casos depende de la
+  hipótesis de propiedad indicada tras la
+  Proposición~\ref{prop:halley_p2}; comparamos valores en
   los centros, y solo para periodo $2$ hemos explorado la componente
   entera.
 \item Que el supremo sea un máximo se sigue de la
@@ -1257,6 +1305,7 @@ script & contenido \\
 \texttt{cubic\_other\_components.jl}    & $\Pfail$ en las demás componentes \\
 \texttt{cubic\_rotations.jl}            & rotaciones aleatorias (precisión) \\
 \texttt{cubic\_centres\_algebraic.py}    & centros de periodo 2--4 (SymPy) \\
+\texttt{newton\_p2\_multiplier.py}      & polinomio de multiplicadores (Prop.~\ref{prop:newton_p2}(d)) \\
 \texttt{cubic\_period34\_centres.jl}     & $\Pfail$ en centros de periodo 3 y 4 \\
 \texttt{cubic\_timing.jl}               & tiempos de cálculo \\
 \texttt{pfail\_rigorous.jl}             & cotas rigurosas (Prop.~\ref{prop:newton_rigorous}) \\

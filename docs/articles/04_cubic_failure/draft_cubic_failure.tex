@@ -493,6 +493,11 @@ satisfies $R=1$, so there $\Pcgs=\Pfail$.
 \item The three centres are the same cubic: the
   maps~\eqref{eq:reps} send $\lambda_c$ to $\bar\lambda_c$ and to
   $\lambda_R$.
+\item Every period-$2$ hyperbolic component, i.e.\ every connected
+  component $W$ of the open set of $\lambda\in\C\setminus\{-2,\tfrac14\}$
+  for which $N_\lambda$ has an attracting cycle of period $2$, contains
+  one of the centres in (a), and its closure does not contain $-2$ or
+  $\tfrac14$.
 \end{enumerate}
 \end{proposition}
 
@@ -524,6 +529,40 @@ $\sqrt{\lambda_R}\approx0.6009$; since it differs from $\lambda_c$
 root of modulus $|\lambda_c|$ to $1$ gives roots of moduli
 $1/|\lambda_c|,1/|\lambda_c|,1$, i.e.\ the real centre $\lambda_R$, and
 indeed $\sqrt{\lambda_R}=1/|\lambda_c|$.
+
+(d) By Section~\ref{sec:setting}, $N_\lambda$ has at most one
+attracting cycle of period $2$, so its multiplier $\rho(\lambda)$ is a
+holomorphic function from $W$ to the unit disc $\mathbb{D}$.  Eliminating the points of the
+cycle with resultants (computer algebra), the multipliers of the three
+cycles of period $2$ of $N_\lambda$ are the roots of
+\begin{multline*}
+  F(\lambda,\rho)=(\lambda+2)^2(4\lambda-1)\,\rho^3
+  -18\,(10\lambda^3-3\lambda^2+30\lambda-10)\,\rho^2\\
+  +81\,(17\lambda^3-15\lambda^2+51\lambda-17)\,\rho
+  -2916\,(\lambda^3-\lambda^2+3\lambda-1).
+\end{multline*}
+We show that $\rho\colon W\to\mathbb{D}$ is proper.  Let $\lambda_n\in W$
+converge to $\lambda_0\in\partial W$.  If $\lambda_0\notin\{-2,\tfrac14\}$,
+the leading coefficient of $F$ does not vanish at $\lambda_0$, so after
+passing to a subsequence $\rho(\lambda_n)\to\rho_0$, a root of
+$F(\lambda_0,\cdot)$ with $|\rho_0|\le1$, and the cycles converge to an
+invariant set of $N_{\lambda_0}$.  If $|\rho_0|<1$ this set is an
+attracting cycle of period $2$: a cycle of period $2$ can only collapse
+onto a fixed point of multiplier $-1$, and then $\rho_0=1$.  This cycle
+persists for nearby parameters, so $\lambda_0\in W$, a contradiction;
+hence $|\rho(\lambda_n)|\to1$.  At the excluded points the finite
+limits of the roots of $F(\lambda,\cdot)$ are $4$ and $19/4$ as
+$\lambda\to-2$ or $\lambda\to\tfrac14$ (there
+$F(\lambda_0,\rho)=c\,(\rho-4)(4\rho-19)$ with $c\neq0$, and the third
+root tends to $\infty$), and $36$ and $9/2$ as $\lambda\to\infty$ (the
+coefficient of $\lambda^3$ is $(\rho-36)(2\rho-9)^2$).  All have modulus
+greater than $1$, so no sequence in $W$ tends to $-2$, $\tfrac14$ or
+$\infty$: $W$ is bounded, its closure avoids the degenerate parameters,
+and $\rho$ is proper on $W$.  A proper holomorphic map into the disc is
+surjective, so $\rho$ vanishes at some $\lambda\in W$.  There the cycle
+contains a critical point of $N_\lambda$, which must be the free critical
+point $0$ (the roots are fixed points), so $N_\lambda^2(0)=0$ and
+$\lambda$ is a centre.
 \end{proof}
 
 In particular $\Pfail(p_{\lambda_c})=\Pcgs(\lambda_R)$, and the value
@@ -850,8 +889,10 @@ of period $2$ (two of them, near the boundary of the component, where the
 multiplier has modulus $0.97$, converge too slowly for the $600$
 iterations of the scan, which assigned them period $10$);
 since $\lambda_R$, $\lambda_c$ and $\bar\lambda_c$ are the only
-period-$2$ centres (Proposition~\ref{prop:newton_p2}), they lie in the
-period-$2$ component.  At the other $45$ points $\Pfail\le0.66\%$ and
+period-$2$ centres and every period-$2$ component contains one of them
+(Proposition~\ref{prop:newton_p2}), these points lie in the components of
+$\lambda_R$, $\lambda_c$ and $\bar\lambda_c$, which are related by the
+maps~\eqref{eq:reps}.  At the other $45$ points $\Pfail\le0.66\%$ and
 $\Prms\le0.94\%$.  The largest values occur in a small component of
 period $4$ adjacent to the copy at $\lambda_c$ ($\Pfail=0.66\%$ at
 $\lambda\approx0.2813+1.6484i$) and in the period-$3$ copy near
@@ -1036,7 +1077,9 @@ Table~\ref{tab:halley_p2}.  These are the centres of all period-$2$
 components, provided each such component contains a centre; this holds
 when the multiplier of the extraneous cycle is a proper map from the
 component onto the unit disc, which we have not verified near the
-degenerate parameters.
+degenerate parameters (for Newton's method this is
+Proposition~\ref{prop:newton_p2}(d); for Halley's method the analogous
+multiplier polynomial is much larger).
 
 \begin{table}[ht]
 \centering
@@ -1173,8 +1216,10 @@ component of period $2$.
 \item The search is numerical.  We cannot exclude a component too small
   to be detected at our grid steps with a larger $\Pfail$.  The lists
   of centres are complete for periods $2$--$4$ (Newton) and $2$--$3$
-  (Halley), up to the properness assumption stated after
-  Proposition~\ref{prop:halley_p2}; we compare values at centres, and
+  (Halley).  That every component contains a centre is proved for
+  Newton's period $2$ (Proposition~\ref{prop:newton_p2}(d)); in the other
+  cases it rests on the properness assumption stated after
+  Proposition~\ref{prop:halley_p2}.  We compare values at centres, and
   only for period $2$ did we search the whole component.
 \item That the supremum is a maximum follows from
   Proposition~\ref{prop:usc} only under the hypothesis
@@ -1221,6 +1266,7 @@ script & content \\
 \texttt{cubic\_other\_components.jl}    & $\Pfail$ in the other components \\
 \texttt{cubic\_rotations.jl}            & random rotations (accuracy) \\
 \texttt{cubic\_centres\_algebraic.py}    & centres of period 2--4 (SymPy) \\
+\texttt{newton\_p2\_multiplier.py}      & multiplier polynomial (Prop.~\ref{prop:newton_p2}(d)) \\
 \texttt{cubic\_period34\_centres.jl}     & $\Pfail$ at centres of period 3, 4 \\
 \texttt{cubic\_timing.jl}               & computing times \\
 \texttt{pfail\_rigorous.jl}             & rigorous bounds (Prop.~\ref{prop:newton_rigorous}) \\
