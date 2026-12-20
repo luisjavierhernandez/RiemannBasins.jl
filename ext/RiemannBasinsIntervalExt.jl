@@ -159,7 +159,8 @@ function RB._rigorous_setup(cn0::Vector{ComplexF64}, cd0::Vector{ComplexF64}, pe
             end
         end
     end
-    any(keep) || error("no trap could be verified for the attracting fixed points of g = f^$period")
+    isempty(atts) || any(keep) ||
+        error("no trap could be verified for the attracting fixed points of g = f^$period")
     all(keep) || @warn "$(count(!, keep)) attracting fixed point(s) of g without a verified trap: their basins are not certified"
     return (data = RigorousData(m, period, traps), keep = keep, traps = traps)
 end
@@ -185,14 +186,24 @@ end
 
 # k > 0 if every subsquare is mapped into trap k (stops at the first failure)
 function RB._rigorous_classify(R::RigorousData, cell, s::Int;
-                               subcells::Int = 4, maxiter::Int = 200, rcap::Float64 = 0.5)
+                               subcells::Int = 4, maxiter::Int = 200, rcap::Float64 = 0.5,
+                               petals = Petal[])
     kcell = 0
+    nt = length(R.traps)
     for α in 0:subcells-1, β in 0:subcells-1
         a, c, r = subsquare_disc(cell, s, subcells, α, β)
         kt = 0
         for _ in 0:maxiter
             for (q, T) in enumerate(R.traps)
                 inside(T, a, c, r) && (kt = q; break)
+            end
+            if kt == 0
+                off = nt
+                for P in petals
+                    j = petal_component(P, a, c, r)
+                    j > 0 && (kt = off + j; break)
+                    off += P.m
+                end
             end
             kt > 0 && break
             im = image_disc_g(R.m, R.period, a, c, r)
@@ -215,6 +226,139 @@ function RB._rigorous_cell_area(cell, s::Int)
     F(x, y) = atan(x * y / sqrt(interval(1) + x * x + y * y))
     x1, x2, y1, y2 = interval(u1), interval(u1 + step), interval(v1), interval(v1 + step)
     return inf(F(x2, y2) - F(x1, y2) - F(x2, y1) + F(x1, y1))
+end
+
+
+# ---- parabolic petals ---------------------------------------------------------
+# A parabolic fixed point z0 of g = f^p with g'(z0) = 1 is checked in exact
+# rational arithmetic (the coefficients of f and z0 must be exactly
+# representable in Float64, so that the interval enclosures used for the cells
+# contain the exact map).  Write g(z0 + u) = z0 + u + a u^(m+1) + R(u), with
+# |R(u)| ≤ M |u|^(m+2) on |u| ≤ ρ (M from exact Taylor coefficients, bounded with
+# intervals).  In w = −1/(m a u^m), g reads w ↦ w + 1 + E(w) with
+#   |E(w)| ≤ m M (m|a|)^(−(m+1)/m) |w|^(−1/m) + |w| (m(m+1)/2) |σ|² / (1 − |σ|)^(m+2),
+#   |σ| ≤ 1/(m|w|) + M (m|a||w|)^(−(m+1)/m),
+# decreasing in |w|.  W0 is chosen with |E| ≤ 1/2 at |w| = W0 and
+# (m|a|W0)^(−1/m) ≤ ρ; then {Re w > W0} (m petals) is mapped into itself, Re w
+# grows by ≥ 1/2 per step, and every orbit entering it converges to z0: the
+# petals lie in the parabolic basin, in the Fatou set.
+
+const QC = Complex{Rational{BigInt}}
+
+struct Petal
+    z0::ComplexF64          # exact
+    m::Int
+    a::ComplexF64           # exact
+    W0::Float64
+    rho::Float64
+    dirs::Vector{Float64}   # arguments of the m attracting directions
+end
+
+function exactq(x::Number)
+    q = QC(Rational{BigInt}(real(x)), Rational{BigInt}(imag(x)))
+    QC(ComplexF64(q)) == q ||
+        throw(ArgumentError("$x is not exactly representable in Float64; the parabolic certificate needs exact coefficients"))
+    return q
+end
+qpadd(p, q) = [get(p, i, zero(QC)) + get(q, i, zero(QC)) for i in 1:max(length(p), length(q))]
+function qpmul(p, q)
+    r = fill(zero(QC), length(p) + length(q) - 1)
+    for i in eachindex(p), j in eachindex(q); r[i+j-1] += p[i] * q[j]; end
+    r
+end
+qpow(p, k) = k == 0 ? QC[1] : qpmul(p, qpow(p, k - 1))
+function qshift(p, c)
+    a = copy(p); n = length(a)
+    for i in 1:n-1, j in n-1:-1:i; a[j] += c * a[j+1]; end
+    a
+end
+qeval(p, x) = foldr((ak, acc) -> acc * x + ak, p)
+qtrim(p) = (while length(p) > 1 && iszero(p[end]); pop!(p); end; p)
+function qiterate(N, D, p)
+    d = length(N) - 1
+    G1, G2 = copy(N), copy(D)
+    for _ in 2:p
+        A = [zero(QC)]; B = [zero(QC)]
+        for k in 0:d
+            t = qpmul(qpow(G1, k), qpow(G2, d - k))
+            A = qpadd(A, [N[k+1] * x for x in t]); B = qpadd(B, [D[k+1] * x for x in t])
+        end
+        G1, G2 = A, B
+    end
+    G1, G2
+end
+ia(x::Rational) = interval(BigFloat(numerator(x))) / interval(BigFloat(denominator(x)))
+iabsq(z::QC) = sqrt(ia(real(z))^2 + ia(imag(z))^2)
+
+function verify_petal(G1, G2, z0::QC; rhos = (0.5, 0.25, 0.125, 0.0625, 0.03, 0.015))
+    iszero(qeval(G2, z0)) && throw(ArgumentError("$(ComplexF64(z0)) is a pole of g"))
+    qeval(G1, z0) == z0 * qeval(G2, z0) ||
+        throw(ArgumentError("$(ComplexF64(z0)) is not a fixed point of g = f^p"))
+    P = qtrim(qshift(G1, z0)); Q = qtrim(qshift(G2, z0))
+    # S(u) = Q(u) (g(z0+u) − z0 − u) = a Q(0) u^(m+1) + …
+    S = qtrim(qpadd(qpadd(P, [-z0 * x for x in Q]), [-x for x in vcat([zero(QC)], Q)]))
+    iszero(get(S, 2, zero(QC))) ||
+        throw(ArgumentError("g'($(ComplexF64(z0))) ≠ 1: not a parabolic point with multiplier 1 (try another period)"))
+    j = findfirst(!iszero, S)
+    j === nothing && throw(ArgumentError("g is the identity"))
+    m = j - 2; a = S[j] / Q[1]
+    num = qtrim(qpadd(S, [-a * x for x in vcat(fill(zero(QC), m + 1), Q)]))   # = Q R
+    one_ = interval(BigFloat(1)); mi = interval(BigFloat(m)); A = iabsq(a)
+    for rho in rhos
+        r = interval(BigFloat(rho))
+        Mn = sum((iabsq(num[k]) * r^(k - 1 - (m + 2)) for k in (m + 3):length(num));
+                 init = interval(BigFloat(0)))
+        Dlow = iabsq(Q[1]) - sum((iabsq(Q[k]) * r^(k - 1) for k in 2:length(Q));
+                                 init = interval(BigFloat(0)))
+        inf(Dlow) > 0 || continue
+        M = Mn / Dlow
+        for W0 in 2.0 .^ (1:0.125:40)
+            W = interval(BigFloat(W0))
+            umax = (mi * A * W)^(-one_ / mi)
+            sup(umax) <= rho || continue
+            ε = M * umax^(m + 1)
+            σ = one_ / (mi * W) + ε
+            sup(σ) < 0.5 || continue
+            E = mi * ε * W + W * (mi * (mi + one_) / 2) * σ^2 / (one_ - σ)^(m + 2)
+            if sup(E) <= 0.5
+                θ0 = angle(-1 / ComplexF64(a))
+                dirs = [(θ0 + 2π * k) / m for k in 0:m-1]
+                return Petal(ComplexF64(z0), m, ComplexF64(a), W0, rho, dirs)
+            end
+        end
+    end
+    error("no petal could be verified at $(ComplexF64(z0))")
+end
+
+# component (1..m) of the petal region {Re w > W0} containing the closed disc
+# (chart a, c, r), or 0
+function petal_component(P::Petal, a::Int, c::ComplexF64, r::Float64)
+    if a != 0
+        oc = other_chart(c, r); oc === nothing && return 0
+        c, r = oc
+    end
+    ur = interval(real(c)) - interval(real(P.z0)) + interval(-r, r)
+    ui = interval(imag(c)) - interval(imag(P.z0)) + interval(-r, r)
+    inf(ur^2 + ui^2) > 0 || return 0
+    u = complex(ur, ui); um = u
+    for _ in 2:P.m; um = um * u; end
+    w = cdiv(ci(-1.0), ci(P.m) * ci(P.a) * um)
+    inf(real(w)) > P.W0 || return 0
+    θ = angle(c - P.z0)
+    return argmin([abs(rem2pi(θ - d, RoundNearest)) for d in P.dirs])
+end
+
+function RB._rigorous_parabolic(num, den, period::Int, points)
+    n = max(length(num), length(den))
+    N = [exactq(get(num, i, 0)) for i in 1:n]; D = [exactq(get(den, i, 0)) for i in 1:n]
+    G1, G2 = qiterate(N, D, period)
+    petals = Petal[]; atts = Tuple{ComplexF64,ComplexF64}[]
+    for z in points
+        P = verify_petal(G1, G2, exactq(z))
+        push!(petals, P)
+        append!(atts, fill((P.z0, complex(1.0)), P.m))
+    end
+    return (petals = petals, atts = atts)
 end
 
 end

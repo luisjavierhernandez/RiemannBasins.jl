@@ -227,7 +227,11 @@ Result of [`cubical_tower`](@ref).  Fields:
 - `certified_area[ℓ, k]` — total area of the cells certified for attractor
   `k` up to level `levels[ℓ]` (a lower bound for the area of its basin);
 - `leaves` — certified cells as `(level, cell, k)`, in order of certification;
-- `certificate` — `:numerical` or `:rigorous` (see [`cubical_tower`](@ref)).
+- `certificate` — `:numerical` or `:rigorous` (see [`cubical_tower`](@ref));
+- `parabolic` — verified parabolic petals (rigorous certificate only).  Each
+  parabolic point with m attracting directions adds m entries to `attractors`
+  (the point, repeated) and m columns to `certified_area`, one per petal,
+  after those of the trapping discs.
 """
 struct CubicalTower
     num            :: Vector{ComplexF64}
@@ -241,6 +245,7 @@ struct CubicalTower
     certified_area :: Matrix{Float64}
     leaves         :: Vector{Tuple{Int,_CellKey,Int}}
     certificate    :: Symbol
+    parabolic      :: Vector{Any}
 end
 
 # Hooks of the rigorous certificate, implemented in the IntervalArithmetic
@@ -250,11 +255,14 @@ function _rigorous_setup(args...)
 end
 function _rigorous_classify end
 function _rigorous_cell_area end
+function _rigorous_parabolic(args...)
+    error("parabolic points need certificate = :rigorous and IntervalArithmetic.jl: run `using IntervalArithmetic` first")
+end
 
 """
     cubical_tower(num, den; levels=8, s0=2, period=1, samples=3,
                   maxiter=200, margin=2.0, rcap=0.5,
-                  certificate=:numerical, subcells=4) -> CubicalTower
+                  certificate=:numerical, subcells=4, parabolic=nothing) -> CubicalTower
 
 Certified cubical tower K_{s0} ⊃ … ⊃ K_{s_max} (`s_max = levels`) approximating
 the Julia set of `f = num/den` from outside.  The attractors are the attracting
@@ -290,6 +298,19 @@ the given (floating-point) coefficients.  For Newton's method on z³ − 1 at
 level 8 this costs about 3 times the numerical certificate, with about 13 %
 more cells in K_s.
 
+**Parabolic points.**  With `certificate = :rigorous`, `parabolic` lists fixed
+points z₀ of g = f^p (finite, given exactly, e.g. `[1//2]`) with g′(z₀) = 1.
+The coefficients of f and z₀ must be exactly representable in Float64 (binary
+fractions such as `0.25`, integers, or `Rational`s with power-of-two
+denominators).  g(z₀) = z₀ and g′(z₀) = 1 are checked in exact rational
+arithmetic; writing g(z₀ + u) = z₀ + u + a u^(m+1) + O(u^(m+2)), a region
+{Re w > W₀} in the coordinate w = −1/(m a u^m) (m petals) is verified to be
+mapped into itself with Re w increasing by at least 1/2 per step (bound of the
+remainder from exact Taylor coefficients, with intervals).  Cells mapped into
+a petal lie in the parabolic basin of z₀ and are certified; each petal has its
+own column in `certified_area`.  Example: the cauliflower
+`cubical_tower([0.25, 0, 1], [1, 0, 0]; certificate = :rigorous, parabolic = [0.5])`.
+
 Hypothesis for `∩ K_s = J(f)`: the Fatou set is the union of the basins of
 attracting cycles of period dividing `period` (no parabolic basins, Siegel
 discs or Herman rings).  The certificate is numerical (first-order derivative
@@ -301,7 +322,8 @@ function cubical_tower(num::AbstractVector, den::AbstractVector;
                        levels::Int = 8, s0::Int = 2, period::Int = 1,
                        samples::Int = 3, maxiter::Int = 200,
                        margin::Float64 = 2.0, rcap::Float64 = 0.5,
-                       certificate::Symbol = :numerical, subcells::Int = 4)
+                       certificate::Symbol = :numerical, subcells::Int = 4,
+                       parabolic = nothing)
     s0 >= 0 && levels >= s0 || throw(ArgumentError("need 0 ≤ s0 ≤ levels"))
     certificate in (:numerical, :rigorous) ||
         throw(ArgumentError("certificate must be :numerical or :rigorous"))
@@ -317,28 +339,41 @@ function cubical_tower(num::AbstractVector, den::AbstractVector;
     alltraps = _trapping_discs(cn, cd, cand)
     keep  = [tr.radius > 0 for tr in alltraps]
     atts  = cand[keep]; traps = alltraps[keep]
-    isempty(traps) && throw(ArgumentError("g = f^$period has no attracting fixed point"))
     rig = certificate === :rigorous
+    par = parabolic === nothing ? Any[] : collect(parabolic)
+    !isempty(par) && !rig &&
+        throw(ArgumentError("parabolic points need certificate = :rigorous"))
+    isempty(traps) && isempty(par) &&
+        throw(ArgumentError("g = f^$period has no attracting fixed point"))
     R = nothing
     ntraps = traps                       # numerical traps (for `mixed`)
+    petals = Any[]
     if rig
         R = _rigorous_setup(cn0, cd0, period, atts)
         atts = atts[R.keep]; traps = R.traps
+        if !isempty(par)
+            PP = _rigorous_parabolic(num, den, period, par)
+            petals = PP.petals; atts = vcat(atts, PP.atts)
+        end
     end
+    ncol = length(atts)                  # trapping discs, then petals
 
     lv = collect(s0:levels)
     cells = Vector{Vector{_CellKey}}(); mixedv = Vector{BitVector}()
-    carea = zeros(length(lv), length(traps))
+    carea = zeros(length(lv), ncol)
     leaves = Tuple{Int,_CellKey,Int}[]
     n0 = 2^s0
     current = [(Int32(f), Int32(i), Int32(j)) for f in 1:6 for j in 0:n0-1 for i in 0:n0-1]
-    acc = zeros(length(traps))
+    acc = zeros(ncol)
     for (ℓ, s) in enumerate(lv)
         res = Vector{Tuple{Int,Bool}}(undef, length(current))
         Threads.@threads for q in eachindex(current)
             if rig
-                kr = _rigorous_classify(R.data, current[q], s; subcells = subcells,
-                                        maxiter = maxiter, rcap = rcap)
+                kr = isempty(petals) ?
+                    _rigorous_classify(R.data, current[q], s; subcells = subcells,
+                                       maxiter = maxiter, rcap = rcap) :
+                    _rigorous_classify(R.data, current[q], s; subcells = subcells,
+                                       maxiter = maxiter, rcap = rcap, petals = petals)
                 # `mixed` (cells meeting J) still comes from the numerical test
                 res[q] = kr > 0 ? (kr, false) :
                     (0, _classify_cell(current[q], s, ntraps, cn, cd, d, hpair;
@@ -367,7 +402,7 @@ function cubical_tower(num::AbstractVector, den::AbstractVector;
         s < levels && (current = [ch for c in K for ch in _cell_children(c)])
     end
     return CubicalTower(cn0, cd0, period, atts, traps, lv, cells, mixedv, carea, leaves,
-                        certificate)
+                        certificate, petals)
 end
 
 """
@@ -987,8 +1022,13 @@ function tower_soundness(T::CubicalTower; npts::Int = 100_000, seed::Integer = 1
         v = -1 + (c[3] + ((h >> 40) % 10009) / 10009) * step
         x = _homogeneous_normalize(_sphere_to_homogeneous(_unit(_face_point(c[1], u, v))))
         kk = 0
+        ntr = length(T.traps)
         for _ in 1:maxiter
             kk = _in_trap(T.traps, x); kk > 0 && break
+            if k > ntr                   # petal leaf: approach to the parabolic point
+                z0 = T.attractors[k][1]
+                abs(x[2]) > 1e-300 && abs(x[1] / x[2] - z0) < 1e-2 && (kk = k; break)
+            end
             x = _homogeneous_normalize(_rational_function(hpair, x))
         end
         kk == 0 ? Threads.atomic_add!(unk, 1) : (kk != k && Threads.atomic_add!(bad, 1))
@@ -1085,9 +1125,9 @@ function tower_sphere_html(T::CubicalTower;
     okabe = okabe_ito_colors()
     pal = [c for c in okabe if !(red(c) < 0.05 && green(c) < 0.05 && blue(c) < 0.05)]
     light(c) = RGB(0.55 + 0.45red(c), 0.55 + 0.45green(c), 0.55 + 0.45blue(c))
-    basin = [light(pal[mod1(k, length(pal))]) for k in 1:max(1, length(T.traps))]
+    basin = [light(pal[mod1(k, length(pal))]) for k in 1:max(1, length(T.attractors))]
     comp  = [RGB(0.7red(c), 0.7green(c), 0.7blue(c)) for c in
-             (pal[mod1(k + length(T.traps), length(pal))] for k in 1:length(pal))]
+             (pal[mod1(k + length(T.attractors), length(pal))] for k in 1:length(pal))]
     es = lang === :es
     L = (level = es ? "nivel" : "level",
          cells = es ? "celdas de K" : "cells of K",

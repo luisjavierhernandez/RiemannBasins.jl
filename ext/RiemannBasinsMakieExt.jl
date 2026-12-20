@@ -34,8 +34,8 @@ function RB.tower_sphere_portrait(T::RB.CubicalTower;
     levels = collect(levels)
     okabe  = RB.okabe_ito_colors()
     pal    = [c for c in okabe if !(red(c) < 0.05 && green(c) < 0.05 && blue(c) < 0.05)]  # no black
-    basin  = [_lighten(pal[mod1(k, length(pal))], 0.55) for k in 1:length(T.traps)]
-    compc  = [_darken(pal[mod1(k + length(T.traps), length(pal))], 0.7) for k in 1:length(pal)]
+    basin  = [_lighten(pal[mod1(k, length(pal))], 0.55) for k in 1:length(T.attractors)]
+    compc  = [_darken(pal[mod1(k + length(T.attractors), length(pal))], 0.7) for k in 1:length(pal)]
     # unit vector from the centre of the sphere towards the viewer
     vdir = (cos(elevation) * cos(azimuth), cos(elevation) * sin(azimuth), sin(elevation))
     front(p) = p[1] * vdir[1] + p[2] * vdir[2] + p[3] * vdir[3]

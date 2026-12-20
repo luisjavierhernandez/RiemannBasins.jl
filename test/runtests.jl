@@ -1062,4 +1062,28 @@ end
     @test tower_betti(T2).beta1[end] == 1
 end
 
+@testset "§21h rigorous parabolic petals" begin
+    # cauliflower z² + 1/4, parabolic fixed point 1/2 (m = 1)
+    T = cubical_tower([0.25, 0, 1], [1, 0, 0]; levels = 6, certificate = :rigorous,
+                      parabolic = [0.5])
+    S = tower_summary(T)
+    @test length(T.parabolic) == 1 && length(T.attractors) == 2
+    @test S.basin_lower[end, 2] > 5.0                    # parabolic basin certified
+    @test 4π - sum(S.basin_lower[end, :]) < 0.75          # area of K_6 ≈ 0.68
+    @test tower_soundness(T; npts = 2_000, maxiter = 100_000).wrong == 0
+    # Blaschke product (3z² + 1)/(3 + z²): J = unit circle, two petals at 1, no attractor
+    T2 = cubical_tower([1, 0, 3], [3, 0, 1]; levels = 6, certificate = :rigorous,
+                       parabolic = [1])
+    S2 = tower_summary(T2)
+    @test length(T2.attractors) == 2 && isempty(T2.traps)
+    @test all(S2.basin_lower[end, :] .<= 2π)             # each hemisphere has area 2π
+    @test all(S2.basin_lower[end, :] .> 5.5)
+    # wrong uses
+    @test_throws ArgumentError cubical_tower([0.25, 0, 1], [1, 0, 0]; parabolic = [0.5])
+    @test_throws ArgumentError cubical_tower([0.25, 0, 1], [1, 0, 0]; certificate = :rigorous,
+                                             parabolic = [0.3])
+    @test_throws ArgumentError cubical_tower([-0.75, 0, 1], [1, 0, 0]; certificate = :rigorous,
+                                             parabolic = [-0.5])    # multiplier −1: use period 2
+end
+
 end
