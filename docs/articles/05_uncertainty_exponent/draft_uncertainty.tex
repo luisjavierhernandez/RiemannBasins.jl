@@ -700,7 +700,18 @@ the cycle; $\Pfail$ is the normalised area of the basin of the cycle
 \item \emph{$\Pfail$.}  The centre estimates are $1.69\%$, $1.81\%$,
   $1.81\%$, $1.79\%$ for $s=5,\dots,8$, while the certified bounds at
   $s=11$ are $1.66\%\le\Pfail\le5.68\%$
-  (Figure~\ref{fig:convergence}b).
+  (Figure~\ref{fig:convergence}b).  With the rigorous certificate of the
+  package (interval arithmetic, verified trapping discs; default
+  $r_{\mathrm{cap}}=0.5$) the bounds become a computer-assisted proof and
+  are also sharper: $1.419\%\le\Pfail\le11.18\%$ at $s=8$,
+  $1.549\%\le\Pfail\le7.98\%$ at $s=9$, $1.632\%\le\Pfail\le5.85\%$ at
+  $s=10$ and $1.688\%\le\Pfail\le4.46\%$ at $s=11$, for the Newton map
+  with the double-precision coefficients of $\lambda_c$ (about $11$
+  minutes with two threads; script
+  \nolinkurl{scripts/04_cubic_failure/pfail_rigorous.jl}; article~04
+  gives the bounds for the same cubic in its normalisation).  The gain
+  presumably comes from the thinner tower of the larger
+  $r_{\mathrm{cap}}$, not from the intervals.
 \end{itemize}
 
 The certified upper bound converges slowly, and E2 shows why this is

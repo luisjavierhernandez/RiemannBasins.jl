@@ -149,7 +149,8 @@ function RB._rigorous_setup(cn0::Vector{ComplexF64}, cd0::Vector{ComplexF64}, pe
     for (q, (z, t)) in enumerate(atts)
         a = abs(t) >= abs(z) ? 0 : 1
         c = a == 0 ? z / t : t / z
-        for ρ in (0.5, 0.35, 0.25, 0.18, 0.125, 0.09, 0.0625, 0.044, 0.03, 0.022, 0.015, 0.011, 0.008)
+        for ρ in (0.5, 0.35, 0.25, 0.18, 0.125, 0.09, 0.0625, 0.044, 0.03, 0.022, 0.015, 0.011, 0.008,
+                  0.0055, 0.004, 0.0028, 0.002)
             T = RB.TrapDisc(a == 0, c, ρ)
             im = image_disc_g(m, period, a, c, ρ)
             if im !== nothing && inside(T, im...)

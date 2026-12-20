@@ -93,7 +93,8 @@ $\Pfail$ mediante una subdivisión cúbica de la esfera con pesos exactos de
 ángulo sólido y parada por discos atrapantes, obtenemos
 $\sup\Pfail\approx1.09\%$ para el método de Newton, alcanzado en la
 componente hiperbólica de periodo $2$, ligeramente fuera de su centro
-($1.075\%$).  Para el método de Halley, cuyas aplicaciones tienen grado $5$
+($1.075\%$); con aritmética de intervalos demostramos la cota inferior
+$\sup\Pfail\ge0.982\%$.  Para el método de Halley, cuyas aplicaciones tienen grado $5$
 y dos puntos críticos libres, los centros de periodo $2$ son las raíces de
 un polinomio explícito de grado $15$; forman tres cúbicas, y
 $\sup\Pfail\approx0.18\%$, unas seis veces menor.  Damos también los
@@ -180,7 +181,8 @@ resultados principales son:
   Resultado experimental~\ref{res:newton}).
   $\sup\Pfail\approx1.09\%$, alcanzado en la componente hiperbólica de
   periodo $2$, cerca de su centro pero no en él, donde
-  $\Pfail\approx1.075\%$.
+  $\Pfail\approx1.075\%$.  Una demostración asistida por ordenador da
+  $\sup\Pfail\ge0.982\%$ (Proposición~\ref{prop:newton_rigorous}).
 \item \textbf{Halley} (Sección~\ref{sec:halley},
   Resultado experimental~\ref{res:halley}).  Los centros de periodo $2$ son
   las raíces de un polinomio explícito de grado $15$
@@ -911,6 +913,85 @@ Con la normalización de media cuadrática los valores correspondientes son
 $1.415\%$ y $1.395\%$.
 \end{expresult}
 
+\subsection{Una cota inferior asistida por ordenador}\label{sec:rigorous}
+
+Los valores anteriores son estimaciones numéricas.  Una cota inferior del
+supremo se puede demostrar con la versión rigurosa de las torres cúbicas de
+\texttt{RiemannBasins.jl} \cite{RiemannBasins2026}, en la que toda
+estimación se hace con aritmética de intervalos.  Para $g=N_\lambda^2$ el
+método (i) verifica, alrededor de cada punto fijo atractor de $g$ (las tres
+raíces y los dos puntos del ciclo extraño), un disco $D$ con
+$g(D)\subset\operatorname{int}D$, de modo que toda órbita que entra en $D$
+converge a su centro por el lema de Schwarz--Pick; (ii) subdivide la
+esfera como en la Sección~\ref{sec:methods}, parte cada celda en
+$4\times4$ cuadrados, encierra cada cuadrado en un disco en una de las
+cartas $z$, $1/z$ y sigue sus imágenes por $g$ con cotas de intervalos
+hasta que todas están en el mismo disco verificado, refinando hasta el
+nivel $11$ las celdas que fallan; (iii) suma con intervalos los ángulos
+sólidos de las celdas certificadas.  Las celdas certificadas del ciclo dan
+una cota inferior de $\Pfail$, y $4\pi$ menos el área certificada de las
+tres cuencas de las raíces, una cota superior.
+
+\begin{proposition}[asistida por ordenador]\label{prop:newton_rigorous}
+Sea $p^*=p_{\lambda^*}$, donde $\lambda^*$ es el número en doble precisión
+\[
+  \lambda^*=0.36191111265018627+2.8661637577746826\cdot10^{-5}\,i .
+\]
+Las raíces de $z^2+z+\lambda^*$ están en el disco unidad abierto, así que
+$p^*$ está normalizada como en la Definición~\ref{def:pfail}, y
+\[
+  0.982\%\;\le\;\Pfail(p^*)\;\le\;3.70\%.
+\]
+En particular, para el método de Newton sobre cúbicas,
+$\sup_p\Pfail(p)\ge0.982\%$.  Para el centro de la componente, en el
+representante $\lambda_R=0.36110308052864737$, el mismo cálculo da
+$0.973\%\le\Pfail(p_{\lambda_R})\le3.71\%$.
+\end{proposition}
+
+\begin{proof}
+El parámetro $\lambda^*$ es el representante~\eqref{eq:reps}, con la raíz
+$1$ de módulo máximo, del maximizador numérico $0.3274+1.6300i$,
+redondeado a doble precisión; $\lambda^*-1$ se calcula sin error de
+redondeo, así que la aplicación usada es exactamente $N_{\lambda^*}$.  Para
+un polinomio cuadrático mónico $z^2+z+b$ las dos raíces están en el disco
+unidad abierto si y solo si $|b|<1$ y $|1-b|<1-|b|^2$ (Schur--Cohn), lo que
+se comprueba con aritmética de intervalos para $b=\lambda^*$ y
+$b=\lambda_R$.  Las cotas son la salida de los pasos (i)--(iii) en el nivel
+$11$ (Tabla~\ref{tab:rigorous}), redondeadas hacia fuera.  Discos
+verificados: radio $0.125$ alrededor de las raíces complejas, $0.35$
+alrededor de $1$, $0.03$ alrededor de $0$ y $0.0055$ alrededor del otro
+punto del ciclo, que está a distancia $0.10$ de un polo de $N_{\lambda^*}$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}rrcc@{}}
+\toprule
+nivel $s$ & celdas de $K_s$ & $\lambda^*$ & $\lambda_R$ \\
+\midrule
+ 8 &  39\,432 & $[0.730,\ 10.42]$ & $[0.722,\ 10.43]$ \\
+ 9 & 103\,082 & $[0.848,\ 7.17]$  & $[0.843,\ 7.18]$ \\
+10 & 270\,201 & $[0.929,\ 5.07]$  & $[0.920,\ 5.08]$ \\
+11 & 708\,672 & $[0.982,\ 3.70]$  & $[0.973,\ 3.71]$ \\
+\bottomrule
+\end{tabular}
+\caption{Newton, componente de periodo $2$: cotas rigurosas de $\Pfail$
+(\%) por nivel ($K_s$: las celdas no certificadas, para $\lambda^*$).
+Cada torre hasta el nivel $11$ tarda unos $12$ minutos con dos hilos.}
+\label{tab:rigorous}
+\end{table}
+
+La cota inferior queda aproximadamente una décima de punto por debajo del valor
+numérico del Resultado experimental~\ref{res:newton}, y sus incrementos
+disminuyen ($0.12$, $0.08$, $0.05$ puntos por nivel); la cota superior solo
+baja en un factor de aproximadamente $1.4$ por nivel, porque el área no
+certificada $\operatorname{area}(K_s)$ decae como $2^{-\alpha s}$ con un
+exponente $\alpha$ fijado por el conjunto de Julia (aproximadamente $0.6$
+para esta cúbica; véase \cite{Article05}, donde se estudia en las
+coordenadas CGS).  Demostrar que el supremo está cerca de $1.09\%$
+exigiría además una cota superior válida en todo el plano de parámetros,
+que este método no da.
+
 %% ===========================================================================
 \section{El método de Halley}\label{sec:halley}
 %% ===========================================================================
@@ -1134,10 +1215,12 @@ hiperbólica de periodo $2$.
   Proposición~\ref{prop:usc} solo bajo la hipótesis
   \eqref{eq:degenerate} sobre las cúbicas que degeneran
   (Observación~\ref{rem:max}).
-\item Los discos atrapantes se verifican en $512$ puntos de la
-  circunferencia frontera y no con aritmética de intervalos, y el error de
-  la medida se estima empíricamente; una demostración asistida por
-  ordenador de cotas superiores exigiría hacer rigurosas ambas cosas.
+\item Salvo en la Proposición~\ref{prop:newton_rigorous}, los discos
+  atrapantes se verifican en $512$ puntos de la circunferencia frontera y
+  no con aritmética de intervalos, y el error de la medida se estima
+  empíricamente.  El método riguroso de la Sección~\ref{sec:rigorous} da
+  cotas inferiores próximas a las estimaciones, pero sus cotas superiores
+  convergen despacio, y no acota $\Pfail$ en una región de parámetros.
 \item Los resultados se refieren a parámetros hiperbólicos; véase la
   observación que sigue a la Definición~\ref{def:pfail}.
 \end{enumerate}
@@ -1176,6 +1259,7 @@ script & contenido \\
 \texttt{cubic\_centres\_algebraic.py}    & centros de periodo 2--4 (SymPy) \\
 \texttt{cubic\_period34\_centres.jl}     & $\Pfail$ en centros de periodo 3 y 4 \\
 \texttt{cubic\_timing.jl}               & tiempos de cálculo \\
+\texttt{pfail\_rigorous.jl}             & cotas rigurosas (Prop.~\ref{prop:newton_rigorous}) \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1187,7 +1271,12 @@ parámetro lleva unos $0.3$, $1.1$ y $4.4$\,s para $n=7,8,9$ con el método
 de Newton y $0.2$, $0.7$ y $2.6$\,s con el de Halley (Julia~1.13,
 Apple~M1, $10$ hilos); el coste crece linealmente con el número
 $6\cdot4^n$ de celdas, y el método de Halley es más rápido por su
-convergencia cúbica.  Los cálculos se hicieron con la versión v1.1.0
+convergencia cúbica.  Las cotas rigurosas de la
+Proposición~\ref{prop:newton_rigorous} usan \texttt{cubical\_tower} con
+\texttt{certificate=:rigorous} (una extensión del paquete que se carga con
+\texttt{IntervalArithmetic.jl}), en la versión v1.3.1, que añade discos
+atrapantes de radio menor que $0.008$.  Los demás cálculos se hicieron con
+la versión v1.1.0
 del paquete
 (\href{https://doi.org/10.5281/zenodo.25134854}{doi:10.5281/zenodo.25134854});
 los scripts, en el directorio indicado arriba, están archivados en Zenodo
