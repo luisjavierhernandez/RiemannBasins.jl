@@ -100,12 +100,26 @@ The `Examples/` folder contains ready-to-run scripts:
 | `newton_animation.jl` | Animated basin over a parameter family |
 | `lch_and_makie.jl` | LCHab colorisation and GLMakie demo |
 
+### Reproducing the articles
+
+The folder `scripts/` holds the scripts behind the figures, tables and data of
+the articles written with the package, one subfolder per article
+(`01_pcycle_basins`, `02_fatou_hopf`, `04_cubic_failure`,
+`05_uncertainty_exponent`, `06_julia_shape`), plus `scripts/package/` for the
+figures and HTML pages of the manual. Run them from the repository root, e.g.
+
+```
+julia --project -t auto scripts/06_julia_shape/julia_shape_carpet.jl
+```
+
 ---
 
 ## Documentation
 
+The user manual is `docs/manual.pdf` (source `docs/manual.tex`).
+
 A detailed article (in Spanish) describing the mathematics and the package is
-available as `docs/borrador_gaceta.tex` (submitted to *La Gaceta de la Real
+available as `docs/articles/00_gaceta_cuencas_atractoras/cuencas_atractoras_gaceta.tex` (submitted to *La Gaceta de la Real
 Sociedad Matemática Española*).
 
 A software paper describing the package is available as `paper.md`
@@ -123,6 +137,7 @@ If you use `RiemannBasins.jl` in your research, please cite:
   title  = {{RiemannBasins.jl}: Visualisation of Attraction Basins of
              Rational Maps on the {Riemann} Sphere},
   year   = {2026},
+  doi    = {10.5281/zenodo.24771940},
   url    = {https://github.com/luisjavierhernandez/RiemannBasins.jl}
 }
 ```

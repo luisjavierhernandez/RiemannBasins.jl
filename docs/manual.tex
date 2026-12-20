@@ -88,7 +88,7 @@
   \vspace{-1cm}
   {\Large \textbf{RiemannBasins.jl}}\\[4pt]
   {\large Basin Portraits on the Riemann Sphere}\\[6pt]
-  {\normalsize User Manual — Version 1.1.0}
+  {\normalsize User Manual — Version 1.3.0}
 }
 \author{%
   Luis Javier Hernández Paricio\\
@@ -253,18 +253,22 @@ cube roots of unity $1,\,\omega,\,\omega^2$ with $\omega = e^{2\pi i/3}$.
 It depends on the registered packages
 \pkg{Polynomials.jl} (v3+), \pkg{Colors.jl}, and \pkg{Plots.jl}.
 
-\paragraph{Optional graphics packages}  Two package extensions load
-automatically when their trigger package is loaded; neither is installed
+\paragraph{Optional packages}  Three package extensions load
+automatically when their trigger package is loaded; none is installed
 with \pkg{RiemannBasins.jl}:
 \begin{itemize}
 \item \pkg{GLMakie} (interactive OpenGL windows), for\\
   \fn{basin\_relief\_3d\_makie} and \fn{basin\_sphere\_portrait\_3d};
 \item any \pkg{Makie} backend, \pkg{CairoMakie} (static PNG, PDF and SVG
-  files, no window or OpenGL) or \pkg{GLMakie}: \fn{tower\_sphere\_portrait}.
+  files, no window or OpenGL) or \pkg{GLMakie}: \fn{tower\_sphere\_portrait};
+\item \pkg{IntervalArithmetic} (v1): the rigorous certificate
+  \texttt{cubical\_tower(...; certificate = :rigorous)}
+  (Section~\ref{sec:rigorous}).
 \end{itemize}
 Install them once in your default environment, for example
-\texttt{Pkg.add("CairoMakie")}, and load them before calling these
-functions (\texttt{using CairoMakie}).
+\texttt{Pkg.add("CairoMakie")} or \texttt{Pkg.add("IntervalArithmetic")},
+and load them before calling these functions (\texttt{using CairoMakie},
+\texttt{using IntervalArithmetic}).
 
 \paragraph{From a local clone (development mode)}
 \begin{lstlisting}
@@ -1571,6 +1575,7 @@ bowen_dimension(ComplexF64[c, 0, 1], ComplexF64[1, 0, 0];
 \clearpage
 % ------------------------------------------------------------
 \section{Examples}
+\label{sec:examples}
 % ------------------------------------------------------------
 
 \subsection{Newton's method for $z^3 - 1$}
@@ -1746,6 +1751,35 @@ basin_portrait_pcycle(num, den, 2;
     show_plot = false,
     savepath  = "newton_2cycle.png")
 \end{lstlisting}
+
+% ------------------------------------------------------------
+\section{Repository Layout and Reproducibility}
+\label{sec:layout}
+% ------------------------------------------------------------
+
+The repository \url{https://github.com/luisjavierhernandez/RiemannBasins.jl}
+contains, besides the package itself (\texttt{src/}, \texttt{ext/},
+\texttt{test/}):
+\begin{itemize}[nosep]
+\item \texttt{Examples/}: short scripts for the first steps
+  (Section~\ref{sec:examples});
+\item \texttt{scripts/}: the scripts that produce the figures, tables and
+  data of the articles written with the package, one folder per article,
+  \texttt{01\_pcycle\_basins}, \texttt{02\_fatou\_hopf},
+  \texttt{04\_cubic\_failure},\\ \texttt{05\_uncertainty\_exponent},
+  \texttt{06\_julia\_shape}, and \texttt{scripts/package/} for the
+  figures and pages of this manual;
+\item \texttt{docs/}: this manual, the articles
+  (\texttt{docs/articles/}), the records of the numerical experiments
+  (\texttt{docs/experiments/}) and shared figures (\texttt{docs/figures/}).
+\end{itemize}
+The scripts are run from the root of the repository, for instance
+\begin{lstlisting}
+julia --project -t auto scripts/06_julia_shape/julia_shape_carpet.jl
+\end{lstlisting}
+and write their output into the folder of the corresponding article.
+Each article names the version of the package archived on Zenodo with
+which its numbers were computed.
 
 % ------------------------------------------------------------
 \section{Colour Design Rationale}
@@ -1950,8 +1984,9 @@ M.~T. Rivas-Rodr\'iguez.
 
 \bibitem[Hern\'andez Paricio(2026)]{riemannbasins}
 L.~J. Hern\'andez Paricio.
-\newblock \pkg{RiemannBasins.jl}, version 1.1.0.
-\newblock Zenodo, \url{https://doi.org/10.5281/zenodo.25134854}, 2026.
+\newblock \pkg{RiemannBasins.jl}, version 1.3.0.
+\newblock Zenodo, \url{https://doi.org/10.5281/zenodo.24771940} (all
+  versions), 2026.
 
 \end{thebibliography}
 
