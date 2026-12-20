@@ -809,7 +809,7 @@ All computations use \texttt{RiemannBasins.jl} \cite{RiemannBasins2026},
 functions \texttt{cubical\_tower}, \texttt{tower\_betti},
 \texttt{tower\_persistence} and \texttt{tower\_component\_betti}, with the
 certificate of version 1.1 ($3\times3$ samples per cell, margin $2$,
-$r_{\mathrm{cap}}=0.05$; the default of version 1.2 is $r_{\mathrm{cap}}=0.5$), and the scripts in its folder
+$r_{\mathrm{cap}}=0.05$; the default since version 1.2 is $r_{\mathrm{cap}}=0.5$), and the scripts in its folder
 \texttt{scripts/06\_julia\_shape/}; the data are in the folder \texttt{data/} of this article
 in the repository.
 
@@ -931,9 +931,9 @@ Conjecture~\ref{conj:growth}.
 \subsection{A Sierpi\'nski carpet and contacts between holes}
 \label{sec:carpet-experiments}
 
-The towers of this subsection use the certificate of version~1.2
-($r_{\mathrm{cap}}=0.5$) and the scripts \texttt{julia\_shape\_carpet.jl},
-\texttt{tower\_holes.jl} and \texttt{julia\_shape\_carpet\_figures.py}.  For
+The towers of this subsection use the default certificate
+($r_{\mathrm{cap}}=0.5$, since version~1.2) and the scripts \nolinkurl{julia_shape_carpet.jl},
+\nolinkurl{tower_holes.jl} and \nolinkurl{julia_shape_carpet_figures.py}.  For
 the map of Example~\ref{ex:carpet} we computed the tower to level $10$ ($79$\,s
 with two threads); $10^5$ random points of the certified leaves, iterated
 without certificate, all reach $\infty$ (\texttt{tower\_soundness}).
