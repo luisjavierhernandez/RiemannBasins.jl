@@ -1112,4 +1112,31 @@ end
     @test_throws ArgumentError cubical_tower(num, den; siegel = [0.0 + 0im])
 end
 
+
+@testset "§21j rigorous Herman ring – Blaschke B_{α,a}" begin
+    # B_{α,a}(z) = e^{2πiα} z²(z−a)/(1−az),  a = 0.7,  α = golden ratio.
+    # Degree-3 Blaschke product.  Both 0 and ∞ are super-attracting fixed
+    # points (critical values 0 and ∞).  The unit circle lies in a Herman ring
+    # of period 1.  Inner Fatou component = basin of 0;  outer = basin of ∞.
+    α   = (√5 - 1) / 2
+    λ   = exp(2π * im * α)
+    a   = 0.7
+    # num(z) = λ z²(z − a) = λ(−a z² + z³)
+    cnum = ComplexF64[0, 0, -a*λ, λ]
+    cden = ComplexF64[1, -a]
+    T = cubical_tower(cnum, cden; levels = 5, certificate = :rigorous,
+                      herman = [(0.0 + 0im, 1.5)],
+                      period = 1)
+    S = tower_summary(T)
+    @test length(T.hermans) == 1           # one HermanRing struct
+    @test length(T.attractors) == 3        # basin of 0, basin of ∞, Herman ring
+    # Some cells in the annular region are certified Herman
+    @test S.basin_lower[end, 3] > 0.0
+    # Soundness: no cell is misclassified
+    @test tower_soundness(T; npts = 2_000, maxiter = 100_000).wrong == 0
+
+    # wrong uses: requires certificate = :rigorous
+    @test_throws ArgumentError cubical_tower(cnum, cden; herman = [(0.0+0im, 1.5)])
+end
+
 end
