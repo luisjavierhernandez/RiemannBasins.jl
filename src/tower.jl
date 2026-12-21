@@ -247,6 +247,7 @@ struct CubicalTower
     certificate    :: Symbol
     parabolic      :: Vector{Any}
     siegel         :: Vector{Any}
+    hermans        :: Vector{Any}
 end
 
 # Hooks of the rigorous certificate, implemented in the IntervalArithmetic
@@ -266,7 +267,7 @@ end
 """
     cubical_tower(num, den; levels=8, s0=2, period=1, samples=3,
                   maxiter=200, margin=2.0, rcap=0.5,
-                  certificate=:numerical, subcells=4, parabolic=nothing, siegel=nothing) -> CubicalTower
+                  certificate=:numerical, subcells=4, parabolic=nothing, siegel=nothing, herman=nothing) -> CubicalTower
 
 Certified cubical tower K_{s0} ⊃ … ⊃ K_{s_max} (`s_max = levels`) approximating
 the Julia set of `f = num/den` from outside.  The attractors are the attracting
@@ -317,8 +318,8 @@ own column in `certified_area`.  Example: the cauliflower
 
 Hypothesis for `∩ K_s = J(f)`: the Fatou set is the union of the basins of
 attracting cycles of period dividing `period` (no parabolic basins, Siegel
-discs [unless `siegel` is provided] or Herman rings).  The certificate is numerical (first-order derivative
-bound, sampled trapping discs).
+discs [unless `siegel` is provided], or Herman rings [unless `herman` is provided]).
+The certificate is numerical (first-order derivative bound, sampled trapping discs).
 
 See [`tower_summary`](@ref), [`tower_betti`](@ref), [`tower_persistence`](@ref).
 """
@@ -327,7 +328,7 @@ function cubical_tower(num::AbstractVector, den::AbstractVector;
                        samples::Int = 3, maxiter::Int = 200,
                        margin::Float64 = 2.0, rcap::Float64 = 0.5,
                        certificate::Symbol = :numerical, subcells::Int = 4,
-                       parabolic = nothing, siegel = nothing)
+                       parabolic = nothing, siegel = nothing, herman = nothing)
     s0 >= 0 && levels >= s0 || throw(ArgumentError("need 0 ≤ s0 ≤ levels"))
     certificate in (:numerical, :rigorous) ||
         throw(ArgumentError("certificate must be :numerical or :rigorous"))
@@ -344,17 +345,20 @@ function cubical_tower(num::AbstractVector, den::AbstractVector;
     keep  = [tr.radius > 0 for tr in alltraps]
     atts  = cand[keep]; traps = alltraps[keep]
     rig = certificate === :rigorous
-    par = parabolic === nothing ? Any[] : collect(parabolic)
-    sieg = siegel === nothing ? Any[] : collect(siegel)
+    par  = parabolic === nothing ? Any[] : collect(parabolic)
+    sieg = siegel    === nothing ? Any[] : collect(siegel)
+    herm = herman    === nothing ? Any[] : collect(herman)
     !isempty(par) && !rig &&
         throw(ArgumentError("parabolic points need certificate = :rigorous"))
     !isempty(sieg) && !rig &&
         throw(ArgumentError("Siegel disc certificate needs certificate = :rigorous"))
+    !isempty(herm) && !rig &&
+        throw(ArgumentError("Herman ring certificate needs certificate = :rigorous"))
     isempty(traps) && isempty(par) && isempty(sieg) &&
         throw(ArgumentError("g = f^$period has no attracting fixed point"))
     R = nothing
-    ntraps = traps                       # numerical traps (for `mixed`)
-    petals = Any[]; siegels = Any[]
+    ntraps  = traps                      # numerical traps (for `mixed`)
+    petals  = Any[]; siegels = Any[]; hermans = Any[]
     if rig
         R = _rigorous_setup(cn0, cd0, period, atts)
         atts = atts[R.keep]; traps = R.traps
@@ -365,6 +369,10 @@ function cubical_tower(num::AbstractVector, den::AbstractVector;
         if !isempty(sieg)
             SS = _rigorous_siegel(R.data.m, period, sieg)
             siegels = SS.siegels; atts = vcat(atts, SS.atts)
+        end
+        if !isempty(herm)
+            HH = _rigorous_herman(R.data, period, herm)
+            hermans = HH.hermans; atts = vcat(atts, HH.atts)
         end
     end
     ncol = length(atts)                  # trapping discs, then petals, then Siegel discs
@@ -382,7 +390,8 @@ function cubical_tower(num::AbstractVector, den::AbstractVector;
             if rig
                 kr = _rigorous_classify(R.data, current[q], s; subcells = subcells,
                                        maxiter = maxiter, rcap = rcap,
-                                       petals = petals, siegels = siegels)
+                                       petals = petals, siegels = siegels,
+                                       hermans = hermans)
                 # `mixed` (cells meeting J) still comes from the numerical test
                 res[q] = kr > 0 ? (kr, false) :
                     (0, _classify_cell(current[q], s, ntraps, cn, cd, d, hpair;
@@ -411,7 +420,7 @@ function cubical_tower(num::AbstractVector, den::AbstractVector;
         s < levels && (current = [ch for c in K for ch in _cell_children(c)])
     end
     return CubicalTower(cn0, cd0, period, atts, traps, lv, cells, mixedv, carea, leaves,
-                        certificate, petals, siegels)
+                        certificate, petals, siegels, hermans)
 end
 
 """

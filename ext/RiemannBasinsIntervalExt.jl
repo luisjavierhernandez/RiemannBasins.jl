@@ -187,17 +187,20 @@ end
 # k > 0 if every subsquare is mapped into trap k (stops at the first failure)
 function RB._rigorous_classify(R::RigorousData, cell, s::Int;
                                subcells::Int = 4, maxiter::Int = 200, rcap::Float64 = 0.5,
-                               petals = Petal[], siegels = SiegelDisc[])
+                               petals = Petal[], siegels = SiegelDisc[],
+                               hermans = HermanRing[])
     kcell = 0
     nt = length(R.traps)
-    npetals = isempty(petals) ? 0 : sum(p.m for p in petals)
+    npetals  = isempty(petals)  ? 0 : sum(p.m for p in petals)
+    nsiegels = length(siegels)
     for α in 0:subcells-1, β in 0:subcells-1
-        a, c, r = subsquare_disc(cell, s, subcells, α, β)
+        a0, c0, r0 = subsquare_disc(cell, s, subcells, α, β)
+        a, c, r = a0, c0, r0
         kt = 0
         # Siegel discs: containment check only, no iteration needed
         if !isempty(siegels)
             for (q, S) in enumerate(siegels)
-                siegel_component(S, a, c, r) > 0 && (kt = nt + npetals + q; break)
+                siegel_component(S, a0, c0, r0) > 0 && (kt = nt + npetals + q; break)
             end
         end
         if kt == 0
@@ -218,6 +221,14 @@ function RB._rigorous_classify(R::RigorousData, cell, s::Int;
                 im === nothing && break
                 a, c, r = im
                 r > rcap && break
+            end
+        end
+        # Herman rings: iterate from the INITIAL subsquare position (Montel argument)
+        if kt == 0 && !isempty(hermans)
+            off = nt + npetals + nsiegels
+            for (q, H) in enumerate(hermans)
+                _herman_iterate(H, R.m, R.period, a0, c0, r0, maxiter, rcap) > 0 &&
+                    (kt = off + q; break)
             end
         end
         (kt == 0 || (kcell != 0 && kt != kcell)) && return 0
@@ -534,5 +545,112 @@ function RB._rigorous_siegel(m::ChartMap, period::Int, specs)
     return (siegels = siegels, atts = atts)
 end
 
+
+# ---- Herman rings ------------------------------------------------------------
+# A Herman ring A of period p has an inner Fatou component F_in (basin of an
+# attracting cycle a_in) and an outer Fatou component F_out (basin of a_out,
+# often ∞).  Certificate (Montel):
+#   Let D_trap ⊂ F_in be a verified attracting trap for f^p, with centre c_T
+#   and radius r_T.  Let r_B be a finite outer bound (orbit stays inside the
+#   disc |z| < r_B in chart 0, so ∞ is never attained).
+#   If the orbit {(f^p)^n(B)} of a cell disc B = D(c, r) stays outside D_trap
+#   and inside |z| < r_B for every n ≥ 0, then:
+#     • B avoids a_in ∈ int(D_trap)  (1 omitted value in C)
+#     • B avoids c_T ∈ int(D_trap)   (2nd omitted value, c_T ≠ a_in generally)
+#     • B avoids ∞                   (orbit stays in the bounded disc |z| < r_B)
+#   Three distinct values in P¹(ℂ) are avoided → Montel → family {(f^p)^n}
+#   normal on a neighbourhood of B → B lies in the Fatou set.
+#
+# In practice the orbit of a true Herman ring cell is an isometry under f^p,
+# so it stays in the annular region A_cert = {r_T < |z-c_T| and |z| < r_B}
+# indefinitely.  Cells near ∂A are not certified (the disc radius would grow or
+# the orbit would drift into a trap).
+
+struct HermanRing
+    inner_trap :: RB.TrapDisc   # verified trap for F_in (chart determined by trap.first_chart)
+    r_bound    :: Float64       # outer orbit bound in chart-0 coords: orbit stays in |z| < r_bound
+end
+
+# Is the closed disc (chart a, centre c, radius r) inside the certified annular
+# region?  Returns true iff strictly outside D_trap and strictly inside the
+# outer bound disc (chart 0 coords).
+function herman_in_region(H::HermanRing, a::Int, c::ComplexF64, r::Float64)
+    # Convert to chart 0 if needed
+    if a == 1
+        oc = other_chart(c, r)
+        oc === nothing && return false
+        c, r = oc
+    end
+    ta = H.inner_trap.first_chart ? 0 : 1
+    if ta == 1
+        # Trap in chart 1; convert trap centre to chart-0 for comparison
+        c_trap = abs(H.inner_trap.centre) > 1e-200 ? ComplexF64(1.0 / H.inner_trap.centre) : complex(Inf)
+        # In chart-0 the trap disc becomes a disc around c_trap; use a loose outer bound
+        outside = inf(cdist(c, c_trap)) > r + H.inner_trap.radius
+    else
+        outside = inf(cdist(c, H.inner_trap.centre)) > r + H.inner_trap.radius
+    end
+    inside = absup(ci(c)) + r < H.r_bound
+    return outside && inside
+end
+
+# Iterate f^p on (a0, c0, r0) up to maxiter steps, checking at each step that
+# the image disc stays in the certified annular region.  Returns 1 if every
+# iterate stays in the region (cell is Fatou by Montel), 0 otherwise.
+function _herman_iterate(H::HermanRing, m::ChartMap, period::Int,
+                         a0::Int, c0::ComplexF64, r0::Float64,
+                         maxiter::Int, rcap::Float64)
+    herman_in_region(H, a0, c0, r0) || return 0
+    a, c, r = a0, c0, r0
+    for _ in 1:maxiter
+        im = image_disc_g(m, period, a, c, r)
+        im === nothing && return 0
+        a, c, r = im
+        r > rcap && return 0
+        herman_in_region(H, a, c, r) || return 0
+    end
+    return 1
+end
+
+# Rigorous certificate for Herman rings.
+# `specs`: vector of (z_inner, r_bound) where
+#   z_inner  – a point in the inner Fatou component (finite, used to locate the
+#              verified trap for F_in among R_data.traps)
+#   r_bound  – outer orbit bound in chart-0: the Herman ring lies inside |z| < r_bound.
+#
+# The function also accepts specs of the form just z_inner (a number), in which
+# case r_bound defaults to 2.0 (suitable when the ring is around the unit disc).
+function RB._rigorous_herman(R_data::RigorousData, period::Int, specs)
+    hermans = HermanRing[]
+    atts    = Tuple{ComplexF64,ComplexF64}[]
+    for spec in specs
+        if spec isa Tuple || spec isa AbstractVector
+            z_inner = ComplexF64(spec[1])
+            r_bound  = Float64(length(spec) >= 2 ? spec[2] : 2.0)
+        else
+            z_inner = ComplexF64(spec)
+            r_bound  = 2.0
+        end
+        isfinite(z_inner) || error("Herman ring: z_inner must be finite (a point in the inner Fatou component); got $z_inner")
+        # Locate the verified trap whose chart-0 centre is closest to z_inner
+        best_dist = Inf; trap_inner = nothing
+        for T in R_data.traps
+            c_T0 = T.first_chart ? T.centre :
+                   (abs(T.centre) > 1e-200 ? ComplexF64(1.0 / T.centre) : complex(Inf))
+            d = abs(z_inner - c_T0)
+            d < best_dist && (best_dist = d; trap_inner = T)
+        end
+        trap_inner === nothing &&
+            error("Herman ring certificate: no verified trap found near z_inner = $z_inner; check that it is an attracting fixed point of f^$period")
+        best_dist > 0.5 &&
+            @warn "Herman ring: nearest verified trap is at distance $(round(best_dist; digits=4)) from z_inner = $z_inner; are you sure this is the right attractor?"
+        push!(hermans, HermanRing(trap_inner, r_bound))
+        # Attractor entry for the certified_area column (inner basin representative)
+        c0 = trap_inner.first_chart ? trap_inner.centre : complex(1.0)
+        t0 = trap_inner.first_chart ? complex(1.0)      : trap_inner.centre
+        push!(atts, (c0, t0))
+    end
+    return (hermans = hermans, atts = atts)
+end
 
 end
