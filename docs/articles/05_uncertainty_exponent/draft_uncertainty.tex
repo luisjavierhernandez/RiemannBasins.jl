@@ -460,11 +460,20 @@ $\mathcal{A}$.  Then
   \;\le\;4\pi-\sum_{C\in\mathcal{G}_s(\mathcal{A}^c)}\area(C),
 \]
 and the gap is the area of the non-certified cells, which contains $A_s$.
-\todo{Prove that for hyperbolic $f$ the gap is $O(A_s)$ when the
-certification uses a fixed number of extra iterations: a cell at distance
-$\gtrsim h_s$ from $J$ is mapped into a trapping disc after
-$O(s)$ iterations by expansion near $J$.}  This is the ``bound by cell
-corners'' left open in article~04.
+This gap is $O(A_s)$ for hyperbolic $f$ when the certification
+runs $K s$ iterations for a constant $K=K(f)$.
+Indeed, by hyperbolicity $f^\#\ge\lambda>1$ on a neighbourhood $U$ of
+$J(f)$ \cite[\S{}19]{Milnor2006}; for a cell $C$ with
+$\sigma(C,J(f))=d>0$, the orbit of any point in $C$ exits $U$ after at
+most $\lceil\log(\mathrm{diam}\,U/d)/\log\lambda\rceil$ steps
+(each iterate in $U$ moves the orbit at least a factor $\lambda$ further
+from $J$), and by compactness of $\Sph\setminus U$ there is a fixed
+$N_0$ such that the orbit enters the trapping disc within $N_0$ further
+steps.  Hence every cell with $d\ge c\,h_s$ is certified in at most
+$N_0+C\log(1/h_s)=N_0+Cs\log 2=O(s)$ iterations.  The uncertified cells
+after $Ks$ iterations are therefore contained in $U_{J(f)}(c\,h_s)$,
+which has area $O(h_s^\alpha)=O(A_s)$.
+This is the ``bound by cell corners'' left open in article~04.
 
 %% ===========================================================================
 \section{Hyperbolic maps: pressure and escape rate}
