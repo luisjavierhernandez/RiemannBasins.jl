@@ -372,9 +372,20 @@ Without it, $U_{J(f)}(\varepsilon)$ is still the natural quantity, and
 Proposition~\ref{prop:minkowski} applies.  The variant of
 \cite{MGOY1985,WagemakersSrivastavaSanjuan2026} based on random pairs of
 points at distance $\varepsilon$ is bounded above by
-$U_{J(f)}(\varepsilon)$; \todo{state the comparison in the other
-direction (lower bound by a constant times $U$), which needs a density
-argument for the basins near $J$}.
+$U_{J(f)}(\varepsilon)$.
+A matching lower bound $f(\varepsilon)\ge c(f)\,U_{J(f)}(\varepsilon)$
+holds when the basins have positive lower density at every point of
+$J(f)$: for each $p\in J(f)$ and $r>0$, every basin meets $B(p,r)$ in a
+set of positive area.  Under this hypothesis, for $x\in U_{J(f)}(\varepsilon/2)$
+there exists $p\in J(f)$ with $\sigma(x,p)\le\varepsilon/2$; the density
+condition implies that the set of directions $\theta$ for which
+$x'(\theta)$ lies in a different basin from $x$ has measure $\ge
+2\pi c_0(f)>0$, hence $f(\varepsilon)\ge c_0(f)\,\area(U_{J(f)}(\varepsilon/2))
+\asymp c_0(f)\,U_{J(f)}(\varepsilon)$, the last step using the regular
+variation of $U$ (implicit in the existence of the Minkowski content).
+For hyperbolic rational maps the density condition holds: $J(f)=\partial\mathcal{A}_i$
+for every $i$, and hyperbolicity gives uniform cone density of each basin
+at $J(f)$ \cite[\S{}11]{PrzytyckiUrbanski2010}.
 \end{remark}
 
 %% ===========================================================================
