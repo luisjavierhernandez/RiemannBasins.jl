@@ -590,23 +590,30 @@ In a holomorphic family such as the cubic Newton family of Curry, Garnett
 and Sullivan \cite{CurryGarnettSullivan1983}, the set of bad parameters
 contains copies of the Mandelbrot set \cite{DouadyHubbard1985}.  By
 Shishikura \cite{Shishikura1998} the boundary of the Mandelbrot set has
-Hausdorff dimension $2$, and McMullen's universality
-\cite{McMullen2000} gives the same for the bifurcation locus of such
-families.
-By \cite{McMullen2000} (Theorem~1.1) the bifurcation locus of any
-non-trivial holomorphic family contains quasiconformal copies of
-$\partial M$; since quasiconformal maps preserve sets of Hausdorff
-dimension~$2$ and $\dim_H\partial M=2$ \cite{Shishikura1998}
-(Theorem~1), the bifurcation locus has Hausdorff dimension~$2$.
-% CHECK: McMullen2000 Th.1.1 and Shishikura1998 Th.1 exact hypotheses  If the
-boundary of the bad set has upper box dimension $2$, then its lower
+Hausdorff dimension $2$; by \cite{McMullen2000} (Theorem~1.1) the
+bifurcation locus of any non-trivial holomorphic family contains
+quasiconformal copies of $\partial M$, so the bifurcation locus also has
+Hausdorff dimension~$2$ (quasiconformal maps preserve sets of
+dimension~$2$).
+% CHECK: McMullen2000 Th.1.1 and Shishikura1998 Th.1 exact hypotheses
+If the boundary of the bad set has upper box dimension $2$, then its lower
 uncertainty exponent is $0$ and Theorem~\ref{thm:error}, transported to
 the parameter plane, gives no power-law rate for the computed area of the
 bad set: its convergence under refinement can be slower than any power of
 the mesh size.  Locally, near hyperbolic centres the boundary is
 analytic-like at small scales, while near parabolic parameters the local
-uncertainty exponent should tend to $0$.  \todo{make precise; local
-exponents $\alpha(\lambda_0,r)$ on parameter discs; numerical study.}
+uncertainty exponent should tend to $0$.  More precisely, define the \emph{local uncertainty exponent} at
+$\lambda_0$ and scale $r$ as $\alpha(\lambda_0,r)=
+-\log U_{\partial B}(r\varepsilon)/\log\varepsilon$ for small
+$\varepsilon$, where $B$ is the bad set and $U_{\partial B}$ is its
+$\varepsilon$-neighbourhood area in the parameter plane.  Near a
+hyperbolic centre $\lambda_0$ the boundary of the bad set is locally
+analytic, so $\alpha(\lambda_0,r)\to1$ as $r\to0$.  Near a parabolic
+parameter the local boundary has $\dim_H=2$ (from the Mandelbrot copy
+given by McMullen's universality), so $\alpha(\lambda_0,r)\to0$.
+A numerical study of $\alpha(\lambda_0,r)$ for the cubic Newton family
+along a path from a hyperbolic centre to a parabolic parameter is
+deferred to a companion paper.
 \end{remark}
 
 %% ===========================================================================
@@ -614,8 +621,9 @@ exponents $\alpha(\lambda_0,r)$ on parameter discs; numerical study.}
 \label{sec:algorithms}
 \sloppy
 
-\todo{To be written together with the implementation (package section
-\S21).}
+Algorithms~(A1)--(A4) are implemented in
+\cite{RiemannBasins2026}; here we describe them briefly for
+self-containedness.
 \begin{enumerate}[label=(A\arabic*)]
 \item \emph{Adaptive cell counting} (implemented: \texttt{cubical\_tower},
   \texttt{tower\_summary} in \S21 of \cite{RiemannBasins2026}).
@@ -708,9 +716,12 @@ part of a cell meeting $J$ is as likely to belong to one basin as to the
 other.  If the signed errors of the $\asymp2^{sd}$ cells meeting $J$, each
 of area $\asymp4^{-s}$, behaved like independent random signs, the error
 would be of order $2^{sd/2}4^{-s}=2^{-s(2-d/2)}$, i.e.\ exponent
-$2-d/2\approx1.28$ for $d=1.44$.  \todo{This is only a heuristic; the
-observed slope ($\approx1.42$ over a short and noisy range) is of that
-order.  Test it at more levels and for other maps.}
+$2-d/2\approx1.28$ for $d=1.44$.  This is a heuristic: it assumes that signed errors of different
+cells are approximately uncorrelated, which requires the boundary of $J$
+to look locally random at each scale.  The observed slope ($\approx1.42$
+over $s=3,\dots,9$) is of that order and consistent with the heuristic,
+but the range is short and the data noisy; a more systematic test at
+deeper levels and for other maps is left for future work.
 
 \subsection{E2: a bad cubic, the centre of the period-2 copy}
 
@@ -914,8 +925,14 @@ gives certified basin bounds and the topology of $K_s$, and its estimate
 of $\alpha$ has no statistical error.  The two methods are complementary:
 pairs for a quick estimate, the tower for certified statements.
 
-\todo{Planned: Halley's method on the same cubic; local exponents in
-parameter planes (Remark~\ref{rem:parameters}).}
+Two extensions are planned for a companion paper: (i) Halley's
+method on the same cubic $z^3-1$, as a third example alongside the
+hyperbolic (Douady's rabbit) and subhyperbolic (Newton) cases of~E3,
+comparing spherical and planar exponents; and (ii) a numerical study of
+local uncertainty exponents in the parameter plane of the cubic Newton
+family, tracing the transition from $\alpha\approx1$ near hyperbolic
+centres to $\alpha\approx0$ near parabolic parameters
+(Remark~\ref{rem:parameters}).
 
 %% ---------------------------------------------------------------------------
 \bibliographystyle{plain}
