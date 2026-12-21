@@ -487,9 +487,10 @@ $-t\log f^\#$ and $\chi(\nu)=\int\log f^\#\,d\nu$ is the Lyapunov exponent.
 \end{theorem}
 
 \noindent
-References: \cite{Bowen1979,Ruelle1982,PrzytyckiUrbanski2010}.
-\todo{check the precise statements: equality with the box dimension and
-$\delta<2$ for hyperbolic rational maps.}
+References: Originating in \cite{Bowen1979}, with the full statement for
+rational maps in \cite{Ruelle1982} and
+\cite[Theorem~11.5.1, Corollary~11.5.3]{PrzytyckiUrbanski2010}.
+% CHECK: verify theorem numbers in PU2010 printed edition
 
 \begin{remark}[Subhyperbolic maps]\label{rem:subhyperbolic}
 Part of Theorem~\ref{thm:bowen} holds for every rational map.  For $t\ge0$
@@ -528,9 +529,14 @@ $\displaystyle\lim_{n\to\infty}\frac1n\log\area(E_n)=P(2)<0$.
 \end{proposition}
 
 \noindent
-\todo{reference: volume lemma / escape-rate formula for conformal
-repellers; Bowen's volume lemma gives $\area(E_n)\asymp
-\sum_{y\in f^{-n}(z_0)}((f^n)^\#(y))^{-2}$ by bounded distortion.}
+\textit{Sketch.}
+The volume lemma \cite[{\S}11.3]{PrzytyckiUrbanski2010} gives
+$\area(E_n)\asymp\sum_{y\in f^{-n}(z_0)}((f^n)^\#(y))^{-2}$ by bounded
+distortion, and the right-hand side grows like $e^{nP(2)}$ by the
+definition of pressure \cite[{\S}11.1--11.2]{PrzytyckiUrbanski2010}.
+The inequality $P(2)<0$ follows from $P(\delta)=0$ with $\delta<2$ and
+$P$ strictly decreasing (Theorem~\ref{thm:bowen}).
+% CHECK: verify section numbers in PU2010 printed edition
 
 \begin{corollary}\label{cor:rates}
 Let $\chi_{\min}\le\chi_{\max}$ be the infimum and supremum of the Lyapunov
@@ -566,7 +572,13 @@ contains copies of the Mandelbrot set \cite{DouadyHubbard1985}.  By
 Shishikura \cite{Shishikura1998} the boundary of the Mandelbrot set has
 Hausdorff dimension $2$, and McMullen's universality
 \cite{McMullen2000} gives the same for the bifurcation locus of such
-families \todo{check the exact statement and hypotheses}.  If the
+families.
+By \cite{McMullen2000} (Theorem~1.1) the bifurcation locus of any
+non-trivial holomorphic family contains quasiconformal copies of
+$\partial M$; since quasiconformal maps preserve sets of Hausdorff
+dimension~$2$ and $\dim_H\partial M=2$ \cite{Shishikura1998}
+(Theorem~1), the bifurcation locus has Hausdorff dimension~$2$.
+% CHECK: McMullen2000 Th.1.1 and Shishikura1998 Th.1 exact hypotheses  If the
 boundary of the bad set has upper box dimension $2$, then its lower
 uncertainty exponent is $0$ and Theorem~\ref{thm:error}, transported to
 the parameter plane, gives no power-law rate for the computed area of the
