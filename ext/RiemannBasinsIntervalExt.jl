@@ -479,29 +479,53 @@ function RB._rigorous_siegel(m::ChartMap, period::Int, specs)
     siegels = SiegelDisc[]; atts = Tuple{ComplexF64,ComplexF64}[]
     for spec in specs
         z0 = ComplexF64(spec isa Tuple ? spec[1] : spec)
-        a = abs(z0) <= 2.0 ? 0 : 1
-        z_loc = a == 0 ? z0 : 1.0 / z0
-        Na = m.N[a+1, a+1]; Da = m.D[a+1, a+1]
-        # Taylor of f (centered) at z_loc in chart a
-        T_f = _ps_local(Na, Da, ci(z_loc), N_phi)
-        # Compose period times to get Taylor of g = f^period
-        T_g = copy(T_f)
-        for _ in 2:period; T_g = _ps_compose(T_f, T_g, N_phi); end
-        # Multiplier
-        mu = T_g[1]
-        mu_abs = absup(mu)
-        if abs(mu_abs - 1.0) > 0.05
-            @warn "z₀=$z0: |μ| ≈ $mu_abs ≠ 1; not a Siegel fixed point, skipping"
+
+        # --- Build full orbit z0, z1=f(z0), …, z_{p-1}=f^{p-1}(z0) ---
+        orb_z    = ComplexF64[]   # standard (z) coordinate
+        orb_a    = Int[]          # chart index (0 or 1)
+        orb_zloc = ComplexF64[]   # chart coordinate
+        z_cur = z0
+        for j in 0:period-1
+            a_j    = abs(z_cur) <= 2.0 ? 0 : 1
+            zloc_j = a_j == 0 ? z_cur : 1.0 / z_cur
+            push!(orb_z, z_cur); push!(orb_a, a_j); push!(orb_zloc, zloc_j)
+            if j < period - 1
+                Na_j = m.N[a_j+1, a_j+1]; Da_j = m.D[a_j+1, a_j+1]
+                fzloc = Na_j(zloc_j) / Da_j(zloc_j)   # f in chart a_j coords
+                z_cur = a_j == 0 ? ComplexF64(fzloc) : 1.0 / ComplexF64(fzloc)
+            end
+        end
+        # Verify orbit closes
+        a_last = orb_a[end]; Na_l = m.N[a_last+1, a_last+1]; Da_l = m.D[a_last+1, a_last+1]
+        fzloc_l = Na_l(orb_zloc[end]) / Da_l(orb_zloc[end])
+        z_back  = a_last == 0 ? ComplexF64(fzloc_l) : 1.0 / ComplexF64(fzloc_l)
+        if abs(z_back - z0) > 1e-5
+            @warn "z₀=$z0: orbit does not close (|f^p(z₀)-z₀|=$(abs(z_back-z0))); skipping"
             continue
         end
-        # Linearization and certified radius
-        phi = _siegel_phi(T_g, mu, N_phi)
-        r = _siegel_rcert(phi; tol = tol)
-        if r > 0
-            push!(siegels, SiegelDisc(a, z_loc, r))
-            push!(atts, a == 0 ? (z0, complex(1.0)) : (complex(1.0), z0))
-        else
-            @warn "z₀=$z0: Siegel disc certificate failed (r_cert = 0); try a different point or increase N"
+
+        # --- Certificate at each orbit point ---
+        for j in 0:period-1
+            z_j    = orb_z[j+1]; a_j = orb_a[j+1]; zloc_j = orb_zloc[j+1]
+            Na_j   = m.N[a_j+1, a_j+1]; Da_j = m.D[a_j+1, a_j+1]
+            # Taylor of f at zloc_j in chart a_j, then compose p times → f^p
+            T_f_j  = _ps_local(Na_j, Da_j, ci(zloc_j), N_phi)
+            T_g_j  = copy(T_f_j)
+            for _ in 2:period; T_g_j = _ps_compose(T_f_j, T_g_j, N_phi); end
+            mu     = T_g_j[1]
+            mu_abs = absup(mu)
+            if abs(mu_abs - 1.0) > 0.05
+                @warn "z₀=$z0 orbit[$j]: |μ| ≈ $mu_abs ≠ 1; skipping"
+                continue
+            end
+            phi = _siegel_phi(T_g_j, mu, N_phi)
+            r   = _siegel_rcert(phi; tol = tol)
+            if r > 0
+                push!(siegels, SiegelDisc(a_j, zloc_j, r))
+                push!(atts, a_j == 0 ? (z_j, complex(1.0)) : (complex(1.0), z_j))
+            else
+                @warn "z₀=$z0 orbit[$j]: Siegel disc certificate failed (r_cert=0)"
+            end
         end
     end
     return (siegels = siegels, atts = atts)
