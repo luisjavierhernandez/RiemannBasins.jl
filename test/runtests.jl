@@ -1086,4 +1086,30 @@ end
                                              parabolic = [-0.5])    # multiplier −1: use period 2
 end
 
+@testset "§21i rigorous Siegel disc" begin
+    # f(z) = μz + z²,  μ = exp(2πiα),  α = golden ratio = (√5−1)/2
+    # Fixed points: z₀ = 0 (Siegel, period 1) and z₁ = 1−μ (repelling).
+    # ∞ is superattracting (polynomial of degree 2).
+    α   = (√5 - 1) / 2
+    μ   = exp(2π * im * α)
+    num = ComplexF64[0, μ, 1]          # 0 + μz + z²
+    den = ComplexF64[1]                 # denominator = 1
+    T   = cubical_tower(num, den; levels = 5, certificate = :rigorous,
+                        siegel = [0.0 + 0im])
+    S   = tower_summary(T)
+    @test length(T.siegel) == 1            # one SiegelDisc for period-1
+    @test T.siegel[1].r_cert > 0.2         # certified radius ≈ 0.286
+    @test T.siegel[1].chart == 0           # z₀ = 0 lives in chart 0
+    @test length(T.attractors) == 2        # ∞ (trap) + Siegel centre
+    @test S.basin_lower[end, 2] > 0.05    # Siegel basin has certified area > 0
+    @test tower_soundness(T; npts = 2_000, maxiter = 100_000).wrong == 0
+
+    # period 2: f(z) = μ²z + 2μz² + z³  = (μz + z²)² composed; instead use
+    # a two-step orbit by passing z₀ = 0 and specifying period = 2 on
+    # a map that has 0 as a period-2 Siegel point (skipped: example TBD).
+
+    # wrong uses
+    @test_throws ArgumentError cubical_tower(num, den; siegel = [0.0 + 0im])
+end
+
 end
