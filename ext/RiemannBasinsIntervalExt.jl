@@ -187,29 +187,38 @@ end
 # k > 0 if every subsquare is mapped into trap k (stops at the first failure)
 function RB._rigorous_classify(R::RigorousData, cell, s::Int;
                                subcells::Int = 4, maxiter::Int = 200, rcap::Float64 = 0.5,
-                               petals = Petal[])
+                               petals = Petal[], siegels = SiegelDisc[])
     kcell = 0
     nt = length(R.traps)
+    npetals = isempty(petals) ? 0 : sum(p.m for p in petals)
     for α in 0:subcells-1, β in 0:subcells-1
         a, c, r = subsquare_disc(cell, s, subcells, α, β)
         kt = 0
-        for _ in 0:maxiter
-            for (q, T) in enumerate(R.traps)
-                inside(T, a, c, r) && (kt = q; break)
+        # Siegel discs: containment check only, no iteration needed
+        if !isempty(siegels)
+            for (q, S) in enumerate(siegels)
+                siegel_component(S, a, c, r) > 0 && (kt = nt + npetals + q; break)
             end
-            if kt == 0
-                off = nt
-                for P in petals
-                    j = petal_component(P, a, c, r)
-                    j > 0 && (kt = off + j; break)
-                    off += P.m
+        end
+        if kt == 0
+            for _ in 0:maxiter
+                for (q, T) in enumerate(R.traps)
+                    inside(T, a, c, r) && (kt = q; break)
                 end
+                if kt == 0
+                    off = nt
+                    for P in petals
+                        j = petal_component(P, a, c, r)
+                        j > 0 && (kt = off + j; break)
+                        off += P.m
+                    end
+                end
+                kt > 0 && break
+                im = image_disc_g(R.m, R.period, a, c, r)
+                im === nothing && break
+                a, c, r = im
+                r > rcap && break
             end
-            kt > 0 && break
-            im = image_disc_g(R.m, R.period, a, c, r)
-            im === nothing && break
-            a, c, r = im
-            r > rcap && break
         end
         (kt == 0 || (kcell != 0 && kt != kcell)) && return 0
         kcell = kt
@@ -360,5 +369,143 @@ function RB._rigorous_parabolic(num, den, period::Int, points)
     end
     return (petals = petals, atts = atts)
 end
+
+# ---- Siegel discs ---------------------------------------------------------
+# A Siegel fixed point z₀ of g = f^period with |g′(z₀)| = 1 and irrational
+# rotation number α (Brjuno condition) is handled by computing the Siegel
+# linearization φ: φ(μz) = g(φ(z)), φ(z) = z + φ₂z² + …, via the recurrence
+#   (μ^k − μ) φ_k = P_k(φ₁,…,φ_{k−1})   (k ≥ 2).
+# A certified radius r_cert is found from a Cauchy-Hadamard estimate + a
+# geometric tail bound.  Every cell enclosed in D(z₀, r_cert) is rigorously
+# in the Siegel disc (Fatou component containing z₀).
+
+struct SiegelDisc
+    chart   :: Int           # 0 (u = z/t) or 1 (w = t/z)
+    centre  :: ComplexF64    # in the given chart
+    r_cert  :: Float64       # certified radius of D(centre, r_cert) ⊂ Siegel disc
+end
+
+# Taylor series of N(c+u)/D(c+u): returns [c₁,...,c_K] where
+#   (N/D)(c+u) = (N/D)(c) + c₁u + c₂u² + …
+function _ps_local(N::CPoly, D::CPoly, c::CI, K::Int)
+    Ns = taylor_shift(N, c); Ds = taylor_shift(D, c)
+    a = fill(ci(0.0), K + 1); a[1] = Ns[1] / Ds[1]
+    for k in 1:K
+        s = ci(0.0)
+        for j in 0:k-1
+            dj = k - j + 1; dj <= length(Ds) && (s += a[j+1] * Ds[dj])
+        end
+        kp = k + 1; Nk = kp <= length(Ns) ? Ns[kp] : ci(0.0)
+        a[k+1] = (Nk - s) / Ds[1]
+    end
+    return a[2:K+1]
+end
+
+# (T ∘ S)(u) = T(S(u)) up to u^K.  T[k], S[k] = coef of u^k (no const term).
+function _ps_compose(T::Vector{CI}, S::Vector{CI}, K::Int)
+    Sf = vcat(CI[ci(0.0)], S[1:min(K, length(S))], fill(ci(0.0), max(0, K - length(S))))
+    pow_S = fill(ci(0.0), K + 1); pow_S[1] = ci(1.0)
+    R = fill(ci(0.0), K)
+    for j in 1:min(K, length(T))
+        new_pow = fill(ci(0.0), K + 1)
+        for i in 1:K+1
+            iszero(real(pow_S[i])) && iszero(imag(pow_S[i])) && continue
+            for l in 1:K + 2 - i
+                l > length(Sf) && break
+                new_pow[i + l - 1] += pow_S[i] * Sf[l]
+            end
+        end
+        pow_S = new_pow
+        for k in j:K; R[k] += T[j] * pow_S[k + 1]; end
+    end
+    return R
+end
+
+# φ_1,…,φ_N via (μ^k − μ)φ_k = P_k.  c[k] = coef of u^k in g(z₀+u)−z₀.
+function _siegel_phi(c::Vector{CI}, mu::CI, N::Int)
+    d = length(c)
+    phi = fill(ci(0.0), N + 1); phi[2] = ci(1.0)
+    mupow = fill(ci(0.0), N + 2); mupow[1] = ci(1.0)
+    for k in 1:N+1; mupow[k+1] = mupow[k] * mu; end
+    for k in 2:N
+        phi_tr = CI[phi[m] for m in 1:k+1]
+        P_k = ci(0.0)
+        pow = fill(ci(0.0), k + 1); pow[1] = ci(1.0)
+        for j in 1:min(k, d)
+            new_pow = fill(ci(0.0), k + 1)
+            for i in 1:k+1
+                iszero(real(pow[i])) && iszero(imag(pow[i])) && continue
+                for l in 1:k + 2 - i
+                    l > k + 1 && break
+                    new_pow[i + l - 1] += pow[i] * phi_tr[l]
+                end
+            end
+            pow = new_pow
+            j >= 2 && k + 1 <= length(pow) && (P_k += c[j] * pow[k + 1])
+        end
+        phi[k+1] = P_k / (mupow[k+1] - mu)
+    end
+    return phi[2:N+1]
+end
+
+# Cauchy-Hadamard radius from the last 20 coefficients + geometric tail bound.
+function _siegel_rcert(phi::Vector{CI}; tol::Float64 = 1e-6)
+    N = length(phi); N < 10 && return 0.0
+    mods = Float64[absup(phi[k]) for k in 1:N]
+    R = Inf
+    for k in max(2, N - 20):N
+        mods[k] > 1e-300 && (R = min(R, 1.0 / mods[k]^(1.0 / k)))
+    end
+    R = min(R, 2.0); R <= 0.0 && return 0.0
+    for pct in 95:-1:1
+        r = pct / 100.0 * R
+        err = mods[N] * (r / R)^N * R / (R - r)
+        err < tol && return r
+    end
+    return 0.0
+end
+
+# Is the closed disc (chart a, c, r) entirely inside the certified disc S?
+function siegel_component(S::SiegelDisc, a::Int, c::ComplexF64, r::Float64)
+    if a != S.chart
+        oc = other_chart(c, r); oc === nothing && return 0
+        c, r = oc
+    end
+    return sup(cdist(c, S.centre) + interval(r)) < S.r_cert ? 1 : 0
+end
+
+function RB._rigorous_siegel(m::ChartMap, period::Int, specs)
+    N_phi = 50; tol = 1e-6
+    siegels = SiegelDisc[]; atts = Tuple{ComplexF64,ComplexF64}[]
+    for spec in specs
+        z0 = ComplexF64(spec isa Tuple ? spec[1] : spec)
+        a = abs(z0) <= 2.0 ? 0 : 1
+        z_loc = a == 0 ? z0 : 1.0 / z0
+        Na = m.N[a+1, a+1]; Da = m.D[a+1, a+1]
+        # Taylor of f (centered) at z_loc in chart a
+        T_f = _ps_local(Na, Da, ci(z_loc), N_phi)
+        # Compose period times to get Taylor of g = f^period
+        T_g = copy(T_f)
+        for _ in 2:period; T_g = _ps_compose(T_f, T_g, N_phi); end
+        # Multiplier
+        mu = T_g[1]
+        mu_abs = absup(mu)
+        if abs(mu_abs - 1.0) > 0.05
+            @warn "z₀=$z0: |μ| ≈ $mu_abs ≠ 1; not a Siegel fixed point, skipping"
+            continue
+        end
+        # Linearization and certified radius
+        phi = _siegel_phi(T_g, mu, N_phi)
+        r = _siegel_rcert(phi; tol = tol)
+        if r > 0
+            push!(siegels, SiegelDisc(a, z_loc, r))
+            push!(atts, a == 0 ? (z0, complex(1.0)) : (complex(1.0), z0))
+        else
+            @warn "z₀=$z0: Siegel disc certificate failed (r_cert = 0); try a different point or increase N"
+        end
+    end
+    return (siegels = siegels, atts = atts)
+end
+
 
 end
