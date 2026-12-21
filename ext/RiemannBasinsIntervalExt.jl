@@ -477,6 +477,9 @@ end
 function RB._rigorous_siegel(m::ChartMap, period::Int, specs)
     N_phi = 50; tol = 1e-6
     siegels = SiegelDisc[]; atts = Tuple{ComplexF64,ComplexF64}[]
+    # Evaluate an interval-coefficient polynomial at a floating-point point
+    # (m.N / m.D store coefficient vectors, not callable Polynomial objects)
+    _fp(P, z) = evalpoly(z, ComplexF64[mid(real(c)) + im*mid(imag(c)) for c in P])
     for spec in specs
         z0 = ComplexF64(spec isa Tuple ? spec[1] : spec)
 
@@ -491,13 +494,13 @@ function RB._rigorous_siegel(m::ChartMap, period::Int, specs)
             push!(orb_z, z_cur); push!(orb_a, a_j); push!(orb_zloc, zloc_j)
             if j < period - 1
                 Na_j = m.N[a_j+1, a_j+1]; Da_j = m.D[a_j+1, a_j+1]
-                fzloc = Na_j(zloc_j) / Da_j(zloc_j)   # f in chart a_j coords
+                fzloc = _fp(Na_j, zloc_j) / _fp(Da_j, zloc_j)   # f in chart a_j coords
                 z_cur = a_j == 0 ? ComplexF64(fzloc) : 1.0 / ComplexF64(fzloc)
             end
         end
         # Verify orbit closes
         a_last = orb_a[end]; Na_l = m.N[a_last+1, a_last+1]; Da_l = m.D[a_last+1, a_last+1]
-        fzloc_l = Na_l(orb_zloc[end]) / Da_l(orb_zloc[end])
+        fzloc_l = _fp(Na_l, orb_zloc[end]) / _fp(Da_l, orb_zloc[end])
         z_back  = a_last == 0 ? ComplexF64(fzloc_l) : 1.0 / ComplexF64(fzloc_l)
         if abs(z_back - z0) > 1e-5
             @warn "z₀=$z0: orbit does not close (|f^p(z₀)-z₀|=$(abs(z_back-z0))); skipping"
