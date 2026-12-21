@@ -1,6 +1,6 @@
 name = "RiemannBasins"
 uuid = "aec54e0c-fd3e-11e9-3925-dbf03be64f0c"
-version = "1.3.1"
+version = "1.5.0"
 authors = ["Luis Javier Hernández Paricio <luis-javier.hernandez@unirioja.es>"]
 
 [deps]
