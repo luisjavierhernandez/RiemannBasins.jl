@@ -69,7 +69,7 @@ Computaci\'on, Universidad de La Rioja, Logro\~no, Spain.} \and
 L.\,J.~Hern\'andez-Paricio\footnotemark[1] \and
 M.\,T.~Rivas-Rodr\'iguez\footnotemark[1]}
 
-\date{November 2026}
+\date{}
 
 \begin{document}
 
@@ -112,7 +112,7 @@ measure of the spherical balance of the portrait.
 The dynamics of rational maps on the Riemann sphere is one of the central
 topics of one-dimensional complex analysis.  The Fatou set $\Ff$ of a
 rational map $f$ of degree $d\geq 2$ is the maximal open subset of
-$\Chat = \C\cup\{\infty\}$ on which the family of iterates
+$\Chat = \C\cup\{\infty\}$  (the Riemann sphere, i.e. the one-point compactification of $\C$) on which the family of iterates
 $\{f^n\}_{n\geq 0}$ is locally equicontinuous; its complement $\Jf$ is
 the Julia set.  By Sullivan's No-Wandering-Domain theorem \cite{Sullivan1985},
 every connected component of $\Ff$ is eventually periodic, and the periodic
@@ -227,7 +227,7 @@ We model the Riemann sphere as the \emph{complex projective line}
 \[
   \Pone = \bigl(\C^2\setminus\{(0,0)\}\bigr)\big/{\sim},
   \qquad
-  (z,t)\sim(\lambda z,\lambda t),\quad \lambda\in\C^*,
+  (z,t)\sim(\lambda z,\lambda t),\quad \lambda\in\C^*=\C\setminus\{0\},
 \]
 writing a point as a homogeneous pair $[z:t]$.  The affine chart
 $\{t\neq 0\}$ is identified with $\C$ via $[z:t]\mapsto z/t$, and the
@@ -243,6 +243,8 @@ representatives: given $(z,t)\neq(0,0)$, define
 The first case gives coordinates in the standard affine chart
 $(\zeta,1)$ with $|\zeta|\leq 1$; the second gives coordinates in the
 second chart $(1,w)$ with $|w|<1$.
+
+The identification $[z : 1] \leftrightarrow z$ and $[1 : 0]  \leftrightarrow \infty$ yields the homeomorphism $\Pone \cong \hat \C$, where $\hat \C = \C \cup \{\infty\}$  is the Alexandroff one-point compactification of $\C$. A third model is the round sphere $S^2 = \{(X,Y,Z) \in \R^3 : X^2 +Y^2 +Z^2 = 1\}$, related to $\Pone$ by stereographic projection (Section~\ref{sec:sphere_portraits}). Throughout this paper, $\Pone$ is the computational model, $S^2$ the visualisation model, and $\hat \C$ appears in classical statements from complex analysis.
 
 \subsection{Chordal metric}
 
@@ -285,6 +287,9 @@ This ensures both $F$ and $G$ are homogeneous of the same degree, and in
 particular that $f(\infty)=[a_d:b_d]$ is well defined.
 \end{remark}
 
+\begin{remark} (Standing convention). Throughout this paper, $f : \Pone \to \Pone$ always denotes a rational map of degree $d \geq 1$, and $(F, G)$— written $f = [F : G] $— its associated homogeneous pair as in   \eqref{eq:Fpoly}--\eqref{eq:Gpoly}. Whenever $F$ and $G$ appear without further comment, they refer to these polynomials.
+\end{remark}
+
 \subsection{Spherical derivative --- two-chart formula}
 \label{subsec:sphderiv}
 
@@ -312,7 +317,7 @@ from which one derives
 
 \begin{proposition}[Two-chart spherical derivative]\label{prop:sphderiv}
 For any normalised representative $\nu(z,t)$ of a point
-$[z:t]\in\Pone$,
+$[z:t]\in\Pone$, we have:
 \begin{equation}\label{eq:sphderiv_hom}
   \fsh([z:t]) =
   \begin{cases}
@@ -434,10 +439,10 @@ at $\infty$ and throughout $\Pone$.
 Let $\chi=\chi(\Gamma_p)$ be the Lyapunov constant of a $p$-cycle.
 The cycle is called:
 \begin{itemize}[noitemsep]
-  \item $\chi=0$: \emph{superattracting}.
-  \item $0<\chi<1$: \emph{attracting}.
-  \item $\chi>1$: \emph{repelling}.
-  \item $\chi=1$: \emph{indifferent}.
+  \item \emph{superattracting}, if  $\chi=0$,
+  \item  \emph{attracting}, if $0<\chi<1$,
+  \item\emph{repelling}, if  $\chi>1$, and  
+  \item \emph{indifferent}, if $\chi=1$.
 \end{itemize}
 \end{definition}
 
@@ -530,14 +535,14 @@ of $\Bf(\Gamma_p)$ containing $z_k$.
 \end{definition}
 
 The full basin is the disjoint union $\Bf(\Gamma_p)=\bigsqcup_{k=0}^{p-1}
-B_{z_k}$ where $B_{z_k}=\{z:\sigma(f^{np}(z),z_k)\to 0\}$; note that
+B_{z_k}$ where $B_{z_k}=\{z:\sigma(f^{np}(z),z_k)\to 0,  \text{ as }n\to+\infty\}$; note that
 $f$ maps $B_{z_k}$ to $B_{z_{k+1}}$ (indices mod $p$).
 
 \begin{theorem}[Fatou, 1919--1920 \cite{Fatou1919,Fatou1920}]
 \label{thm:fatou}
 Let $f$ be a rational map of degree $d\geq 2$ and let $\Gamma_p$ be an
 attracting or superattracting $p$-cycle with immediate basins
-$B^0_{z_0},\ldots,B^0_{z_{p-1}}$.  At least one immediate basin component
+$B^0_{z_0},\ldots,B^0_{z_{p-1}}$. Then,  at least one immediate basin component
 $B^0_{z_k}$ contains a critical point of~$f$; equivalently, at least one
 critical point of~$f$ is attracted to~$\Gamma_p$.  (For superattracting
 cycles the statement is immediate, since at least one cycle point $z_k$
@@ -583,6 +588,11 @@ period $P$.
 
 \subsection{B\"ottcher coordinates near superattracting cycles}
 \label{subsec:bottcher}
+
+The \emph{local degree} of $f$ at a point $z_0$ is the multiplicity of $z_0$ as a zero of $f(z)-f(z_0)$,
+i.e. the integer $m\geq1$ 
+ such that $f(z)-f(z_0)= c_m(z-z_0)^m+O((z-z_0)^{m+1})$ with $c_m \not =0$. 
+ At a superattracting fixed point one has $m \geq 2$ (since $f'(z_0) = 0$ means $m \geq 2$), and the local behaviour is modelled by $w \to w^m$.
 
 Near a superattracting fixed point $z_0$ (i.e., $f(z_0)=z_0$,
 $f'(z_0)=0$) of local degree $m\geq 2$, there is a local holomorphic
@@ -773,7 +783,8 @@ Given $f$ of degree $d$, the \emph{maximum attracting period bound} is
                  \mathrm{label}(\phi_j)\in\{
                  \texttt{:attracting},\texttt{:superattracting}\}\bigr\},
 \]
-with $P=0$ if no critical orbit reaches an attracting cycle.  By
+where $p(\phi_j)$ denotes the period of the attracting cycle reached by the orbit of $\phi_j$, as recorded in the output struct of Algorithm~\ref{alg:critical}.
+With $P=0$ if no critical orbit reaches an attracting cycle.  By
 Corollary~\ref{cor:complete}, no attracting cycle of $f$ has period
 exceeding $P$.
 \end{definition}
@@ -982,7 +993,11 @@ $1354$ of the $1638$ grid points.
 
 Algorithms~\ref{alg:critical} and~\ref{alg:basin} locate $p$-cycles and
 produce basin portraits, but neither directly quantifies \emph{how much} of
-the Riemann sphere each basin occupies.  Algorithm~\ref{alg:measure} below
+the Riemann sphere each basin occupies.
+Measures of basins of
+attracting $n$-cycles for Newton-type rational maps were studied in \cite{Gutierrez2016Measures}; see also \cite{AlvarezAparicio2023} for
+basin algorithms on the Riemann sphere.
+  Algorithm~\ref{alg:measure} below
 estimates the spherical area (measured in steradians, sr; the total sphere has area $4\pi\approx12.566$\,sr) of every attracting $p$-cycle basin by counting
 cells from a uniform \emph{cubic subdivision} of $S^2$: the six faces of an
 inscribed cube are each subdivided into $4^n$ congruent cells and their
@@ -1311,7 +1326,7 @@ superattracting fixed point of $f_c$ of local degree~$2$.  If
 $c\in\mathcal{M}$, the only critical point in the basin $B_\infty$ is
 $\infty$ itself, so by Proposition~\ref{prop:bottcher_ext} the B\"ottcher
 coordinate is a conformal isomorphism $\Phi_c\colon B_\infty\to
-\{|w|>1\}\cup\{\infty\}$; hence $B_\infty$ is simply connected, its
+\{w : |w|>1\}\cup\{\infty\}$; hence $B_\infty$ is simply connected, its
 complement $K_c$ is connected, and so is $J_c=\partial K_c$.  If
 $c\notin\mathcal{M}$, then $0\in B_\infty$, $\Phi_c$ extends only to
 $\{z\mid G_c(z)>G_c(0)\}$, and pulling back the region $\{z\mid G_c(z)\le G_c(0)\}$ (a
@@ -1565,15 +1580,15 @@ postcritically finite, so both Julia sets have zero area.
 
 For $f(z)=z^2$: $W(z)=2z$, two critical points $z=0$ and $z=\infty$ ($\deg W=1<2d-2=2$), orbit $0\to 0$ and $\infty\to\infty$.
 Since $f'(0)=0$, $\chi=0$ and $P=1$.  The basin of $0$ is the open unit disc
-$\{|z|<1\}$ and the Julia set is the unit circle $\{|z|=1\}$ (see Figure~\ref{fig:z2_fixed}).
+$\{z : |z|<1\}$ and the Julia set is the unit circle $\{z : |z|=1\}$ (see Figure~\ref{fig:z2_fixed}).
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.55\textwidth]{figures/pcycle_z2_fixed.png}
-  \caption{Basin portrait of $f(z)=z^2$.  The open unit disc $\{|z|<1\}$
+  \caption{Basin portrait of $f(z)=z^2$.  The open unit disc $\{z : |z|<1\}$
            (blue) is the basin of the superattracting fixed point $z=0$;
-           the exterior $\{|z|>1\}$ is the basin of $\infty$.
-           The unit circle $\{|z|=1\}$ is the Julia set.}
+           the exterior $\{z : |z|>1\}$ is the basin of $\infty$.
+           The unit circle $\{z : |z|=1\}$ is the Julia set.}
   \label{fig:z2_fixed}
 \end{figure}
 
@@ -1764,7 +1779,7 @@ for the colour encoding.
            sub-basin).  The five sub-basins $B_0,\ldots,B_4$ are encoded
            by increasing hue within the same perceptual family; the
            cyclic permutation $f\colon B_0\to B_1\to\cdots\to B_4\to B_0$
-           are readable directly from the colour progression.
+           is readable directly from the colour progression.
            The circular colour-wheel inset (top right) shows the five
            sub-basin hues in their cyclic order.}
   \label{fig:period5_lch}
@@ -1963,6 +1978,7 @@ Both are rendered at a $400\times800$ grid via
 \subsection{Summary table}
 
 \begin{table}[H]
+\label{tab:summary}
 \centering
 \small
 \begin{tabular}{lccc>{\raggedright\arraybackslash}p{4.2cm}cc}
@@ -1995,7 +2011,7 @@ Period-5 $z^2+c$   & 2 & 2  & 5 & superattr.\ ($p=5$) + superattr.\ ($p=1$ at $\
 Halley $z^3-1$     & 4 & 6  & 1 & 3 superattr.\ ($p=1$), 2 repelling fixed pts
     & $12.57$ & $0$ \\
 $(z^2-1)/(z^2+1)$  & 2 & 2  & 2 & 1 superattr.\ $2$-cycle (proper rational)
-    & $12.57$ & $--$ \\
+    & $12.57$ & $-\!-$ \\
 \bottomrule
 \end{tabular}
 \end{table}
