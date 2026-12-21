@@ -263,6 +263,9 @@ end
 function _rigorous_siegel(args...)
     error("Siegel disc certificate needs certificate = :rigorous and IntervalArithmetic.jl: run `using IntervalArithmetic` first")
 end
+function _rigorous_herman(args...)
+    error("Herman ring certificate needs certificate = :rigorous and IntervalArithmetic.jl: run `using IntervalArithmetic` first")
+end
 
 """
     cubical_tower(num, den; levels=8, s0=2, period=1, samples=3,
