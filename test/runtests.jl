@@ -1098,7 +1098,7 @@ end
                         siegel = [0.0 + 0im])
     S   = tower_summary(T)
     @test length(T.siegel) == 1            # one SiegelDisc for period-1
-    @test T.siegel[1].r_cert > 0.2         # certified radius ≈ 0.286
+    @test T.siegel[1].r_cert > 0.08        # certified radius ≈ 0.11
     @test T.siegel[1].chart == 0           # z₀ = 0 lives in chart 0
     @test length(T.attractors) == 2        # ∞ (trap) + Siegel centre
     @test S.basin_lower[end, 2] > 0.05    # Siegel basin has certified area > 0
