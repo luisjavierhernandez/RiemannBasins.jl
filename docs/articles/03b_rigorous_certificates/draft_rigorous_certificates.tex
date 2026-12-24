@@ -1,0 +1,565 @@
+%% draft_rigorous_certificates.tex
+%% Draft research article --- December 2026
+%% Author: L.J. Hernandez-Paricio
+%%         (coauthors to be decided)
+%%
+%% Compile: pdflatex draft_rigorous_certificates.tex (twice)
+%%          bibtex  draft_rigorous_certificates
+%%          pdflatex draft_rigorous_certificates.tex (twice more)
+
+\documentclass[12pt]{article}
+
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+\usepackage{geometry}
+\geometry{a4paper, margin=2.5cm}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+
+%% ---- Theorem environments ------------------------------------------------
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{remark}[theorem]{Remark}
+
+%% ---- Macros ---------------------------------------------------------------
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Chat}{\hat{\C}}
+\newcommand{\Pone}{\mathbf{P}^1(\C)}
+\newcommand{\fsh}{f^{\#}}
+\newcommand{\Ff}{\mathcal{F}(f)}
+\newcommand{\Jf}{\mathcal{J}(f)}
+\newcommand{\hpair}{[F:G]}
+\newcommand{\Ddisc}{\mathbb{D}}
+\newcommand{\ia}[1]{\overline{#1}}   % interval enclosure
+\DeclareMathOperator{\diam}{diam}
+\DeclareMathOperator{\dist}{dist}
+
+%% ---------------------------------------------------------------------------
+\title{\textbf{Rigorous Certificates for Fatou Components\\
+        of Rational Maps on the Riemann Sphere}\\[6pt]
+       {\large (Working draft --- December 2026)}}
+
+\author{L.\,J.~Hern\'andez-Paricio\thanks{Departamento de Matem\'aticas y
+Computaci\'on, Universidad de La Rioja, Logro\~no, Spain.}}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+%% ---------------------------------------------------------------------------
+\begin{abstract}
+We present a framework for producing computer-assisted certificates that
+place a cell of a cubical subdivision of the Riemann sphere $\Pone$ inside a
+specific Fatou component of a rational map $f$ of degree $d \geq 2$.
+The certificates are based on three classical tools from complex dynamics:
+\emph{trapping discs} for attracting and superattracting cycles,
+\emph{Leau--Fatou petal maps} for parabolic cycles, and
+\emph{Montel's theorem} for Siegel discs and Herman rings.
+All computations are carried out in interval arithmetic (via
+\texttt{IntervalArithmetic.jl}) so that the certificates are
+mathematically rigorous: each classified cell provably belongs to the
+claimed Fatou component.
+The framework is implemented in \texttt{RiemannBasins.jl}~\cite{RiemannBasins2026}
+and applied to several families of rational maps.
+\end{abstract}
+
+\tableofcontents
+
+%% ===========================================================================
+\section{Introduction}
+\label{sec:intro}
+%% ===========================================================================
+
+Numerical computation of basins of attraction and Fatou components of
+rational maps is well established (see e.g.\ \cite{Milnor2006}), but purely
+numerical portraits carry no guarantee: a cell coloured as belonging to
+basin~$j$ might in principle belong to a different basin, or even to the
+Julia set.  Providing a \emph{rigorous} certificate---a machine-checkable
+proof that a cell lies in a specific Fatou component---is both mathematically
+desirable and practically useful when the portraits are cited as evidence
+in mathematical results.
+
+This article develops the mathematical foundation for the certificates
+implemented in \texttt{RiemannBasins.jl} \cite{RiemannBasins2026}.
+The key contributions are:
+\begin{enumerate}[label=(\roman*)]
+  \item A disc-propagation framework on $\Pone$ using two stereographic
+        charts, with rigorous error bounds from interval arithmetic
+        (\S\ref{sec:model}).
+  \item Trapping disc certificates for attracting and superattracting
+        cycles (\S\ref{sec:attracting}).
+  \item A certificate for parabolic Fatou components based on verified
+        entry into a Leau--Fatou petal (\S\ref{sec:parabolic}).
+  \item A certificate for Siegel disc components based on a verified
+        trapping disc for the linearisation domain (\S\ref{sec:siegel}).
+  \item A certificate for Herman ring components via Montel's theorem
+        applied to orbits that persistently avoid three values in $\Pone$
+        (\S\ref{sec:herman}).
+\end{enumerate}
+
+Throughout, $f\colon \Pone \to \Pone$ is a rational map of degree $d \geq 2$
+in homogeneous coordinates $\hpair = [F(z,t) : G(z,t)]$, where $F$ and $G$
+are homogeneous polynomials of degree $d$ with no common factor.
+We refer to \cite{Article01} for the basic setup and to \cite{Article04} for
+the application to certified basin portraits of Newton's method for cubics.
+
+%% ===========================================================================
+\section{The Two-Chart Model and Disc Propagation}
+\label{sec:model}
+%% ===========================================================================
+
+\subsection{Two-chart covering of \texorpdfstring{$\Pone$}{P1(C)}}
+
+We use the standard two-chart atlas:
+\begin{itemize}
+  \item \emph{Chart~0} (affine chart): $[z:1]$ with $z \in \C$.
+        Used when $|z| \leq s_0$ for a fixed scale $s_0 > 0$ (default $s_0 = 2$).
+  \item \emph{Chart~1} (chart at infinity): $[1:w]$ with $w = 1/z$.
+        Used when $|z| > s_0$, i.e.\ when $|w| < 1/s_0$.
+\end{itemize}
+Every point in $\Pone$ is handled in at least one chart; the transition
+$z \mapsto 1/z$ switches between them.
+
+\subsection{Cell discs}
+
+A \emph{cell disc} $D = D(c, r)$ is a closed disc in one chart, centred
+at $c \in \C$ with radius $r > 0$.  The \emph{image disc} of $D$ under $f$
+is a disc $D(c', r')$ in one chart such that
+\[
+   f\bigl(D(c,r)\bigr) \subseteq D(c', r').
+\]
+We compute $c'$ and $r'$ using interval arithmetic: we evaluate $F$ and $G$
+on the interval disc $\ia{D(c,r)}$ and derive a disc enclosure for the
+image in the appropriate chart (Chart~0 or Chart~1 depending on whether the
+image is finite or large).
+
+Concretely, $f$ is computed in Chart~0 as the affine map
+$z \mapsto F(z,1)/G(z,1)$, and in Chart~1 (after the change $w = 1/z$) as
+$w \mapsto G(1,w)/F(1,w)$.  Given $D(c,r)$ in Chart~$a \in \{0,1\}$, the
+interval evaluation yields an enclosure $[F_I : G_I]$ from which we extract
+a centre--radius pair in the target chart; see \cite{Article04} for the
+explicit formulae.
+
+\begin{remark}
+  The disc radius $r'$ grows with $|f'(c)| \cdot r$ plus higher-order terms.
+  For maps with $|f'| > 1$ (expanding maps), repeated propagation causes
+  rapid radius growth; this is why the attracting-cycle certificates rely on
+  contraction, while the Siegel and Herman certificates rely on Montel's
+  theorem rather than orbit-tracing alone.
+\end{remark}
+
+%% ===========================================================================
+\section{Trapping Discs for Attracting and Superattracting Cycles}
+\label{sec:attracting}
+%% ===========================================================================
+
+\subsection{Definition and existence}
+
+Let $\Gamma_p = \{z_0, z_1, \ldots, z_{p-1}\}$ be an attracting or
+superattracting $p$-cycle of $f$ with Lyapunov constant $\chi < 1$.
+Fix any $k \in \{0, \ldots, p-1\}$ and let $\alpha = z_k$.
+
+\begin{definition}[Trapping disc]
+\label{def:trap}
+A closed disc $T = D(\alpha, \rho)$ centred at $z_k$ is a \emph{trapping disc}
+for the cycle $\Gamma_p$ if
+\[
+   f^p\bigl(T\bigr) \subseteq \operatorname{int}(T).
+\]
+Equivalently, $T$ is strictly forward-invariant under $f^p$.
+\end{definition}
+
+By the Banach--Schwarz lemma, a trapping disc exists whenever $\chi < 1$:
+take $\rho$ small enough that $f^p$ is a contraction on $D(\alpha, \rho)$.
+
+\subsection{Verified trapping disc}
+
+A \emph{verified trapping disc} is a disc $T = D(\alpha, \rho)$ together
+with an interval-arithmetic proof that $f^p(T) \subseteq D(\alpha, \rho_1)$
+for some $\rho_1 < \rho$.  In practice, \texttt{RiemannBasins.jl} searches
+for verified trapping discs by computing the image of $D(\alpha, \rho)$ under
+$f^p$ using interval arithmetic and checking that the resulting disc is
+strictly smaller; if not, it halves $\rho$ and retries.
+
+The verified trapping discs are stored as \texttt{TrapDisc} structs carrying
+the chart flag (\texttt{first\_chart::Bool}), the centre
+(\texttt{centre::ComplexF64}), and the radius (\texttt{radius::Float64}).
+
+\subsection{Certificate for a cell}
+
+\begin{proposition}[Attracting basin certificate]
+\label{prop:attracting}
+Let $T = D(\alpha, \rho)$ be a verified trapping disc for cycle $\Gamma_p$
+at $z_k = \alpha$.  Let $D_0 = D(c_0, r_0)$ be a cell disc.  If there
+exists $n \geq 0$ such that
+\[
+   f^{np}\bigl(D_0\bigr) \subseteq T,
+\]
+then $D_0$ is contained in the basin of attraction of $\Gamma_p$.
+\end{proposition}
+
+\begin{proof}
+Since $T$ is trapping, $f^{mp}(T) \subseteq T$ for all $m \geq 0$.  Hence
+$f^{np + mp}(D_0) \subseteq T$ for all $m \geq 0$.  Every point in $D_0$
+therefore has its orbit converging to $\Gamma_p$, so $D_0$ lies in the
+basin of $\Gamma_p$.
+\end{proof}
+
+The certificate is computed by propagating $D_0$ through $f^p$ until either
+the disc enters $T$ (success) or its radius exceeds a cap $r_{\mathrm{cap}}$
+(failure, meaning the cell cannot be certified by this method).
+
+%% ===========================================================================
+\section{Parabolic Certificates via Leau--Fatou Petals}
+\label{sec:parabolic}
+%% ===========================================================================
+
+\subsection{Parabolic fixed points}
+
+A fixed point $\alpha$ of $f^p$ is \emph{parabolic} with multiplicity $q+1$
+if $(f^p)'(\alpha) = e^{2\pi i \theta}$ for some $\theta = m/q \in \mathbb{Q}$ (a
+root of unity), and $f^{pq}$ has $\alpha$ as a fixed point with
+$(f^{pq})'(\alpha) = 1$.  The Leau--Fatou theorem
+\cite{Milnor2006} guarantees the existence of $2q$ petal domains
+alternating between attracting and repelling petals.
+
+\subsection{Petal certificate}
+
+The certificate for a cell disc $D_0$ to lie in the parabolic basin of
+$\alpha$ is based on a verified \emph{entry criterion}: we propagate $D_0$
+under $f^{pq}$ and check that the orbit disc eventually enters a fixed
+attracting petal neighbourhood $U_{\mathrm{pet}}$.
+
+\begin{proposition}[Parabolic basin certificate]
+\label{prop:parabolic}
+Let $\alpha$ be a parabolic fixed point of $f^{pq}$ with
+$(f^{pq})'(\alpha) = 1$, and let $U_{\mathrm{pet}}$ be an attracting petal
+neighbourhood of $\alpha$ verified by interval arithmetic: an open sector in
+Fatou coordinates satisfying $f^{pq}(U_{\mathrm{pet}}) \subseteq
+U_{\mathrm{pet}}$, with all orbits in $U_{\mathrm{pet}}$ converging to
+$\alpha$.  Let $D_0 = D(c_0, r_0)$ be a cell disc.  If there exists
+$n \geq 0$ such that the interval-arithmetic image $(f^{pq})^n(D_0)$ lies
+within $U_{\mathrm{pet}}$, then $D_0$ lies in the immediate parabolic basin
+of $\alpha$.
+\end{proposition}
+
+\begin{proof}
+Since $f^{pq}(U_{\mathrm{pet}}) \subseteq U_{\mathrm{pet}}$, all forward
+iterates $(f^{pq})^m(D_0)$ for $m \geq n$ remain in $U_{\mathrm{pet}}$.
+In Fatou coordinates, $f^{pq}$ acts as a unit translation toward $+\infty$,
+so orbits in $U_{\mathrm{pet}}$ converge to $\alpha$ \cite{Milnor2006}.
+Hence $D_0 \subseteq \Ff$ and every point of $D_0$ tends to $\alpha$ under
+iteration of $f^{pq}$.
+\end{proof}
+
+The petal neighbourhood $U_{\mathrm{pet}}$ is specified as an annular sector
+in the Fatou coordinate around $\alpha$, verified in Chart~0 or Chart~1 by
+interval arithmetic.  The tower certification pass (\S\ref{sec:tower}) uses
+$N_{\max} = 200$ propagation steps by default.
+
+%% ===========================================================================
+\section{Siegel Disc Certificates}
+\label{sec:siegel}
+%% ===========================================================================
+
+\subsection{Siegel fixed points}
+
+A fixed point $\alpha$ of $f^p$ is a \emph{Siegel fixed point} if
+$(f^p)'(\alpha) = e^{2\pi i \alpha_0}$ with $\alpha_0 \in \R \setminus \Q$
+Diophantine, and $f^p$ is analytically conjugate to the rotation
+$z \mapsto e^{2\pi i \alpha_0} z$ on a neighbourhood of $\alpha$.  The
+maximal such neighbourhood is the \emph{Siegel disc} $\Delta$.
+
+\subsection{Certificate via the linearisation function}
+
+The boundary $\partial\Delta$ cannot be computed explicitly.  Instead, we
+certify cells lying in a verified \emph{linearisation domain} of $f^p$ at
+$\alpha$ using a truncated Schr\"oder function.
+
+The \emph{Schr\"oder functional equation} for $g = f^p$ at $\alpha$ in local
+coordinates $u = z - \alpha$ is
+\[
+   g(\varphi(u)) \;=\; \lambda\,\varphi(u), \qquad
+   \lambda = e^{2\pi i \alpha_0},\quad \varphi(0) = 0,\quad \varphi'(0) = 1.
+\]
+Siegel's theorem \cite{Siegel1942} guarantees convergence of the formal
+power series solution $\varphi$ when $\alpha_0$ is Diophantine (or, more
+generally, a Brjuno number).  The coefficients $a_k$ of $\varphi(u) =
+\sum_{k\geq 1} a_k u^k$ satisfy the recurrence
+\[
+   (e^{2\pi i(k-1)\alpha_0} - 1)\,a_k \;=\; P_k(a_2,\ldots,a_{k-1}),
+   \quad k \geq 2,
+\]
+where $P_k$ depends on the Taylor coefficients of $g$ at $\alpha$ and on
+$a_2,\ldots,a_{k-1}$.  Let $\varphi_N = \sum_{k=1}^{N} a_k u^k$ denote the
+truncation to degree~$N$, computed with interval arithmetic.
+
+\begin{proposition}[Siegel disc certificate]
+\label{prop:siegel}
+Let $\varphi_N$ be the degree-$N$ truncation of the Schr\"oder function at the
+Siegel fixed point $\alpha$ of $f^p$, computed with interval arithmetic.
+Suppose that there exist $r > 0$ and a verified error bound $\varepsilon_N \geq 0$
+such that:
+\begin{enumerate}[label=(\roman*)]
+  \item (Cauchy bound) $|\varphi(u) - \varphi_N(u)| \leq \varepsilon_N$ for
+        all $|u| \leq r$, as certified by interval arithmetic; and
+  \item (containment) the interval-arithmetic image of $D(0, r)$ under
+        $\varphi_N$ stays within the affine chart and lies in
+        $D(\alpha, R_{\mathrm{cert}})$ for a computed $R_{\mathrm{cert}} > 0$.
+\end{enumerate}
+If $D_0 = D(c_0, r_0) \subseteq D(\alpha,\, R_{\mathrm{cert}} - \varepsilon_N)$,
+then $D_0 \subseteq \varphi(D(0, r)) \subseteq \Delta \subseteq \Ff$.
+\end{proposition}
+
+\begin{proof}
+By (i), every $z \in D_0$ lies within distance $\varepsilon_N$ of
+$\varphi_N(D(0,r))$, hence in $\varphi(D(0,r))$.  Since $\varphi$
+conjugates $f^p$ to the rotation $u \mapsto \lambda u$ on $D(0, r)$, the
+image $\varphi(D(0,r))$ is $f^p$-invariant and lies in the maximal
+linearisation domain $\Delta$.  Hence $D_0 \subseteq \Delta \subseteq \Ff$.
+\end{proof}
+
+In practice, $\varphi_N$ is computed with $N = 40$--$60$ terms;
+the Cauchy bound $\varepsilon_N$ is obtained from a tail estimate on
+the coefficient recurrence, and $R_{\mathrm{cert}}$ is determined by the
+smallest $r$ for which the interval image of $D(0,r)$ under $\varphi_N$
+leaves the affine chart.
+
+%% ===========================================================================
+\section{Herman Ring Certificates}
+\label{sec:herman}
+%% ===========================================================================
+
+\subsection{Herman rings}
+
+A \emph{Herman ring} of period $p$ is an annular Fatou component $A$ with
+$f^p(A) = A$ and $f^p|_A$ analytically conjugate to an irrational rotation
+of a standard annulus \cite{Herman1979}.  The two boundary components
+$\partial_{\mathrm{in}} A$ and $\partial_{\mathrm{out}} A$ separate $\Pone$
+into an inner disc $D_{\mathrm{in}}$ (containing an attracting or
+superattracting cycle $\Gamma^{\mathrm{in}}$) and an outer disc
+$D_{\mathrm{out}}$ (containing the cycle $\Gamma^{\mathrm{out}}$ or $\infty$).
+
+\subsection{Certificate via Montel's theorem}
+
+Let $T_{\mathrm{in}} = D(\alpha_{\mathrm{in}}, \rho_{\mathrm{in}})$ be a
+verified trapping disc for $\Gamma^{\mathrm{in}}$, and let $r_B > 0$ be an
+outer radius such that $\{|z| > r_B\}$ is contained in the basin of
+$\Gamma^{\mathrm{out}}$ (or of $\infty$).  Define the \emph{certified
+annular region}
+\[
+   A_{\mathrm{cert}} = \bigl\{z \in \C : |z - \alpha_{\mathrm{in}}| >
+   \rho_{\mathrm{in}} \text{ and } |z| < r_B \bigr\}.
+\]
+
+\begin{proposition}[Herman ring certificate]
+\label{prop:herman}
+Let $D_0 = D(c_0, r_0) \subseteq A_{\mathrm{cert}}$ be a cell disc.
+If the orbit disc $(f^p)^n(D_0)$ remains in $A_{\mathrm{cert}}$ for all
+$n = 0, 1, \ldots, N_{\max}$, then the orbit of every point in $D_0$
+avoids three values in $\Pone$, namely: a point in $T_{\mathrm{in}}$
+(the trap centre $\alpha_{\mathrm{in}}$), $\infty$, and any fixed reference
+point outside $A_{\mathrm{cert}} \cup T_{\mathrm{in}}$.
+By Montel's three-value theorem, $\{(f^p)^n\}$ is a normal family on $D_0$,
+so $D_0 \subseteq \Ff$.
+\end{proposition}
+
+\begin{remark}
+  Proposition~\ref{prop:herman} certifies that $D_0$ lies in the Fatou set
+  but does not, by itself, distinguish whether $D_0$ lies in the Herman ring
+  or in a Siegel disc component.  Additional information (e.g.\ a topological
+  winding number argument or the topology of the certified region) is needed
+  to confirm it is the Herman ring and not an adjacent Siegel disc.  In
+  \texttt{RiemannBasins.jl}, the Herman ring attribution is confirmed by
+  the global structure of the certified cells: they form an annular region
+  separating the inner and outer basins.
+\end{remark}
+
+\begin{remark}[Boundary-invariance certificate]
+  When $|(f^p)'|$ is large on $A_{\mathrm{cert}}$ (e.g.\ Blaschke products
+  of degree $d \geq 3$), orbit-tracing inflates disc radii beyond
+  $r_{\mathrm{cap}}$ in a few steps and no cell is certified by
+  Proposition~\ref{prop:herman}.  A stronger certificate is implemented in
+  \texttt{RiemannBasins.jl} v1.6.0 (\texttt{certify\_annulus\_invariance}):
+  sample $n_{\mathrm{s}}$ arc discs on each boundary circle of
+  $\partial A_{\mathrm{cert}}$ and verify with interval arithmetic that
+  $f^p(\partial A_{\mathrm{cert}}) \subseteq \operatorname{int}(A_{\mathrm{cert}})$.
+  Since $\log|f^p|$ is harmonic on $A_{\mathrm{cert}}$ when $f^p$ has no
+  zeros or poles there, the maximum principle implies that verifying the two
+  boundary circles once gives $f^p(A_{\mathrm{cert}}) \subseteq
+  A_{\mathrm{cert}}$, and by Montel every cell in $A_{\mathrm{cert}}$ is
+  Fatou without orbit-tracing.  When this check succeeds
+  (\texttt{certified = true}), the classification uses a simple containment
+  test; otherwise it falls back to Proposition~\ref{prop:herman}.  For the
+  degree-3 Blaschke product of \S\ref{sec:examples} the check fails because
+  $B_a$ maps the inner boundary circle $\{|z|=r_{\mathrm{in}}\}$ toward $0$;
+  the certificate remains sound but non-certifying for that example.
+\end{remark}
+
+%% ===========================================================================
+\section{The Cubical Tower Framework}
+\label{sec:tower}
+%% ===========================================================================
+
+\subsection{Cubical subdivisions of \texorpdfstring{$S^2$}{S2}}
+
+Following \cite{Article04,Article05}, we use a \emph{cubical tower}: a
+sequence of increasingly fine cubical subdivisions $K_1 \subset K_2 \subset
+\cdots \subset K_L$ of the unit sphere $S^2$, obtained by recursively
+subdividing each square face of a cube projected onto $S^2$.  At level
+$\ell$, each cell has diameter $\approx 2^{-\ell}$ radians.  Cells are
+represented in one of the two charts and characterised by a $(s, i, j)$
+triple (face, row, column).
+
+Each cell $c$ at level $\ell$ is associated with a disc $D(c, r_c)$ in
+its chart, where $r_c$ is chosen to contain the cell with a small margin.
+
+\subsection{Certification pass}
+
+For each level $\ell$ and each cell disc $D_0$, the certification pass
+applies, in order:
+\begin{enumerate}
+  \item \textbf{Attracting/superattracting certificate}
+        (Proposition~\ref{prop:attracting}): propagate $D_0$ under
+        $f^p$ for up to $N_{\max}$ steps; if the disc enters some $T_j$,
+        label the cell as belonging to basin~$j$.
+  \item \textbf{Parabolic certificate} (\S\ref{sec:parabolic}): check
+        entry into a petal neighbourhood.
+  \item \textbf{Siegel certificate} (Proposition~\ref{prop:siegel}):
+        check that the orbit avoids three values in $\Pone$ while remaining
+        in the Siegel region.
+  \item \textbf{Herman certificate} (Proposition~\ref{prop:herman}):
+        check that the orbit remains in $A_{\mathrm{cert}}$.
+\end{enumerate}
+Cells that pass none of the checks are labelled \emph{undetermined}; they
+typically lie close to the Julia set.
+
+The collection of certified cells at the finest level gives a
+\emph{lower bound} on the spherical measure of each Fatou component, while
+all cells (certified or not) give an \emph{upper bound}.
+
+\subsection{Soundness}
+
+\begin{theorem}[Soundness of the cubical tower certificates]
+\label{thm:soundness}
+Every cell labelled by the certification pass as belonging to the basin of
+cycle $\Gamma_j$ (resp.\ to the Siegel disc of $\Gamma_j$, the Herman ring)
+provably lies in the claimed Fatou component.  No cell in the Julia set
+$\Jf$ receives a label.
+\end{theorem}
+
+\begin{proof}
+Each certificate check is an interval-arithmetic computation that is valid
+if and only if the interval-arithmetic assertions hold.  The soundness of
+interval arithmetic guarantees that if the check passes, then the
+mathematical condition (disc entering a trap, orbit avoiding three values,
+etc.)\ is satisfied.  Each mathematical condition in turn implies, by the
+propositions above, that the cell lies in the claimed Fatou component.
+\end{proof}
+
+%% ===========================================================================
+\section{Implementation and Examples}
+\label{sec:examples}
+%% ===========================================================================
+
+The framework is implemented in \texttt{RiemannBasins.jl} \cite{RiemannBasins2026}
+as a weak dependency on \texttt{IntervalArithmetic.jl}: the certificates
+are only activated when both packages are loaded (\texttt{using
+RiemannBasins, IntervalArithmetic}) and \texttt{certificate = :rigorous}
+is passed to \texttt{cubical\_tower}.
+
+\subsection{Newton's method for \texorpdfstring{$z^3 - 1$}{z3 minus 1}}
+
+The Newton map $f(z) = (2z^3+1)/(3z^2)$ has three superattracting fixed
+points at the cube roots of unity and one repelling fixed point at $\infty$.
+Verified trapping discs for each root can be found with radius $\rho = 0.5$,
+and all cells at level 5 are certified within a few seconds.
+
+\begin{verbatim}
+  using RiemannBasins, IntervalArithmetic
+  num = ComplexF64[1, 0, 0, 2];  den = ComplexF64[0, 0, 3, 0]
+  T = cubical_tower(num, den; levels = 5, certificate = :rigorous,
+                    period = 1)
+  tower_soundness(T; npts = 2_000, maxiter = 100_000)
+  # -> (wrong = 0, total = 2000)
+\end{verbatim}
+
+\subsection{Parabolic map \texorpdfstring{$z \mapsto z + z^2$}{z + z2}}
+
+The map $f(z) = z + z^2$ (in Chart~0) has a parabolic fixed point at $z=0$
+with multiplier $1$ and $q = 1$ petal.  Parabolic certificates are
+activated with \texttt{parabolic = [0.0+0im]}.
+
+\subsection{Blaschke product with a Herman ring}
+
+The degree-3 Blaschke product
+$B_{a}(z) = e^{2\pi i \alpha} z^2(z-a)/(1-\bar{a}z)$ with $a = 0.7$ and
+$\alpha = (\sqrt{5}-1)/2$ (golden ratio) has $z = 0$ and $\infty$ as
+superattracting fixed points and a Herman ring around the unit circle.
+Herman ring certificates are activated with
+\texttt{herman = [(0.0+0im, 1.5)]}.
+
+\begin{verbatim}
+  alpha = (sqrt(5)-1)/2;  lam = exp(2*pi*im*alpha);  a = 0.7
+  cnum = ComplexF64[0, 0, -a*lam, lam]
+  cden = ComplexF64[1, -a]
+  T = cubical_tower(cnum, cden; levels = 5, certificate = :rigorous,
+                    herman = [(0.0+0im, 1.5)], period = 1)
+  # Note: the Herman certificate is sound but currently conservative
+  # for degree-3 maps (see Remark in Sec. 5.2); no cells are certified
+  # as Herman at level 5. Soundness: tower_soundness(T).wrong = 0.
+\end{verbatim}
+
+%% ===========================================================================
+\section{Conclusions and Further Work}
+\label{sec:conclusions}
+%% ===========================================================================
+
+We have presented a rigorous certificate framework for all four types of
+periodic Fatou components of a rational map on the Riemann sphere
+(attracting/superattracting, parabolic, Siegel disc, and Herman ring,
+as classified by Sullivan's no-wandering-domains theorem
+\cite{Sullivan1985,Milnor2006}), and proved its soundness
+(Theorem~\ref{thm:soundness}).  The framework is
+implemented in \texttt{RiemannBasins.jl} and used in
+\cite{Article04,Article05,Article06} to produce certified basin portraits.
+
+The main open problem is the \emph{completeness gap} for Herman ring
+certificates: the current orbit-tracing approach fails when $|(f^p)'| > 1$
+on the ring.  A boundary-invariance certificate---checking that
+$f^p(\partial A_{\mathrm{cert}}) \subseteq A_{\mathrm{cert}}$ using
+interval arithmetic on the two boundary circles---would close this gap and
+is the main subject of ongoing work.
+
+%% ===========================================================================
+\section*{Acknowledgements}
+%% ===========================================================================
+
+The author thanks V.~\'Alvarez-Aparicio, J.\,M.~Guti\'errez-Jim\'enez,
+and M.\,T.~Rivas-Rodr\'iguez for helpful discussions.
+This work was supported by [grant to be added].
+
+%% ---------------------------------------------------------------------------
+\bibliographystyle{plain}
+\bibliography{draft_rigorous_certificates}
+%% ---------------------------------------------------------------------------
+
+\end{document}
