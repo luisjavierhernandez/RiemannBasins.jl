@@ -223,12 +223,19 @@ function RB._rigorous_classify(R::RigorousData, cell, s::Int;
                 r > rcap && break
             end
         end
-        # Herman rings: iterate from the INITIAL subsquare position (Montel argument)
+        # Herman rings: Montel argument.
+        # If the ring's boundary invariance was certified globally, a single
+        # containment check suffices (no orbit-tracing needed).  Otherwise fall
+        # back to orbit-tracing (may fail for high-degree maps with |f′| ≫ 1).
         if kt == 0 && !isempty(hermans)
             off = nt + npetals + nsiegels
             for (q, H) in enumerate(hermans)
-                _herman_iterate(H, R.m, R.period, a0, c0, r0, maxiter, rcap) > 0 &&
-                    (kt = off + q; break)
+                ok = if H.certified
+                    herman_in_region_cert(H, a0, c0, r0)
+                else
+                    _herman_iterate(H, R.m, R.period, a0, c0, r0, maxiter, rcap) > 0
+                end
+                ok && (kt = off + q; break)
             end
         end
         (kt == 0 || (kcell != 0 && kt != kcell)) && return 0
@@ -567,8 +574,10 @@ end
 # the orbit would drift into a trap).
 
 struct HermanRing
-    inner_trap :: RB.TrapDisc   # verified trap for F_in (chart determined by trap.first_chart)
-    r_bound    :: Float64       # outer orbit bound in chart-0 coords: orbit stays in |z| < r_bound
+    inner_trap   :: RB.TrapDisc  # verified trap for F_in (chart determined by trap.first_chart)
+    r_bound      :: Float64      # outer orbit bound in chart-0 coords: orbit stays in |z| < r_bound
+    r_inner_cert :: Float64      # inner radius of the CERTIFIED annulus; = inner_trap.radius if not certified
+    certified    :: Bool         # true iff boundary-invariance verification succeeded
 end
 
 # Is the closed disc (chart a, centre c, radius r) inside the certified annular
@@ -592,6 +601,116 @@ function herman_in_region(H::HermanRing, a::Int, c::ComplexF64, r::Float64)
     end
     inside = absup(ci(c)) + r < H.r_bound
     return outside && inside
+end
+
+# Containment check for the CERTIFIED annulus {r_inner_cert < |z−c_trap| and |z| < r_bound}.
+# Used only when H.certified = true; avoids orbit-tracing entirely.
+function herman_in_region_cert(H::HermanRing, a::Int, c::ComplexF64, r::Float64)
+    if a == 1
+        oc = other_chart(c, r)
+        oc === nothing && return false
+        c, r = oc
+    end
+    ta = H.inner_trap.first_chart ? 0 : 1
+    if ta == 1
+        c_trap = abs(H.inner_trap.centre) > 1e-200 ?
+                     ComplexF64(1.0 / H.inner_trap.centre) : complex(Inf)
+        outside = inf(cdist(c, c_trap)) > r + H.r_inner_cert
+    else
+        outside = inf(cdist(c, H.inner_trap.centre)) > r + H.r_inner_cert
+    end
+    inside = absup(ci(c)) + r < H.r_bound
+    return outside && inside
+end
+
+# ─── Boundary-invariance certificate for Herman rings ───────────────────────
+# Mathematical basis (all in chart-0 coordinates):
+#   Let A = {r_inner < |z−c_trap| < r_outer}.  If f^p has no zeros or poles
+#   in A (guaranteed when the zeros of f^p in |z| < r_inner and poles in
+#   |z| > r_outer), then log|f^p| is harmonic on A and the min/max principle
+#   gives: min_{A} |f^p| = min_{∂A} |f^p| and max_{A} |f^p| = max_{∂A} |f^p|.
+#   Hence verifying f^p(∂A) ⊂ int(A) once implies f^p(A) ⊂ A, by induction
+#   all iterates remain in A, and Montel ⟹ A ⊂ Fatou.
+#
+# Note: the check can fail even when A ⊂ Herman ring if the boundary circles
+# are not "level curves" of the rotation (e.g. for degree-3 Blaschke products
+# where B_a contracts toward 0 on the real axis inside the unit disc).  In that
+# case certified = false and the code falls back to orbit-tracing.
+
+# Check that image_disc_g maps D(c_j, arc_r) strictly inside A_cert.
+function _boundary_disc_ok(m::ChartMap, period::Int,
+                            a_j::Int, c_j::ComplexF64, arc_r::Float64,
+                            c_trap::ComplexF64, r_inner::Float64, r_outer::Float64)
+    res = image_disc_g(m, period, a_j, c_j, arc_r)
+    res === nothing && return false
+    a2, c2, r2 = res
+    a2 == 1 && return false                                  # large |z| ⟹ outside r_outer
+    absup(ci(c2)) + r2 >= r_outer        && return false     # outer violation
+    inf(cdist(c2, c_trap)) <= r2 + r_inner && return false   # inner violation
+    return true
+end
+
+# Sample n_sample arc discs on each boundary circle and verify all map into A_cert.
+function _check_boundary_invariance(m::ChartMap, period::Int,
+                                     c_trap::ComplexF64,
+                                     r_inner::Float64, r_outer::Float64,
+                                     n_sample::Int)
+    # Exact arc-disc radius: covers the arc between two adjacent sample points.
+    arc_r(R) = 2.0 * R * sin(π / (2 * n_sample)) + R * 1e-9
+
+    # Inner boundary circle {|z − c_trap| = r_inner}
+    arc_in = arc_r(r_inner)
+    for j in 0:n_sample-1
+        θ  = 2π * (j + 0.5) / n_sample
+        z_j = ComplexF64(c_trap + r_inner * cis(θ))
+        _boundary_disc_ok(m, period, 0, z_j, arc_in, c_trap, r_inner, r_outer) || return false
+    end
+
+    # Outer boundary circle {|z| = r_outer}  (centred at 0, not at c_trap)
+    arc_out = arc_r(r_outer)
+    for j in 0:n_sample-1
+        θ  = 2π * (j + 0.5) / n_sample
+        z_j = ComplexF64(r_outer * cis(θ))
+        _boundary_disc_ok(m, period, 0, z_j, arc_out, c_trap, r_inner, r_outer) || return false
+    end
+
+    return true
+end
+
+# Try to certify boundary invariance for A_cert = {r_inner < |z−c_trap| < r_outer}.
+# If r_inner_hint is provided (not NaN), try only that value paired with r_bound.
+# Otherwise auto-search over multiples of r_trap × fractions of r_bound.
+# Returns (certified::Bool, r_inner_used::Float64, r_outer_used::Float64).
+function certify_annulus_invariance(inner_trap::RB.TrapDisc, r_bound::Float64,
+                                     m::ChartMap, period::Int;
+                                     r_inner_hint::Float64 = NaN,
+                                     n_sample::Int = 400)
+    inner_trap.first_chart || return (false, inner_trap.radius, r_bound)
+    c_trap = inner_trap.centre
+    r_trap = inner_trap.radius
+
+    candidates = if !isnan(r_inner_hint)
+        [(r_inner_hint, r_bound)]
+    else
+        # Auto-search: multiples of r_trap for r_inner, fractions of r_bound for r_outer
+        r_in_mults  = [1.5, 1.7, 2.0, 1.3, 1.9, 1.6, 1.4, 1.2, 1.1, 2.5, 3.0]
+        r_out_fracs = [0.95, 0.90, 0.85, 0.80, 0.75, 0.70]
+        [(r_trap * mi, r_bound * fo)
+         for mi in r_in_mults for fo in r_out_fracs
+         if r_trap * mi < r_bound * fo * 0.99]
+    end
+
+    for (r_in, r_out) in candidates
+        r_in >= r_out && continue
+        if _check_boundary_invariance(m, period, c_trap, r_in, r_out, n_sample)
+            @info "Herman ring: boundary invariance certified, A_cert = " *
+                  "{$(round(r_in,digits=4)) < |z−c_trap| < $(round(r_out,digits=4))}"
+            return (true, r_in, r_out)
+        end
+    end
+    @info "Herman ring: boundary invariance check failed for all candidate (r_inner, r_outer) pairs; " *
+          "falling back to orbit-tracing (may certify 0 cells for high-degree maps)"
+    return (false, r_trap, r_bound)
 end
 
 # Iterate f^p on (a0, c0, r0) up to maxiter steps, checking at each step that
@@ -625,11 +744,13 @@ function RB._rigorous_herman(R_data::RigorousData, period::Int, specs)
     atts    = Tuple{ComplexF64,ComplexF64}[]
     for spec in specs
         if spec isa Tuple || spec isa AbstractVector
-            z_inner = ComplexF64(spec[1])
-            r_bound  = Float64(length(spec) >= 2 ? spec[2] : 2.0)
+            z_inner      = ComplexF64(spec[1])
+            r_bound      = Float64(length(spec) >= 2 ? spec[2] : 2.0)
+            r_inner_hint = length(spec) >= 3 ? Float64(spec[3]) : NaN
         else
-            z_inner = ComplexF64(spec)
-            r_bound  = 2.0
+            z_inner      = ComplexF64(spec)
+            r_bound      = 2.0
+            r_inner_hint = NaN
         end
         isfinite(z_inner) || error("Herman ring: z_inner must be finite (a point in the inner Fatou component); got $z_inner")
         # Locate the verified trap whose chart-0 centre is closest to z_inner
@@ -644,7 +765,9 @@ function RB._rigorous_herman(R_data::RigorousData, period::Int, specs)
             error("Herman ring certificate: no verified trap found near z_inner = $z_inner; check that it is an attracting fixed point of f^$period")
         best_dist > 0.5 &&
             @warn "Herman ring: nearest verified trap is at distance $(round(best_dist; digits=4)) from z_inner = $z_inner; are you sure this is the right attractor?"
-        push!(hermans, HermanRing(trap_inner, r_bound))
+        ok, r_in, r_out = certify_annulus_invariance(trap_inner, r_bound, R_data.m, period;
+                                                          r_inner_hint = r_inner_hint)
+        push!(hermans, HermanRing(trap_inner, r_out, r_in, ok))
         # Attractor entry for the certified_area column (inner basin representative)
         c0 = trap_inner.first_chart ? trap_inner.centre : complex(1.0)
         t0 = trap_inner.first_chart ? complex(1.0)      : trap_inner.centre
