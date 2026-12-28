@@ -216,26 +216,20 @@ function RB._rigorous_classify(R::RigorousData, cell, s::Int;
                         off += P.m
                     end
                 end
+                # Herman specs: only a verified forward-invariant region counts
+                # (g(Ā) ⊂ A checked once on a covering of Ā); entering it at any
+                # iterate puts the cell in the Fatou set (Montel).
+                if kt == 0
+                    offh = nt + npetals + nsiegels
+                    for (q, H) in enumerate(hermans)
+                        H.certified && herman_in_region_cert(H, a, c, r) && (kt = offh + q; break)
+                    end
+                end
                 kt > 0 && break
                 im = image_disc_g(R.m, R.period, a, c, r)
                 im === nothing && break
                 a, c, r = im
                 r > rcap && break
-            end
-        end
-        # Herman rings: Montel argument.
-        # If the ring's boundary invariance was certified globally, a single
-        # containment check suffices (no orbit-tracing needed).  Otherwise fall
-        # back to orbit-tracing (may fail for high-degree maps with |f′| ≫ 1).
-        if kt == 0 && !isempty(hermans)
-            off = nt + npetals + nsiegels
-            for (q, H) in enumerate(hermans)
-                ok = if H.certified
-                    herman_in_region_cert(H, a0, c0, r0)
-                else
-                    _herman_iterate(H, R.m, R.period, a0, c0, r0, maxiter, rcap) > 0
-                end
-                ok && (kt = off + q; break)
             end
         end
         (kt == 0 || (kcell != 0 && kt != kcell)) && return 0
@@ -554,24 +548,24 @@ end
 
 
 # ---- Herman rings ------------------------------------------------------------
-# A Herman ring A of period p has an inner Fatou component F_in (basin of an
-# attracting cycle a_in) and an outer Fatou component F_out (basin of a_out,
-# often ∞).  Certificate (Montel):
-#   Let D_trap ⊂ F_in be a verified attracting trap for f^p, with centre c_T
-#   and radius r_T.  Let r_B be a finite outer bound (orbit stays inside the
-#   disc |z| < r_B in chart 0, so ∞ is never attained).
-#   If the orbit {(f^p)^n(B)} of a cell disc B = D(c, r) stays outside D_trap
-#   and inside |z| < r_B for every n ≥ 0, then:
-#     • B avoids a_in ∈ int(D_trap)  (1 omitted value in C)
-#     • B avoids c_T ∈ int(D_trap)   (2nd omitted value, c_T ≠ a_in generally)
-#     • B avoids ∞                   (orbit stays in the bounded disc |z| < r_B)
-#   Three distinct values in P¹(ℂ) are avoided → Montel → family {(f^p)^n}
-#   normal on a neighbourhood of B → B lies in the Fatou set.
+# Certificate (Montel).  Let D_trap = D(c_T, r_T) be a verified trap for the
+# inner attractor and A = {z : |z − c_T| > r_in, |z| < r_out} (chart 0), with
+# r_in ≥ r_T.  If g = f^p satisfies g(Ā) ⊂ A, then every orbit that enters A
+# stays in A for all n ≥ 0, so it omits ∞ and every point of the closed disc
+# |z − c_T| ≤ r_in (at least three values of P¹); by Montel the iterates form
+# a normal family on A, and A together with every cell that some iterate maps
+# into A lies in the Fatou set.  g(Ā) ⊂ A is verified once, with interval
+# arithmetic, on a finite covering of Ā by discs (see certify_annulus_invariance).
 #
-# In practice the orbit of a true Herman ring cell is an isometry under f^p,
-# so it stays in the annular region A_cert = {r_T < |z-c_T| and |z| < r_B}
-# indefinitely.  Cells near ∂A are not certified (the disc radius would grow or
-# the orbit would drift into a trap).
+# A finite stretch of an orbit inside A proves nothing (an orbit can leave A
+# later), so no cell is certified by orbit tracing alone.
+#
+# Limitation: a Herman ring is foliated by invariant analytic curves that are
+# not circles in general, and a region bounded by two round circles is then
+# not forward-invariant; the certificate is sound but usually certifies no
+# cell of a genuine Herman ring.  The column of a Herman spec in
+# certified_area records the certified invariant region (Fatou set), whatever
+# Fatou component it lies in.
 
 struct HermanRing
     inner_trap   :: RB.TrapDisc  # verified trap for F_in (chart determined by trap.first_chart)
@@ -623,19 +617,11 @@ function herman_in_region_cert(H::HermanRing, a::Int, c::ComplexF64, r::Float64)
     return outside && inside
 end
 
-# ─── Boundary-invariance certificate for Herman rings ───────────────────────
-# Mathematical basis (all in chart-0 coordinates):
-#   Let A = {r_inner < |z−c_trap| < r_outer}.  If f^p has no zeros or poles
-#   in A (guaranteed when the zeros of f^p in |z| < r_inner and poles in
-#   |z| > r_outer), then log|f^p| is harmonic on A and the min/max principle
-#   gives: min_{A} |f^p| = min_{∂A} |f^p| and max_{A} |f^p| = max_{∂A} |f^p|.
-#   Hence verifying f^p(∂A) ⊂ int(A) once implies f^p(A) ⊂ A, by induction
-#   all iterates remain in A, and Montel ⟹ A ⊂ Fatou.
-#
-# Note: the check can fail even when A ⊂ Herman ring if the boundary circles
-# are not "level curves" of the rotation (e.g. for degree-3 Blaschke products
-# where B_a contracts toward 0 on the real axis inside the unit disc).  In that
-# case certified = false and the code falls back to orbit-tracing.
+# ─── Invariance certificate for the region A of a Herman spec ───────────────
+# g(Ā) ⊂ A is verified by covering Ā with closed discs B (grid of squares of
+# side h, each enclosed in its circumscribed disc; failing discs are split up to
+# `depth` times) and checking with interval arithmetic that the enclosure of
+# g(B) lies in A.  The boundary circles are tested first, as a cheap filter.
 
 # Check that image_disc_g maps D(c_j, arc_r) strictly inside A_cert.
 function _boundary_disc_ok(m::ChartMap, period::Int,
@@ -644,7 +630,11 @@ function _boundary_disc_ok(m::ChartMap, period::Int,
     res = image_disc_g(m, period, a_j, c_j, arc_r)
     res === nothing && return false
     a2, c2, r2 = res
-    a2 == 1 && return false                                  # large |z| ⟹ outside r_outer
+    if a2 == 1                                               # image read in chart 1: back to chart 0
+        oc = other_chart(c2, r2)
+        oc === nothing && return false                       # may contain ∞
+        c2, r2 = oc
+    end
     absup(ci(c2)) + r2 >= r_outer        && return false     # outer violation
     inf(cdist(c2, c_trap)) <= r2 + r_inner && return false   # inner violation
     return true
@@ -677,7 +667,34 @@ function _check_boundary_invariance(m::ChartMap, period::Int,
     return true
 end
 
-# Try to certify boundary invariance for A_cert = {r_inner < |z−c_trap| < r_outer}.
+# Is the closed disc D(c, ρ) (chart 0) disjoint from Ā?
+_disc_misses_region(c, ρ, c_trap, r_in, r_out) =
+    inf(cdist(c, complex(0.0))) - ρ >= r_out || sup(cdist(c, c_trap)) + ρ <= r_in
+
+# Verify g(Ā) ⊂ A on a covering of Ā (see above).
+function _check_region_invariance(m::ChartMap, period::Int, c_trap::ComplexF64,
+                                  r_in::Float64, r_out::Float64;
+                                  ngrid::Int = 64, depth::Int = 3)
+    h = 2r_out / ngrid
+    stack = Tuple{ComplexF64,Float64,Int}[]
+    for i in 0:ngrid-1, j in 0:ngrid-1
+        push!(stack, (complex(-r_out + (i + 0.5) * h, -r_out + (j + 0.5) * h), h, 0))
+    end
+    while !isempty(stack)
+        c, side, lev = pop!(stack)
+        ρ = side / sqrt(2) * (1 + 1e-12)
+        _disc_misses_region(c, ρ, c_trap, r_in, r_out) && continue
+        _boundary_disc_ok(m, period, 0, c, ρ, c_trap, r_in, r_out) && continue
+        lev >= depth && return false
+        q = side / 4
+        for dx in (-q, q), dy in (-q, q)
+            push!(stack, (c + complex(dx, dy), side / 2, lev + 1))
+        end
+    end
+    return true
+end
+
+# Try to certify the invariance of A_cert = {r_inner < |z−c_trap| < r_outer}.
 # If r_inner_hint is provided (not NaN), try only that value paired with r_bound.
 # Otherwise auto-search over multiples of r_trap × fractions of r_bound.
 # Returns (certified::Bool, r_inner_used::Float64, r_outer_used::Float64).
@@ -702,33 +719,16 @@ function certify_annulus_invariance(inner_trap::RB.TrapDisc, r_bound::Float64,
 
     for (r_in, r_out) in candidates
         r_in >= r_out && continue
-        if _check_boundary_invariance(m, period, c_trap, r_in, r_out, n_sample)
-            @info "Herman ring: boundary invariance certified, A_cert = " *
+        if _check_boundary_invariance(m, period, c_trap, r_in, r_out, n_sample) &&
+           _check_region_invariance(m, period, c_trap, r_in, r_out)
+            @info "Herman spec: invariance g(Ā) ⊂ A certified, A = " *
                   "{$(round(r_in,digits=4)) < |z−c_trap| < $(round(r_out,digits=4))}"
             return (true, r_in, r_out)
         end
     end
-    @info "Herman ring: boundary invariance check failed for all candidate (r_inner, r_outer) pairs; " *
-          "falling back to orbit-tracing (may certify 0 cells for high-degree maps)"
+    @info "Herman spec: no candidate region A with g(Ā) ⊂ A was found; no cell is certified for it " *
+          "(expected for genuine Herman rings, whose invariant curves are not circles)"
     return (false, r_trap, r_bound)
-end
-
-# Iterate f^p on (a0, c0, r0) up to maxiter steps, checking at each step that
-# the image disc stays in the certified annular region.  Returns 1 if every
-# iterate stays in the region (cell is Fatou by Montel), 0 otherwise.
-function _herman_iterate(H::HermanRing, m::ChartMap, period::Int,
-                         a0::Int, c0::ComplexF64, r0::Float64,
-                         maxiter::Int, rcap::Float64)
-    herman_in_region(H, a0, c0, r0) || return 0
-    a, c, r = a0, c0, r0
-    for _ in 1:maxiter
-        im = image_disc_g(m, period, a, c, r)
-        im === nothing && return 0
-        a, c, r = im
-        r > rcap && return 0
-        herman_in_region(H, a, c, r) || return 0
-    end
-    return 1
 end
 
 # Rigorous certificate for Herman rings.

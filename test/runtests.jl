@@ -1113,34 +1113,28 @@ end
 end
 
 
-@testset "§21j rigorous Herman ring – Blaschke B_{α,a}" begin
-    # B_{α,a}(z) = e^{2πiα} z²(z−a)/(1−az),  a = 0.7,  α = golden ratio.
-    # Degree-3 Blaschke product.  Both 0 and ∞ are super-attracting fixed
-    # points (critical values 0 and ∞).  The unit circle lies in a Herman ring
-    # of period 1.  Inner Fatou component = basin of 0;  outer = basin of ∞.
-    α   = (√5 - 1) / 2
-    λ   = exp(2π * im * α)
-    a   = 0.7
-    # num(z) = λ z²(z − a) = λ(−a z² + z³)
-    cnum = ComplexF64[0, 0, -a*λ, λ]
-    cden = ComplexF64[1, -a]
+@testset "§21j Herman specs: sound invariant-region certificate" begin
+    # Herman's example B(z) = e^{2πit} z²(z − a)/(1 − āz) with a = 4: on the unit circle B is
+    # a diffeomorphism; t is tuned so that its rotation number is ≈ the golden mean, and
+    # numerically B has a Herman ring around the circle (0 and ∞ superattracting).  The
+    # invariant curves of the ring are not circles, so no round annulus is forward-invariant:
+    # the certificate is sound and certifies no cell of the ring.  (With a = 0.7, as in
+    # v1.6.0, B is a degree-3 covering of the circle, J is the unit circle and there is no
+    # Herman ring.)
+    t = 0.615163974031660; a = 4.0; λ = cis(2π * t)
+    cnum = ComplexF64[0, 0, -a*λ, λ]; cden = ComplexF64[1, -a]
     T = cubical_tower(cnum, cden; levels = 5, certificate = :rigorous,
-                      herman = [(0.0 + 0im, 1.5)],
-                      period = 1)
+                      herman = [(0.0 + 0im, 2.5)])
     S = tower_summary(T)
-    @test length(T.hermans) == 1           # one HermanRing struct
-    @test length(T.attractors) == 3        # basin of 0, basin of ∞, Herman ring
-    # Some cells in the annular region are certified Herman
-    # NOTE: boundary invariance certification fails for this degree-3 Blaschke product
-    # because B_a maps circles |z|=r (r<1) toward 0 on the real axis, so the inner
-    # boundary circle exits A_cert.  The certificate is SOUND (never misclassifies)
-    # but non-certifying for this example; Option B docs this as a known limitation.
-    @test S.basin_lower[end, 3] >= 0.0
-    # Soundness: no cell is misclassified
+    @test length(T.hermans) == 1 && length(T.attractors) == 3
+    @test !T.hermans[1].certified && S.basin_lower[end, 3] == 0.0
     @test tower_soundness(T; npts = 2_000, maxiter = 100_000).wrong == 0
-
-    # wrong uses: requires certificate = :rigorous
-    @test_throws ArgumentError cubical_tower(cnum, cden; herman = [(0.0+0im, 1.5)])
+    # the invariance test itself: g(z) = 2 + (z − 2)²/40 maps {1 < |z| < 3} into D(2, 0.625)
+    EXT = Base.get_extension(RiemannBasins, :RiemannBasinsIntervalExt)
+    m = EXT.ChartMap(ComplexF64[2.1, -0.1, 0.025], ComplexF64[1, 0, 0])
+    @test EXT._check_region_invariance(m, 1, 0.0 + 0im, 1.0, 3.0)
+    @test !EXT._check_region_invariance(m, 1, 0.0 + 0im, 1.5, 6.0)   # g(2 ± 5.66i) = 1.2 is in the hole
+    @test_throws ArgumentError cubical_tower(cnum, cden; herman = [(0.0 + 0im, 2.5)])
 end
 
 end
